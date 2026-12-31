@@ -126,6 +126,10 @@ func (s *Store) Invite(code string) (Invite, bool) {
 }
 
 func (s *Store) SaveInvite(code string, enabled, live bool) (Invite, error) {
+	return s.SaveInviteWithNote(code, enabled, live, nil)
+}
+
+func (s *Store) SaveInviteWithNote(code string, enabled, live bool, note *string) (Invite, error) {
 	code = normalizeCode(code)
 	if code == "" {
 		return Invite{}, errors.New("invite code is required")
@@ -139,6 +143,9 @@ func (s *Store) SaveInvite(code string, enabled, live bool) (Invite, error) {
 	}
 	invite.Enabled = enabled
 	invite.Live = live
+	if note != nil {
+		invite.Note = strings.TrimSpace(*note)
+	}
 	invite.UpdatedAt = now
 	s.state.Invites[code] = invite
 	return invite, s.saveLocked()

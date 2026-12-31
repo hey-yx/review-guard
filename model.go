@@ -38,6 +38,7 @@ type UmamiConfig struct {
 
 type Invite struct {
 	Code      string    `json:"code"`
+	Note      string    `json:"note,omitempty"`
 	Enabled   bool      `json:"enabled"`
 	Live      bool      `json:"live"`
 	CreatedAt time.Time `json:"created_at"`

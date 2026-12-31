@@ -110,13 +110,22 @@
     .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .invite-form {
       display: grid;
-      grid-template-columns: minmax(140px, 1fr) 150px auto auto;
+      grid-template-columns: minmax(120px, 0.8fr) minmax(140px, 1.2fr) 150px auto auto;
       gap: 10px;
       align-items: end;
       padding-bottom: 18px;
       border-bottom: 1px solid var(--zen-border-muted);
       margin-bottom: 6px;
     }
+    .note-input {
+      width: 100%; min-width: 110px; max-width: 220px; height: 28px; padding: 0 7px;
+      border: 1px solid transparent; border-radius: 5px; background: transparent;
+      color: var(--zen-fg); font-size: 13px;
+      transition: background-color 140ms var(--zen-ease), border-color 140ms var(--zen-ease);
+    }
+    .note-input::placeholder { color: var(--zen-fg-disabled); }
+    .note-input:hover { background: var(--zen-interactive-bg); }
+    .note-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-primary); }
     .inline-toggle {
       display: inline-flex;
       align-items: center;
@@ -419,6 +428,10 @@
           <input class="input mono" id="inviteCode" autocomplete="off" placeholder="例如 PASS01">
         </div>
         <div>
+          <label class="field-label" for="inviteNote">备注（可选）</label>
+          <input class="input" id="inviteNote" autocomplete="off" placeholder="例如 Buddy 空间">
+        </div>
+        <div>
           <label class="field-label" for="inviteLive">当前阶段</label>
           <select class="select" id="inviteLive">
             <option value="0">拦截（普通页）</option>
@@ -448,6 +461,7 @@
           <thead>
             <tr>
               <th>邀请码</th>
+              <th>备注</th>
               <th>状态</th>
               <th>启用</th>
               <th class="nowrap">更新时间</th>
@@ -665,7 +679,7 @@
   const THEME_KEY = "rg_theme";
   const TABS = ["invites", "policy", "umami"];
 
-  let token = sessionStorage.getItem(TOKEN_KEY) || sessionStorage.getItem("gate_admin_token") || "";
+  let token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || sessionStorage.getItem("gate_admin_token") || "";
   let adminState = null;
   let activeTab = "invites";
   let umamiRange = "7d";
@@ -802,7 +816,8 @@
     try {
       const data = await api("/api/admin/state");
       adminState = data;
-      sessionStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(TOKEN_KEY, token);
+      sessionStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem("gate_admin_token");
       $("authError").textContent = "";
       fillPolicy(data.settings);
@@ -863,7 +878,7 @@
     const ratioEl = $("inviteRatio");
     if (!rows.length) {
       ratioEl.hidden = true;
-      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">暂无邀请码，在上方输入后点击保存。</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-state">暂无邀请码，在上方输入后点击保存。</td></tr>`;
       return;
     }
     const liveCount = rows.filter(i => i.enabled && i.live).length;
@@ -885,6 +900,9 @@
           <button type="button" class="code-copy" data-copy-code="${esc(i.code)}" title="点击复制测试链接" aria-label="复制 ${esc(i.code)} 测试链接">
             <span>${esc(i.code)}</span>${copySvg}
           </button>
+        </td>
+        <td data-label="备注">
+          <input class="note-input" type="text" value="${esc(i.note || "")}" data-note-code="${esc(i.code)}" data-orig-note="${esc(i.note || "")}" placeholder="添加备注" aria-label="${esc(i.code)} 备注">
         </td>
         <td data-label="状态"><span class="status-text"><span class="${statusDot}"></span>${statusLabel}</span></td>
         <td data-label="启用">
@@ -936,9 +954,11 @@
     }).join("");
   }
 
-  async function saveInvite(code, enabled, live) {
+  async function saveInvite(code, enabled, live, note = undefined) {
     try {
-      await api("/api/admin/invites", { method: "POST", body: { code, enabled, live } });
+      const body = { code, enabled, live };
+      if (note !== undefined) body.note = note;
+      await api("/api/admin/invites", { method: "POST", body });
       toast(`已保存 ${code.trim().toUpperCase()}`);
       await loadState();
       return true;
@@ -1043,6 +1063,7 @@
   });
   $("disconnectBtn").addEventListener("click", () => {
     token = "";
+    localStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(TOKEN_KEY);
     closeModal($("tokenModal"));
     showAuth("");
@@ -1078,9 +1099,10 @@
     const btn = $("saveInviteBtn");
     btn.disabled = true;
     try {
-      const ok = await saveInvite(code, $("inviteEnabled").checked, $("inviteLive").value === "1");
+      const ok = await saveInvite(code, $("inviteEnabled").checked, $("inviteLive").value === "1", $("inviteNote").value.trim());
       if (ok) {
         $("inviteCode").value = "";
+        $("inviteNote").value = "";
         $("inviteLive").value = "0";
         $("inviteEnabled").checked = true;
       }
@@ -1125,6 +1147,23 @@
         toast(err.message, true);
       }
     }
+  });
+
+  $("invitesBody").addEventListener("keydown", e => {
+    const noteEl = e.target.closest("[data-note-code]");
+    if (noteEl && e.key === "Enter") { e.preventDefault(); noteEl.blur(); }
+  });
+  $("invitesBody").addEventListener("focusout", async e => {
+    const noteEl = e.target.closest("[data-note-code]");
+    if (!noteEl) return;
+    const nextNote = noteEl.value.trim();
+    const origNote = noteEl.dataset.origNote || "";
+    if (nextNote === origNote) return;
+    const inv = adminState.invites[noteEl.dataset.noteCode];
+    if (!inv) return;
+    const ok = await saveInvite(inv.code, !!inv.enabled, !!inv.live, nextNote);
+    if (ok) noteEl.dataset.origNote = nextNote;
+    else noteEl.value = origNote;
   });
 
   $("invitesBody").addEventListener("change", async e => {

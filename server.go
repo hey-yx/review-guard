@@ -247,9 +247,10 @@ func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.R
 
 func (s *Server) handleSaveInvite(writer http.ResponseWriter, request *http.Request) {
 	var body struct {
-		Code    string `json:"code"`
-		Enabled bool   `json:"enabled"`
-		Live    *bool  `json:"live"`
+		Code    string  `json:"code"`
+		Note    *string `json:"note"`
+		Enabled bool    `json:"enabled"`
+		Live    *bool   `json:"live"`
 	}
 	if err := decodeBody(request, &body); err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
@@ -259,7 +260,7 @@ func (s *Server) handleSaveInvite(writer http.ResponseWriter, request *http.Requ
 	if body.Live != nil {
 		live = *body.Live
 	}
-	invite, err := s.store.SaveInvite(body.Code, body.Enabled, live)
+	invite, err := s.store.SaveInviteWithNote(body.Code, body.Enabled, live, body.Note)
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
