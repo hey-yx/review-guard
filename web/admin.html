@@ -173,29 +173,39 @@
     .field-label-row { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px; }
     .field-label-row .field-label { margin-bottom: 0; }
 
-    /* 问号提示按钮与 Popover */
+    /* 问号提示按钮与反相 Popover（Umami Zen） */
     .help-btn {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 16px; height: 16px; padding: 0; border-radius: 50%;
+      width: 15px; height: 15px; padding: 0; border-radius: 50%;
       border: 1px solid var(--zen-border); background: transparent;
       color: var(--zen-fg-muted); font-size: 10px; font-weight: 600; line-height: 1;
-      cursor: pointer; flex-shrink: 0;
+      cursor: help; flex-shrink: 0;
       transition: background-color 140ms var(--zen-ease), color 140ms var(--zen-ease), border-color 140ms var(--zen-ease);
     }
-    .help-btn:hover, .help-btn[aria-expanded="true"] {
-      background: var(--zen-interactive-bg); color: var(--zen-fg); border-color: var(--zen-border-strong);
+    .help-btn:hover, .help-btn:focus-visible, .help-btn[aria-expanded="true"] {
+      background: var(--zen-fg); color: var(--zen-surface); border-color: var(--zen-fg);
     }
     .help-popover {
-      position: fixed; z-index: 10002; width: min(280px, calc(100vw - 24px));
-      padding: 10px 12px; border-radius: var(--zen-radius-lg);
-      background: var(--zen-surface); color: var(--zen-fg);
-      box-shadow: var(--zen-ring-panel), var(--zen-shadow-float);
-      font-size: 12.5px; line-height: 1.55;
-      opacity: 0; transform: translateY(4px) scale(0.98);
-      transition: opacity 180ms var(--zen-ease), transform 180ms var(--zen-ease);
+      position: fixed; z-index: 10002; width: min(276px, calc(100vw - 24px));
+      padding: 9px 12px; border-radius: var(--zen-radius-lg);
+      background: #171717; color: #fafafa;
+      box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      font-size: 12px; line-height: 1.55; letter-spacing: 0.01em;
+      opacity: 0; transform: translateY(4px) scale(0.97);
+      transition: opacity 150ms var(--zen-ease), transform 150ms var(--zen-ease);
     }
+    html[data-theme="dark"] .help-popover {
+      background: #262626; color: #f5f5f5;
+      box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+    .help-popover::before {
+      content: ""; position: absolute; left: var(--arrow-left, 16px); width: 8px; height: 8px;
+      background: inherit; transform: rotate(45deg);
+    }
+    .help-popover.is-bottom::before { top: -4px; }
+    .help-popover.is-top::before { bottom: -4px; }
     .help-popover.is-open { opacity: 1; transform: translateY(0) scale(1); }
-    .help-popover.is-closing { opacity: 0; transform: translateY(2px) scale(0.98); transition-duration: 130ms; pointer-events: none; }
+    .help-popover.is-closing { opacity: 0; transform: translateY(2px) scale(0.97); transition-duration: 110ms; pointer-events: none; }
 
     /* 掩码输入框 */
     .secret-input[data-masked="1"] { color: var(--zen-fg-muted); letter-spacing: 0.08em; }
@@ -1234,21 +1244,26 @@
     });
   });
 
-  // 问号帮助 Popover（单例，挂到 body 避免裁切）
+  // 问号帮助 Popover（悬停 / 聚焦 / 点击均可触发，带反相微箭头）
   let activeHelpBtn = null;
   let activePopover = null;
+  let helpCloseTimer = null;
+  function cancelHelpClose() { if (helpCloseTimer) { clearTimeout(helpCloseTimer); helpCloseTimer = null; } }
+  function scheduleHelpClose() { cancelHelpClose(); helpCloseTimer = setTimeout(closeHelpPopover, 120); }
   function closeHelpPopover() {
+    cancelHelpClose();
     if (activeHelpBtn) { activeHelpBtn.setAttribute("aria-expanded", "false"); activeHelpBtn = null; }
     if (activePopover) {
       const pop = activePopover;
       activePopover = null;
       pop.classList.remove("is-open");
       pop.classList.add("is-closing");
-      setTimeout(() => pop.remove(), 140);
+      setTimeout(() => pop.remove(), 120);
     }
   }
   function openHelpPopover(btn) {
-    if (activeHelpBtn === btn) { closeHelpPopover(); return; }
+    cancelHelpClose();
+    if (activeHelpBtn === btn && activePopover) return;
     closeHelpPopover();
     const text = btn.getAttribute("data-help") || "";
     if (!text) return;
@@ -1256,23 +1271,46 @@
     pop.className = "help-popover";
     pop.setAttribute("role", "tooltip");
     pop.textContent = text;
+    pop.addEventListener("mouseenter", cancelHelpClose);
+    pop.addEventListener("mouseleave", scheduleHelpClose);
     document.body.appendChild(pop);
     const r = btn.getBoundingClientRect();
     const pr = pop.getBoundingClientRect();
-    let left = r.left - 8;
+    let left = r.left + r.width / 2 - 22;
     if (left + pr.width > window.innerWidth - 12) left = Math.max(12, window.innerWidth - pr.width - 12);
-    let top = r.bottom + 8;
-    if (top + pr.height > window.innerHeight - 12) top = Math.max(12, r.top - pr.height - 8);
+    if (left < 12) left = 12;
+    const placeTop = r.bottom + pr.height + 14 > window.innerHeight;
+    const top = placeTop ? Math.max(12, r.top - pr.height - 9) : r.bottom + 9;
+    const arrowLeft = Math.max(12, Math.min(pr.width - 20, r.left + r.width / 2 - left - 4));
     pop.style.left = left + "px";
     pop.style.top = top + "px";
+    pop.style.setProperty("--arrow-left", arrowLeft + "px");
+    pop.classList.add(placeTop ? "is-top" : "is-bottom");
     requestAnimationFrame(() => pop.classList.add("is-open"));
     btn.setAttribute("aria-expanded", "true");
     activeHelpBtn = btn;
     activePopover = pop;
   }
+  document.addEventListener("mouseover", e => {
+    const btn = e.target.closest(".help-btn");
+    if (btn) openHelpPopover(btn);
+  });
+  document.addEventListener("mouseout", e => {
+    const btn = e.target.closest(".help-btn");
+    if (btn && (!e.relatedTarget || (!btn.contains(e.relatedTarget) && (!activePopover || !activePopover.contains(e.relatedTarget))))) {
+      scheduleHelpClose();
+    }
+  });
+  document.addEventListener("focusin", e => {
+    const btn = e.target.closest(".help-btn");
+    if (btn) openHelpPopover(btn);
+  });
+  document.addEventListener("focusout", e => {
+    if (e.target.closest(".help-btn")) scheduleHelpClose();
+  });
   document.addEventListener("click", e => {
     const btn = e.target.closest(".help-btn");
-    if (btn) { e.preventDefault(); e.stopPropagation(); openHelpPopover(btn); return; }
+    if (btn) { e.preventDefault(); e.stopPropagation(); if (activeHelpBtn === btn) closeHelpPopover(); else openHelpPopover(btn); return; }
     if (activePopover && !activePopover.contains(e.target)) closeHelpPopover();
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeHelpPopover(); });
