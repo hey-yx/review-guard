@@ -159,8 +159,60 @@
       padding: 7px 0;
     }
     .setting-info { min-width: 0; }
-    .setting-name { font-size: 14px; font-weight: 500; }
+    .setting-name { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; }
     .setting-hint { font-size: 12px; color: var(--zen-fg-muted); margin-top: 2px; }
+    .field-label-row { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px; }
+    .field-label-row .field-label { margin-bottom: 0; }
+
+    /* 问号提示按钮与 Popover */
+    .help-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; padding: 0; border-radius: 50%;
+      border: 1px solid var(--zen-border); background: transparent;
+      color: var(--zen-fg-muted); font-size: 10px; font-weight: 600; line-height: 1;
+      cursor: pointer; flex-shrink: 0;
+      transition: background-color 140ms var(--zen-ease), color 140ms var(--zen-ease), border-color 140ms var(--zen-ease);
+    }
+    .help-btn:hover, .help-btn[aria-expanded="true"] {
+      background: var(--zen-interactive-bg); color: var(--zen-fg); border-color: var(--zen-border-strong);
+    }
+    .help-popover {
+      position: fixed; z-index: 10002; width: min(280px, calc(100vw - 24px));
+      padding: 10px 12px; border-radius: var(--zen-radius-lg);
+      background: var(--zen-surface); color: var(--zen-fg);
+      box-shadow: var(--zen-ring-panel), var(--zen-shadow-float);
+      font-size: 12.5px; line-height: 1.55;
+      opacity: 0; transform: translateY(4px) scale(0.98);
+      transition: opacity 180ms var(--zen-ease), transform 180ms var(--zen-ease);
+    }
+    .help-popover.is-open { opacity: 1; transform: translateY(0) scale(1); }
+    .help-popover.is-closing { opacity: 0; transform: translateY(2px) scale(0.98); transition-duration: 130ms; pointer-events: none; }
+
+    /* 掩码输入框 */
+    .secret-input[data-masked="1"] { color: var(--zen-fg-muted); letter-spacing: 0.08em; }
+
+    /* 极简状态比例条（邀请放行） */
+    .ratio-summary {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding: 10px 0 12px; font-size: 12.5px; color: var(--zen-fg-muted);
+    }
+    .ratio-track {
+      flex: 1; min-width: 120px; max-width: 260px; height: 4px;
+      border-radius: 999px; background: var(--zen-surface-sunken);
+      display: flex; overflow: hidden; gap: 1px;
+    }
+    .ratio-seg { height: 100%; transition: width 320ms var(--zen-ease); }
+    .ratio-seg.is-live { background: var(--zen-success); }
+    .ratio-seg.is-restrict { background: var(--zen-warning); }
+    .ratio-seg.is-off { background: var(--zen-fg-disabled); }
+    .ratio-legend { display: inline-flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ratio-item { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* Umami 行内微条形图 */
+    .bar-cell { display: flex; align-items: center; gap: 10px; }
+    .mini-bar-track { flex: 1; min-width: 64px; max-width: 160px; height: 5px; border-radius: 999px; background: var(--zen-surface-sunken); overflow: hidden; }
+    .mini-bar-fill { height: 100%; border-radius: 999px; background: var(--zen-primary); transition: width 360ms var(--zen-ease); }
+    .mini-bar-fill.is-blocked { background: var(--zen-fg-disabled); }
     .setting-ctrl { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .setting-unit { min-width: 28px; font-size: 12px; color: var(--zen-fg-muted); text-align: left; }
     .switch-spacer { display: inline-block; width: 32px; height: 18px; flex-shrink: 0; }
@@ -382,6 +434,18 @@
         </label>
         <button type="submit" class="btn btn-primary" id="saveInviteBtn">保存</button>
       </form>
+      <div id="inviteRatio" class="ratio-summary" hidden>
+        <div class="ratio-track" aria-hidden="true">
+          <span class="ratio-seg is-live" id="ratioLive"></span>
+          <span class="ratio-seg is-restrict" id="ratioRestrict"></span>
+          <span class="ratio-seg is-off" id="ratioOff"></span>
+        </div>
+        <div class="ratio-legend">
+          <span class="ratio-item"><span class="dot dot-ok"></span>放行 <strong id="countLive">0</strong></span>
+          <span class="ratio-item"><span class="dot dot-warn"></span>拦截 <strong id="countRestrict">0</strong></span>
+          <span class="ratio-item"><span class="dot"></span>停用 <strong id="countOff">0</strong></span>
+        </div>
+      </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
@@ -413,7 +477,10 @@
             </div>
           </div>
           <div class="setting-row">
-            <div class="setting-name">自动生成动态后缀 s</div>
+            <div class="setting-name">
+              <span>自动生成动态后缀 s</span>
+              <button type="button" class="help-btn" data-help="首次访问时自动在 URL 上附带短时签名参数 s，绑定访客首次进入时的状态（拦截或放行），避免后续切换阶段导致同一访客状态跳变。" aria-label="自动生成动态后缀说明" aria-expanded="false">?</button>
+            </div>
             <div class="setting-ctrl">
               <input class="input num-input" id="dynamicTTL" type="number" min="1" aria-label="动态后缀有效期小时">
               <span class="setting-unit">小时</span>
@@ -425,7 +492,10 @@
         <div class="policy-group">
           <h2 class="group-title">Cookie</h2>
           <div class="setting-row">
-            <div class="setting-name">关闭期写入普通页 Cookie</div>
+            <div class="setting-name">
+              <span>关闭期写入普通页 Cookie</span>
+              <button type="button" class="help-btn" data-help="当邀请处于停用或未开放（拦截中）时，给访客浏览器写入一个长期 Cookie（默认 365 天）。后续即使你把该邀请切为放行，这个浏览器仍会继续看到普通页。" aria-label="关闭期写入普通页 Cookie 说明" aria-expanded="false">?</button>
+            </div>
             <div class="setting-ctrl">
               <input class="input num-input" id="closedTTLDays" type="number" min="1" max="400" aria-label="关闭期Cookie天数">
               <span class="setting-unit">天</span>
@@ -433,7 +503,10 @@
             </div>
           </div>
           <div class="setting-row">
-            <div class="setting-name">保留短时限制状态</div>
+            <div class="setting-name">
+              <span>保留短时限制状态</span>
+              <button type="button" class="help-btn" data-help="当访客携带无效或过期后缀 s，或从限制态进入时，将其限制状态在浏览器 Cookie 中保持一段时间，防止刷新页面立刻绕过。" aria-label="保留短时限制状态说明" aria-expanded="false">?</button>
+            </div>
             <div class="setting-ctrl">
               <input class="input num-input" id="reviewTTL" type="number" min="1" aria-label="短时限制小时">
               <span class="setting-unit">小时</span>
@@ -441,7 +514,10 @@
             </div>
           </div>
           <div class="setting-row">
-            <div class="setting-name">来源拦截时长</div>
+            <div class="setting-name">
+              <span>来源拦截时长</span>
+              <button type="button" class="help-btn" data-help="一旦访客的 Referer 或来源参数命中屏蔽规则，将在指定小时内持续拦截该浏览器，即使之后去掉来源参数直接打开也会被拦下。" aria-label="来源拦截时长说明" aria-expanded="false">?</button>
+            </div>
             <div class="setting-ctrl">
               <input class="input num-input" id="blockTTL" type="number" min="1" aria-label="来源拦截时长小时">
               <span class="setting-unit">小时</span>
@@ -453,7 +529,10 @@
         <div class="policy-group">
           <h2 class="group-title">来源与地区屏蔽</h2>
           <div class="setting-row">
-            <div class="setting-name">地区未知时默认拦截</div>
+            <div class="setting-name">
+              <span>地区未知时默认拦截</span>
+              <button type="button" class="help-btn" data-help="开启后，若已填写屏蔽地区且无法识别访客 IP（例如内网 IP、未配高德/腾讯 Key 时的 IPv6），会直接按拦截处理（region_unknown）。" aria-label="地区未知时默认拦截说明" aria-expanded="false">?</button>
+            </div>
             <div class="setting-ctrl">
               <label class="switch"><input id="failClosed" type="checkbox" aria-label="地区未知时默认拦截"><span class="switch-track"></span></label>
             </div>
@@ -470,12 +549,18 @@
           </div>
           <div class="textarea-grid">
             <div>
-              <label class="field-label" for="amapKey">高德 IP API Key（可选兜底）</label>
-              <input class="input mono" id="amapKey" type="password" autocomplete="new-password" placeholder="未配置（仅离线库）">
+              <div class="field-label-row">
+                <label class="field-label" for="amapKey">高德 IP API Key（可选兜底）</label>
+                <button type="button" class="help-btn" data-help="优先使用本地 ip2region_v4.xdb 离线库；离线未命中或 IPv6 时才调用高德接口并缓存 24 小时。已配置时以黑点隐藏，点击输入即可明文修改。" aria-label="高德 IP API Key 说明" aria-expanded="false">?</button>
+              </div>
+              <input class="input mono secret-input" id="amapKey" type="text" autocomplete="off" spellcheck="false" placeholder="未配置（仅离线库）">
             </div>
             <div>
-              <label class="field-label" for="tencentKey">腾讯 IP API Key（可选次选）</label>
-              <input class="input mono" id="tencentKey" type="password" autocomplete="new-password" placeholder="未配置（仅离线库）">
+              <div class="field-label-row">
+                <label class="field-label" for="tencentKey">腾讯 IP API Key（可选次选）</label>
+                <button type="button" class="help-btn" data-help="仅在离线库与高德均未命中时作为次选兜底并缓存 24 小时。留空保持纯离线或仅高德兜底。" aria-label="腾讯 IP API Key 说明" aria-expanded="false">?</button>
+              </div>
+              <input class="input mono secret-input" id="tencentKey" type="text" autocomplete="off" spellcheck="false" placeholder="未配置（仅离线库）">
             </div>
           </div>
         </div>
@@ -518,6 +603,18 @@
       </form>
 
       <div id="umamiStatus" class="inline-status" style="margin-bottom:8px"></div>
+      <div id="inviteRatio" class="ratio-summary" hidden>
+        <div class="ratio-track" aria-hidden="true">
+          <span class="ratio-seg is-live" id="ratioLive"></span>
+          <span class="ratio-seg is-restrict" id="ratioRestrict"></span>
+          <span class="ratio-seg is-off" id="ratioOff"></span>
+        </div>
+        <div class="ratio-legend">
+          <span class="ratio-item"><span class="dot dot-ok"></span>放行 <strong id="countLive">0</strong></span>
+          <span class="ratio-item"><span class="dot dot-warn"></span>拦截 <strong id="countRestrict">0</strong></span>
+          <span class="ratio-item"><span class="dot"></span>停用 <strong id="countOff">0</strong></span>
+        </div>
+      </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
@@ -789,10 +886,21 @@
     $("failClosed").checked = !!s.fail_closed_region;
     $("blockedReferers").value = (s.blocked_referers || []).join("\n");
     $("blockedRegions").value = (s.blocked_regions || []).join("\n");
-    $("amapKey").value = "";
-    $("amapKey").placeholder = s.amap_ip_key_set ? "已配置，留空保持不变" : "未配置（仅离线库）";
-    $("tencentKey").value = "";
-    $("tencentKey").placeholder = s.tencent_ip_key_set ? "已配置，留空保持不变" : "未配置（仅离线库）";
+    const SECRET_MASK = "••••••••••••••••";
+    function applySecretMask(el, isSet) {
+      el.dataset.set = isSet ? "1" : "0";
+      if (isSet) {
+        el.value = SECRET_MASK;
+        el.dataset.masked = "1";
+        el.placeholder = "已配置，点击可修改";
+      } else {
+        el.value = "";
+        el.dataset.masked = "0";
+        el.placeholder = "未配置（仅离线库）";
+      }
+    }
+    applySecretMask($("amapKey"), !!s.amap_ip_key_set);
+    applySecretMask($("tencentKey"), !!s.tencent_ip_key_set);
 
     const u = s.umami || {};
     $("umamiBase").value = u.base_url || "";
@@ -809,10 +917,22 @@
   function renderInvites() {
     const tbody = $("invitesBody");
     const rows = Object.values((adminState && adminState.invites) || {}).sort((a, b) => a.code.localeCompare(b.code));
+    const ratioEl = $("inviteRatio");
     if (!rows.length) {
+      ratioEl.hidden = true;
       tbody.innerHTML = `<tr><td colspan="5" class="empty-state">暂无邀请码，在上方输入后点击保存。</td></tr>`;
       return;
     }
+    const liveCount = rows.filter(i => i.enabled && i.live).length;
+    const restrictCount = rows.filter(i => i.enabled && !i.live).length;
+    const offCount = rows.length - liveCount - restrictCount;
+    ratioEl.hidden = false;
+    $("ratioLive").style.width = (liveCount * 100 / rows.length).toFixed(2) + "%";
+    $("ratioRestrict").style.width = (restrictCount * 100 / rows.length).toFixed(2) + "%";
+    $("ratioOff").style.width = (offCount * 100 / rows.length).toFixed(2) + "%";
+    $("countLive").textContent = String(liveCount);
+    $("countRestrict").textContent = String(restrictCount);
+    $("countOff").textContent = String(offCount);
     tbody.innerHTML = rows.map(i => {
       const statusDot = !i.enabled ? "dot" : i.live ? "dot dot-ok" : "dot dot-warn";
       const statusLabel = !i.enabled ? "已停用" : i.live ? "放行中" : "拦截中";
@@ -854,11 +974,18 @@
       tbody.innerHTML = `<tr><td colspan="3" class="empty-state">暂无来源数据，配置 Umami 后点击「刷新来源」。</td></tr>`;
       return;
     }
+    const maxCount = Math.max(1, ...items.map(i => Number(i.count) || 0));
     tbody.innerHTML = items.map(item => {
       const blocked = isBlocked(item.referer);
+      const pct = Math.max(3, Math.round(((Number(item.count) || 0) / maxCount) * 100));
       return `<tr>
         <td data-label="来源域名" class="mono" style="word-break:break-all">${esc(item.referer)}</td>
-        <td data-label="次数" class="num">${esc(item.count)}</td>
+        <td data-label="次数" class="num">
+          <div class="bar-cell" style="justify-content:flex-end">
+            <div class="mini-bar-track" aria-hidden="true"><div class="mini-bar-fill${blocked ? " is-blocked" : ""}" style="width:${pct}%"></div></div>
+            <span class="tabular" style="min-width:28px;text-align:right">${esc(item.count)}</span>
+          </div>
+        </td>
         <td data-label="操作" style="text-align:right">
           <button type="button" class="btn btn-sm ${blocked ? "" : "btn-danger"}" data-block-ref="${esc(item.referer)}" ${blocked ? "disabled" : ""}>${blocked ? "已屏蔽" : "屏蔽"}</button>
         </td>
@@ -899,8 +1026,8 @@
         blocked_regions: $("blockedRegions").value.split(/\n/).map(x => x.trim()).filter(Boolean),
         blocked_referers: $("blockedReferers").value.split(/\n/).map(x => x.trim()).filter(Boolean),
         fail_closed_region: $("failClosed").checked,
-        amap_ip_api_key: $("amapKey").value.trim(),
-        tencent_ip_api_key: $("tencentKey").value.trim(),
+        amap_ip_api_key: $("amapKey").dataset.masked === "1" ? "" : $("amapKey").value.trim(),
+        tencent_ip_api_key: $("tencentKey").dataset.masked === "1" ? "" : $("tencentKey").value.trim(),
         umami: {
           base_url: $("umamiBase").value,
           api_token: $("umamiToken").value,
@@ -1106,6 +1233,70 @@
       toast(err.message, true);
     }
   });
+
+  // 私密 Key 掩码交互：已配置显示黑点，聚焦输入时明文可见，失焦未改恢复黑点
+  const SECRET_MASK_VAL = "••••••••••••••••";
+  ["amapKey", "tencentKey"].forEach(id => {
+    const el = $(id);
+    el.addEventListener("focus", () => {
+      if (el.dataset.masked === "1") {
+        el.value = "";
+        el.dataset.masked = "0";
+      }
+    });
+    el.addEventListener("input", () => { el.dataset.masked = "0"; });
+    el.addEventListener("blur", () => {
+      if (!el.value.trim() && el.dataset.set === "1") {
+        el.value = SECRET_MASK_VAL;
+        el.dataset.masked = "1";
+      }
+    });
+  });
+
+  // 问号帮助 Popover（单例，挂到 body 避免裁切）
+  let activeHelpBtn = null;
+  let activePopover = null;
+  function closeHelpPopover() {
+    if (activeHelpBtn) { activeHelpBtn.setAttribute("aria-expanded", "false"); activeHelpBtn = null; }
+    if (activePopover) {
+      const pop = activePopover;
+      activePopover = null;
+      pop.classList.remove("is-open");
+      pop.classList.add("is-closing");
+      setTimeout(() => pop.remove(), 140);
+    }
+  }
+  function openHelpPopover(btn) {
+    if (activeHelpBtn === btn) { closeHelpPopover(); return; }
+    closeHelpPopover();
+    const text = btn.getAttribute("data-help") || "";
+    if (!text) return;
+    const pop = document.createElement("div");
+    pop.className = "help-popover";
+    pop.setAttribute("role", "tooltip");
+    pop.textContent = text;
+    document.body.appendChild(pop);
+    const r = btn.getBoundingClientRect();
+    const pr = pop.getBoundingClientRect();
+    let left = r.left - 8;
+    if (left + pr.width > window.innerWidth - 12) left = Math.max(12, window.innerWidth - pr.width - 12);
+    let top = r.bottom + 8;
+    if (top + pr.height > window.innerHeight - 12) top = Math.max(12, r.top - pr.height - 8);
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+    requestAnimationFrame(() => pop.classList.add("is-open"));
+    btn.setAttribute("aria-expanded", "true");
+    activeHelpBtn = btn;
+    activePopover = pop;
+  }
+  document.addEventListener("click", e => {
+    const btn = e.target.closest(".help-btn");
+    if (btn) { e.preventDefault(); e.stopPropagation(); openHelpPopover(btn); return; }
+    if (activePopover && !activePopover.contains(e.target)) closeHelpPopover();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeHelpPopover(); });
+  window.addEventListener("scroll", closeHelpPopover, { passive: true });
+  window.addEventListener("resize", closeHelpPopover, { passive: true });
 
   $("previewBtn").addEventListener("click", enterPreview);
 
