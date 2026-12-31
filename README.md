@@ -1,15 +1,23 @@
 # ReviewGuard
 
-轻量级活邀请链接访问控制服务（Go，零外部运行时依赖）。
+轻量级**多应用**活邀请链接访问控制服务（Go，零外部运行时依赖）。
 
-同一条邀请链接在不同阶段可切换**限制/放行**状态，并集中管理 **Referer 来源拦截**、**IPv4 地区拦截**、**粘性 Cookie** 与 **Umami 来源查看**。
+按**应用（App）**隔离管理邀请链接、业务入口域名（`base_url`）、**强类型扩展字段与条件判定**、**策略继承与按应用覆盖**、**Referer / IPv4 地区拦截**、**粘性 Cookie** 与 **Umami 来源查看**。
+
+## 核心能力
+
+- **多应用切换**：单管理员令牌管理多个站点/应用，不同应用下允许**同名邀请码**（存储键 `app_id:code`），粘性 Cookie 与动态后缀 `s` 按应用隔离。
+- **业务入口域名（`base_url`）**：每个应用可配置默认入口地址（如 `https://llmprices.cn`、`https://hey-yx.com/xinyuan`），管理台「复制链接 / 测试」直接生成真实业务邀请链接。
+- **策略继承 + 按应用覆盖**：IP 定位 Key 与 Umami 凭据全局共享；各应用可针对动态后缀、Cookie 时长、屏蔽来源、屏蔽地区等逐项勾选「覆盖」，未勾选自动继承全局默认。
+- **可扩展字段与条件判定**：按应用定义 `number` / `string` / `bool` 字段、默认值与可选判断条件（`>=`、`>`、`<=`、`<`、`==`、`!=`、`contains`）。邀请列表自动生成对应列并按类型渲染控件（数字框 / 文本框 / 开关），支持行内编辑；判定接口返回强类型 `values` 并保留兼容字符串 `params`。
+- **作为业务端唯一真源**：`account-oauth-hub` 收到 `?invite=CODE` 后直接向 ReviewGuard 查询（本地无记录也能即时生效），旧邀请管理页已收起，统一在 ReviewGuard 管理台维护。
 
 ## 入口
 
 | 路径 | 说明 |
 | --- | --- |
 | `/` | 测试页（显示放行 / 拦截结果与接入代码） |
-| `/admin/` | 管理台（邀请放行 / 拦截策略 / Umami 来源） |
+| `/admin/` | 管理台（邀请放行 / 扩展字段 / 拦截策略 / Umami 来源） |
 | `/sdk.js` | 前端检测 SDK（`window.ReviewGuard`） |
 | `GET /v1/decide` | 公开判定接口 |
 | `GET /healthz` | 健康检查 |
@@ -73,35 +81,58 @@ docker compose up -d --build
 
 ## 判定规则与返回码
 
-判定顺序：邀请状态 → 来源（Referer / URL 参数 / 来源 Cookie）→ 地区（IPv4 `ip2region_v4.xdb`）→ 阶段开关 → 动态后缀 `s` / 粘性 Cookie → 放行。
+判定顺序：邀请存在 → 来源（Referer / URL 参数 / 来源 Cookie）→ 地区（IPv4 `ip2region_v4.xdb`）→ 阶段开关（放行 / 拦截）→ **扩展字段条件校验** → 动态后缀 `s` / 粘性 Cookie → 放行。
 
 ```http
-GET /v1/decide?invite=CODE&s=可选短值&ref=可选来源
+GET /v1/decide?app=default&invite=CODE&s=可选短值&ref=可选来源&points=800
 ```
+
+> `app` 可选（也支持 `a`），不传默认 `default`。只有同时满足「字段配置了判断条件」且「请求传了同名查询参数」时才执行条件校验；未传参数则跳过校验，始终在 `values` 中返回强类型值。
 
 ```json
 {
   "ok": true,
   "pass": true,
   "code": "allowed",
-  "allow": { "oauth": true, "form": true, "registration": true },
-  "link_token": "开启动态后缀时返回给前端补充到 ?s="
+  "app": "default",
+  "link_token": "开启动态后缀时返回给前端补充到 ?s=",
+  "params": { "points": "2000" },
+  "values": { "points": 2000 },
+  "allow": { "oauth": true, "form": true, "registration": true }
 }
 ```
 
 常见 `code`：
 
 | `code` | `ok` | `pass` | 含义 |
-| --- | :---: | :---: | --- |
+| --- | :---: | :---: | :--- |
 | `allowed` | `true` | `true` | 放行 |
+| `condition_failed` | `true` | `false` | 未满足扩展字段条件（如 `points >= 2000`） |
 | `source_blocked` | `false` | `false` | 命中来源拦截规则或来源 Cookie |
 | `region_blocked` | `false` | `false` | 命中屏蔽省/市 |
 | `region_unknown` | `false` | `false` | IP 地区未知且开启“未知地区默认拦截” |
 | `access_restricted` | `true` | `false` | 邀请处于限制期（未开放） |
-| `invite_disabled` | `true` | `false` | 邀请已停用 |
+| `invite_disabled` | `true` | `false` | 邀请已停用（兼容旧数据） |
 | `invite_not_found` | `true` | `false` | 邀请不存在 |
 | `token_invalid` | `true` | `false` | 动态后缀 `s` 无效或已过期 |
 | `session_locked` | `true` | `false` | 当前浏览器已有限制态粘性 Cookie |
+
+## 管理 API
+
+所有管理接口需携带 `X-Admin-Token: <token>` 或 `Authorization: Bearer <token>`：
+
+| 方法与路径 | 说明 |
+| --- | --- |
+| `GET /api/admin/state` | 读取全局设置（密钥已脱敏）、所有应用与邀请 |
+| `PUT /api/admin/settings` | 更新全局默认策略、IP 定位 Key 与 Umami 配置 |
+| `POST /api/admin/apps` | 新建/更新应用（`id`、`name`、`base_url`、`umami_site`） |
+| `PUT /api/admin/apps/fields` | 更新应用扩展字段 Schema（`key`、`label`、`type`、`op`、`default`） |
+| `PUT /api/admin/apps/policy` | 更新应用策略覆盖（传 `null` 恢复全部继承） |
+| `DELETE /api/admin/apps?id=APP` | 删除非默认应用及其邀请 |
+| `POST /api/admin/invites` | 新建/更新邀请（`app_id`、`code`、`note`、`live`、`params`） |
+| `DELETE /api/admin/invites?app=APP&code=CODE` | 删除指定应用下的邀请 |
+| `GET /api/admin/umami/referers` | 拉取 Umami 来源（支持 `site`、`range`、`limit`、`force=1`） |
+| `POST /api/admin/referers/block` | 将来源加入全局或当前应用覆盖的屏蔽规则 |
 
 ## 接入方式
 
@@ -134,14 +165,17 @@ if (res.pass) {
 适合静态页或轻量站点；会自动读取跨站 `document.referrer` 并透传 URL 中的 `utm_*` / `from` / `source` / `src` / `channel` / `via` 参数：
 
 ```html
-<script src="https://your-domain.example/review-guard/sdk.js"></script>
+<script src="https://your-domain.example/accounts/guard/sdk.js"></script>
 <script>
-  const passed = await ReviewGuard.canPass("SITE01");
+  // 默认应用（可省略 app）
+  const res = await ReviewGuard.check("SITE01");
+  console.log(res.pass, res.code, res.values); // values 为强类型扩展字段，如 { points: 2000 }
 
-  // 或使用回调分流：
+  // 指定应用与回调分流
   await ReviewGuard.guard("SITE01", {
-    onPass(res) { /* 放行逻辑 */ },
-    onBlock(res) { /* 拦截逻辑：res.code */ },
+    app: "xinyuan",
+    onPass(r) { /* 放行逻辑 */ },
+    onBlock(r) { /* 拦截逻辑：r.code */ },
   });
 </script>
 ```
