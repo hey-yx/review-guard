@@ -173,6 +173,42 @@
     .field-label-row { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px; }
     .field-label-row .field-label { margin-bottom: 0; }
 
+    /* 屏蔽来源 / 屏蔽地区 标签选择器 */
+    .picker-row { display: flex; align-items: center; gap: 8px; }
+    .picker-row .input { flex: 1; min-width: 0; }
+    .tag-list {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin-top: 8px; min-height: 28px; align-items: center;
+    }
+    .tag-empty { font-size: 12px; color: var(--zen-fg-disabled); }
+    .tag-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 26px; padding: 0 6px 0 9px; border-radius: 6px;
+      background: var(--zen-surface-sunken); color: var(--zen-fg);
+      box-shadow: 0 0 0 1px var(--zen-border-muted);
+      font-size: 12.5px; line-height: 1;
+      transition: background-color 140ms var(--zen-ease);
+    }
+    .tag-chip.mono { font-family: var(--zen-mono); font-size: 12px; }
+    .tag-remove {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px;
+      background: transparent; color: var(--zen-fg-muted); cursor: pointer;
+      font-size: 14px; line-height: 1;
+      transition: background-color 120ms var(--zen-ease), color 120ms var(--zen-ease);
+    }
+    .tag-remove:hover { background: var(--zen-interactive-bg-hover); color: var(--zen-fg); }
+    .quick-regions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }
+    .quick-label { font-size: 11.5px; color: var(--zen-fg-disabled); margin-right: 2px; }
+    .quick-chip {
+      height: 22px; padding: 0 8px; border-radius: 5px;
+      border: 1px dashed var(--zen-border); background: transparent;
+      color: var(--zen-fg-muted); font-size: 11.5px; cursor: pointer;
+      transition: background-color 120ms var(--zen-ease), color 120ms var(--zen-ease), border-color 120ms var(--zen-ease);
+    }
+    .quick-chip:hover { background: var(--zen-interactive-bg); color: var(--zen-fg); border-style: solid; }
+    .quick-chip.is-added { opacity: 0.42; pointer-events: none; }
+
     /* 问号提示按钮与反相 Popover（Umami Zen） */
     .help-btn {
       display: inline-flex; align-items: center; justify-content: center;
@@ -558,14 +594,23 @@
               <label class="switch"><input id="failClosed" type="checkbox" aria-label="地区未知时默认拦截"><span class="switch-track"></span></label>
             </div>
           </div>
-          <div class="textarea-grid">
+          <div class="textarea-grid" style="align-items:start">
             <div>
-              <label class="field-label" for="blockedReferers">屏蔽来源（每行一个域名或关键词）</label>
-              <textarea class="textarea mono" id="blockedReferers" placeholder="blocked.example.com"></textarea>
+              <label class="field-label" for="blockedRefererInput">屏蔽来源（域名或关键词）</label>
+              <div class="picker-row">
+                <input class="input mono" id="blockedRefererInput" autocomplete="off" placeholder="如 blocked.example.com，回车添加">
+                <button type="button" class="btn" id="addRefererBtn">添加</button>
+              </div>
+              <div class="tag-list" id="blockedRefererTags" aria-live="polite"></div>
             </div>
             <div>
-              <label class="field-label" for="blockedRegions">屏蔽地区（每行一个省或市）</label>
-              <textarea class="textarea" id="blockedRegions" placeholder="北京&#10;杭州"></textarea>
+              <label class="field-label" for="blockedRegionInput">屏蔽地区（省或市）</label>
+              <div class="picker-row">
+                <input class="input" id="blockedRegionInput" autocomplete="off" placeholder="如 北京、杭州，回车添加">
+                <button type="button" class="btn" id="addRegionBtn">添加</button>
+              </div>
+              <div class="quick-regions" id="quickRegions" aria-label="常用省市快捷添加"></div>
+              <div class="tag-list" id="blockedRegionTags" aria-live="polite"></div>
             </div>
           </div>
           <div class="textarea-grid">
@@ -852,8 +897,11 @@
     $("reviewTTL").value = s.review_ttl_hours || 24;
     $("blockTTL").value = s.block_cookie_ttl_hours || 24;
     $("failClosed").checked = !!s.fail_closed_region;
-    $("blockedReferers").value = (s.blocked_referers || []).join("\n");
-    $("blockedRegions").value = (s.blocked_regions || []).join("\n");
+    blockedReferersList = (s.blocked_referers || []).slice();
+    blockedRegionsList = (s.blocked_regions || []).slice();
+    renderTagList("blockedRefererTags", blockedReferersList, "暂未添加屏蔽来源", true);
+    renderTagList("blockedRegionTags", blockedRegionsList, "暂未添加屏蔽地区，默认全地区开放", false);
+    renderQuickRegions();
     const SECRET_MASK = "••••••••••••••••";
     function applySecretMask(el, isSet) {
       el.dataset.set = isSet ? "1" : "0";
@@ -996,8 +1044,8 @@
         block_cookie_ttl_hours: Number($("blockTTL").value) || 24,
         dynamic_links: $("dynamicLinks").checked,
         dynamic_link_ttl_hours: Number($("dynamicTTL").value) || 24,
-        blocked_regions: $("blockedRegions").value.split(/\n/).map(x => x.trim()).filter(Boolean),
-        blocked_referers: $("blockedReferers").value.split(/\n/).map(x => x.trim()).filter(Boolean),
+        blocked_regions: blockedRegionsList.slice(),
+        blocked_referers: blockedReferersList.slice(),
         fail_closed_region: $("failClosed").checked,
         amap_ip_api_key: $("amapKey").dataset.masked === "1" ? "" : $("amapKey").value.trim(),
         tencent_ip_api_key: $("tencentKey").dataset.masked === "1" ? "" : $("tencentKey").value.trim(),
@@ -1222,6 +1270,92 @@
       await loadState();
     } catch (err) {
       toast(err.message, true);
+    }
+  });
+
+  // 屏蔽来源 / 屏蔽地区 标签选择器状态与渲染
+  const QUICK_REGIONS = ["北京", "上海", "广州", "深圳", "杭州", "成都", "武汉", "南京", "香港", "台湾"];
+  let blockedReferersList = [];
+  let blockedRegionsList = [];
+
+  function renderTagList(containerId, list, emptyText, isMono) {
+    const el = $(containerId);
+    if (!el) return;
+    if (!list.length) {
+      el.innerHTML = `<span class="tag-empty">${esc(emptyText)}</span>`;
+      return;
+    }
+    el.innerHTML = list.map((item, idx) => `
+      <span class="tag-chip${isMono ? " mono" : ""}">
+        <span>${esc(item)}</span>
+        <button type="button" class="tag-remove" data-rm-target="${containerId}" data-rm-idx="${idx}" aria-label="移除 ${esc(item)}">×</button>
+      </span>
+    `).join("");
+  }
+
+  function renderQuickRegions() {
+    const wrap = $("quickRegions");
+    if (!wrap) return;
+    wrap.innerHTML = `<span class="quick-label">快捷：</span>` + QUICK_REGIONS.map(name => {
+      const added = blockedRegionsList.includes(name);
+      return `<button type="button" class="quick-chip${added ? " is-added" : ""}" data-quick-region="${esc(name)}">${esc(name)}</button>`;
+    }).join("");
+  }
+
+  function addTagsFromInput(inputEl, list, isLower) {
+    const raw = inputEl.value.trim();
+    if (!raw) return false;
+    const parts = raw.split(/[,，\s\n]+/).map(x => (isLower ? x.trim().toLowerCase() : x.trim())).filter(Boolean);
+    let added = false;
+    parts.forEach(p => {
+      if (!list.includes(p)) { list.push(p); added = true; }
+    });
+    inputEl.value = "";
+    return added;
+  }
+
+  $("addRefererBtn").addEventListener("click", () => {
+    addTagsFromInput($("blockedRefererInput"), blockedReferersList, true);
+    renderTagList("blockedRefererTags", blockedReferersList, "暂未添加屏蔽来源", true);
+  });
+  $("blockedRefererInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      $("addRefererBtn").click();
+    }
+  });
+  $("addRegionBtn").addEventListener("click", () => {
+    addTagsFromInput($("blockedRegionInput"), blockedRegionsList, false);
+    renderTagList("blockedRegionTags", blockedRegionsList, "暂未添加屏蔽地区，默认全地区开放", false);
+    renderQuickRegions();
+  });
+  $("blockedRegionInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      $("addRegionBtn").click();
+    }
+  });
+  $("quickRegions").addEventListener("click", e => {
+    const btn = e.target.closest("[data-quick-region]");
+    if (!btn) return;
+    const name = btn.dataset.quickRegion;
+    if (!blockedRegionsList.includes(name)) {
+      blockedRegionsList.push(name);
+      renderTagList("blockedRegionTags", blockedRegionsList, "暂未添加屏蔽地区，默认全地区开放", false);
+      renderQuickRegions();
+    }
+  });
+  document.addEventListener("click", e => {
+    const rm = e.target.closest("[data-rm-target]");
+    if (!rm) return;
+    const idx = Number(rm.dataset.rmIdx);
+    if (rm.dataset.rmTarget === "blockedRefererTags") {
+      blockedReferersList.splice(idx, 1);
+      renderTagList("blockedRefererTags", blockedReferersList, "暂未添加屏蔽来源", true);
+    } else if (rm.dataset.rmTarget === "blockedRegionTags") {
+      blockedRegionsList.splice(idx, 1);
+      renderTagList("blockedRegionTags", blockedRegionsList, "暂未添加屏蔽地区，默认全地区开放", false);
+      renderQuickRegions();
     }
   });
 
