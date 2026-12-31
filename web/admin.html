@@ -266,13 +266,11 @@
     .live-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      min-width: 96px;
+      justify-content: center;
       cursor: pointer;
       white-space: nowrap;
       user-select: none;
     }
-    .live-toggle .status-text { min-width: 56px; }
     .live-toggle.is-disabled { cursor: not-allowed; opacity: 0.72; }
     .switch-live input:checked + .switch-track { background: var(--zen-success); }
     .policy-form { max-width: 740px; }
@@ -618,7 +616,7 @@
     <nav class="nav-list">
       <button type="button" class="nav-item" data-tab="invites" aria-current="page">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
-        邀请放行
+        渠道链接
       </button>
       <button type="button" class="nav-item" data-tab="fields">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18M3 15h18"/></svg>
@@ -671,7 +669,7 @@
       </div>
     </div>
     <nav class="mobile-nav" aria-label="移动端导航">
-      <button type="button" class="nav-item" data-tab="invites" aria-current="page">邀请放行</button>
+      <button type="button" class="nav-item" data-tab="invites" aria-current="page">渠道链接</button>
       <button type="button" class="nav-item" data-tab="fields">扩展字段</button>
       <button type="button" class="nav-item" data-tab="policy">拦截策略</button>
       <button type="button" class="nav-item" data-tab="umami">Umami 来源</button>
@@ -691,37 +689,27 @@
       <p class="auth-error" id="authError" role="alert"></p>
     </section>
 
-    <!-- 邀请放行 -->
+    <!-- 渠道链接 -->
     <section id="view-invites" hidden>
       <div class="view-head">
-        <h1>邀请放行</h1>
+        <h1>渠道链接</h1>
         <div class="toolbar">
           <button type="button" class="btn btn-sm" id="refreshBtn">刷新</button>
           <button type="button" class="btn btn-primary btn-sm" id="openCreateInviteBtn">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            新建邀请
+            新建链接
           </button>
         </div>
       </div>
-      <div id="inviteRatio" class="ratio-summary" hidden>
-        <div class="ratio-track" aria-hidden="true">
-          <span class="ratio-seg is-live" id="ratioLive"></span>
-          <span class="ratio-seg is-restrict" id="ratioRestrict"></span>
-          <span class="ratio-seg is-off" id="ratioOff"></span>
-        </div>
-        <div class="ratio-legend">
-          <span class="ratio-item"><span class="dot dot-ok"></span>放行 <strong id="countLive">0</strong></span>
-          <span class="ratio-item"><span class="dot dot-warn"></span>拦截 <strong id="countRestrict">0</strong></span>
-        </div>
-      </div>
+      <div id="inviteRatio" class="ratio-summary" hidden></div>
       <div class="table-wrap">
         <table class="data-table">
           <thead id="invitesHead">
             <tr>
-              <th style="width:140px">邀请码</th>
+              <th style="width:140px">链接码</th>
               <th>备注</th>
               <th class="nowrap" style="width:112px">更新时间</th>
-              <th style="width:128px">放行 / 拦截</th>
+              <th style="width:68px;text-align:center">放行</th>
               <th style="text-align:right;width:1%">操作</th>
             </tr>
           </thead>
@@ -770,7 +758,7 @@
         <div class="policy-group">
           <h2 class="group-title">基础</h2>
           <div class="setting-row" data-ovr-row="invite_default_review">
-            <div class="setting-name">新邀请默认拦截</div>
+            <div class="setting-name">新链接默认拦截</div>
             <div class="setting-ctrl">
               <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="invite_default_review"><span>覆盖</span></label>
               <div class="setting-ctrl-inner">
@@ -968,10 +956,10 @@
 <!-- 新建/编辑邀请弹窗 -->
 <div id="inviteModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
   <form id="inviteForm" class="modal-panel">
-    <h3 class="modal-title" id="inviteModalTitle">新建邀请</h3>
+    <h3 class="modal-title" id="inviteModalTitle">新建链接</h3>
     <div class="invite-modal-grid">
       <div>
-        <label class="field-label" for="inviteCode">邀请码</label>
+        <label class="field-label" for="inviteCode">链接码</label>
         <input class="input mono" id="inviteCode" autocomplete="off" placeholder="例如 PASS01">
       </div>
       <div>
@@ -1277,7 +1265,7 @@
     const invites = Object.values((adminState && adminState.invites) || {});
     list.innerHTML = apps.map(a => {
       const cnt = invites.filter(i => (i.app_id || "default") === a.id).length;
-      const meta = [a.id, a.base_url || "", a.umami_site ? `Umami: ${a.umami_site}` : "", `${cnt} 个邀请`].filter(Boolean).join(" · ");
+      const meta = [a.id, a.base_url || "", a.umami_site ? `Umami: ${a.umami_site}` : "", `${cnt} 条链接`].filter(Boolean).join(" · ");
       return `<div class="app-list-item">
         <div class="app-list-meta">
           <div class="app-list-name">${esc(a.name || a.id)}</div>
@@ -1568,32 +1556,22 @@
         return `<th class="param-th" title="${esc(f.key)}">${esc(title)}${opBadge}</th>`;
       }).join("");
       thead.innerHTML = `<tr>
-        <th style="width:140px">邀请码</th>
+        <th style="width:140px">链接码</th>
         <th>备注</th>
         ${paramThs}
         <th class="nowrap" style="width:112px">更新时间</th>
-        <th style="width:128px">放行 / 拦截</th>
+        <th style="width:68px;text-align:center">放行</th>
         <th style="text-align:right;width:1%">操作</th>
       </tr>`;
     }
     const totalCols = 5 + paramCols.length;
     const ratioEl = $("inviteRatio");
+    if (ratioEl) ratioEl.hidden = true;
     if (!rows.length) {
-      ratioEl.hidden = true;
-      tbody.innerHTML = `<tr><td colspan="${totalCols}" class="empty-state">当前应用暂无邀请码，点击右上角「新建邀请」添加。</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${totalCols}" class="empty-state">当前应用暂无链接，点击右上角「新建链接」添加。</td></tr>`;
       return;
     }
-    const liveCount = rows.filter(i => i.enabled && i.live).length;
-    const restrictCount = rows.length - liveCount;
-    ratioEl.hidden = false;
-    $("ratioLive").style.width = (liveCount * 100 / rows.length).toFixed(2) + "%";
-    $("ratioRestrict").style.width = (restrictCount * 100 / rows.length).toFixed(2) + "%";
-    $("ratioOff").style.width = "0%";
-    $("countLive").textContent = String(liveCount);
-    $("countRestrict").textContent = String(restrictCount);
     tbody.innerHTML = rows.map((i, idx) => {
-      const statusDot = i.live ? "dot dot-ok" : "dot dot-warn";
-      const statusLabel = i.live ? "放行中" : "拦截中";
       const testUrl = inviteTestUrl(i.code);
       const paramTds = paramCols.map(f => {
         const raw = (i.params && i.params[f.key]) || "";
@@ -1616,8 +1594,8 @@
       }).join("");
       const delay = idx < 10 ? ` style="animation-delay:${idx * 24}ms"` : "";
       return `<tr${idx < 10 ? ' class="row-enter"' : ""}${delay}>
-        <td data-label="邀请码">
-          <button type="button" class="code-copy" data-copy-code="${esc(i.code)}" title="点击复制测试链接" aria-label="复制 ${esc(i.code)} 测试链接">
+        <td data-label="链接码">
+          <button type="button" class="code-copy" data-copy-code="${esc(i.code)}" title="点击复制链接" aria-label="复制 ${esc(i.code)} 链接">
             <span>${esc(i.code)}</span>${copySvg}
           </button>
         </td>
@@ -1626,13 +1604,12 @@
         </td>
         ${paramTds}
         <td data-label="更新时间" class="nowrap muted tabular">${formatTime(i.updated_at)}</td>
-        <td data-label="放行 / 拦截">
-          <label class="live-toggle" title="点击切换放行 / 拦截">
+        <td data-label="放行" style="text-align:center">
+          <label class="live-toggle" title="${i.live ? "当前：放行，点击切换为拦截" : "当前：拦截，点击切换为放行"}">
             <span class="switch switch-live">
               <input type="checkbox" data-live-code="${esc(i.code)}" ${i.live ? "checked" : ""} aria-label="切换 ${esc(i.code)} 放行或拦截">
               <span class="switch-track"></span>
             </span>
-            <span class="status-text"><span class="${statusDot}"></span>${statusLabel}</span>
           </label>
         </td>
         <td data-label="操作">
@@ -1965,7 +1942,7 @@
     const schemaKeys = new Set(schemaFields.map(f => f.key));
     if (inv) {
       editingInviteCode = inv.code;
-      $("inviteModalTitle").textContent = `编辑邀请 · ${inv.code}`;
+      $("inviteModalTitle").textContent = `编辑链接 · ${inv.code}`;
       $("inviteCode").value = inv.code;
       $("inviteCode").disabled = true;
       $("inviteNote").value = inv.note || "";
@@ -1977,7 +1954,7 @@
       });
     } else {
       editingInviteCode = "";
-      $("inviteModalTitle").textContent = "新建邀请";
+      $("inviteModalTitle").textContent = "新建链接";
       $("inviteCode").value = "";
       $("inviteCode").disabled = false;
       $("inviteNote").value = "";
@@ -2128,7 +2105,7 @@
     const delBtn = e.target.closest("[data-del-code]");
     if (delBtn) {
       const code = delBtn.dataset.delCode;
-      const ok = await askConfirm("删除邀请码", `确定删除「${code}」？删除后该邀请码将按不存在处理。`);
+      const ok = await askConfirm("删除链接", `确定删除「${code}」？删除后该链接将按不存在处理。`);
       if (!ok) return;
       try {
         await api(`/api/admin/invites?app=${encodeURIComponent(activeAppId)}&code=${encodeURIComponent(code)}`, { method: "DELETE" });
