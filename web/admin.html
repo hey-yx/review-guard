@@ -334,6 +334,15 @@
     .inline-status.ok { color: var(--zen-success-fg); }
     .inline-status.err { color: var(--zen-error-fg); }
 
+    .umami-sites-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .umami-site-row {
+      display: grid; grid-template-columns: minmax(100px, 0.9fr) minmax(140px, 1.3fr) minmax(120px, 1fr) auto;
+      gap: 8px; align-items: center;
+    }
+    @media (max-width: 767px) {
+      .umami-site-row { grid-template-columns: 1fr 1fr; }
+      .umami-site-row .site-wid { grid-column: 1 / -1; }
+    }
     /* 分段切换 */
     .seg-group {
       display: inline-flex;
@@ -692,6 +701,9 @@
       <div class="view-head">
         <h1>Umami 来源</h1>
         <div class="toolbar">
+          <select class="select" id="umamiSiteFilter" aria-label="筛选站点" style="width:auto;min-width:128px;height:36px">
+            <option value="all">全部站点</option>
+          </select>
           <div class="seg-group" role="group" aria-label="时间范围">
             <button type="button" class="seg-btn" data-range="24h" aria-pressed="false">24 小时</button>
             <button type="button" class="seg-btn" data-range="7d" aria-pressed="true">7 天</button>
@@ -705,11 +717,16 @@
       <form id="umamiForm" class="umami-config" hidden>
         <div class="field-grid">
           <div><label class="field-label" for="umamiBase">服务地址</label><input class="input" id="umamiBase" placeholder="https://umami.example.com"></div>
-          <div><label class="field-label" for="umamiWebsite">Website ID</label><input class="input mono" id="umamiWebsite"></div>
-          <div><label class="field-label" for="umamiShare">Share ID</label><input class="input mono" id="umamiShare"></div>
           <div><label class="field-label" for="umamiToken">API Token</label><input class="input" id="umamiToken" type="password" placeholder="留空则不修改"></div>
           <div><label class="field-label" for="umamiUser">用户名</label><input class="input" id="umamiUser"></div>
           <div><label class="field-label" for="umamiPass">密码</label><input class="input" id="umamiPass" type="password" placeholder="留空则不修改"></div>
+        </div>
+        <div style="margin-top:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+            <span class="field-label" style="margin:0">站点列表（支持多个，按 Share ID 或 Website ID 拉取）</span>
+            <button type="button" class="btn btn-sm" id="addUmamiSiteBtn">+ 添加站点</button>
+          </div>
+          <div class="umami-sites-list" id="umamiSitesList"></div>
         </div>
         <div class="toolbar" style="margin-top:14px">
           <button type="submit" class="btn btn-primary btn-sm">保存并刷新</button>
@@ -969,14 +986,47 @@
 
     const u = s.umami || {};
     $("umamiBase").value = u.base_url || "";
-    $("umamiWebsite").value = u.website_id || "";
-    $("umamiShare").value = u.share_id || "";
     $("umamiUser").value = u.username || "";
     $("umamiToken").value = "";
     $("umamiPass").value = "";
+    umamiSitesDraft = Array.isArray(u.sites) && u.sites.length
+      ? u.sites.map(x => ({ name: x.name || "", website_id: x.website_id || "", share_id: x.share_id || "" }))
+      : (u.website_id || u.share_id ? [{ name: "", website_id: u.website_id || "", share_id: u.share_id || "" }] : []);
+    renderUmamiSiteRows();
+    renderUmamiSiteFilter(u.sites || []);
     const configured = Boolean(u.base_url);
     $("umamiForm").hidden = configured;
     $("toggleUmamiCfgBtn").setAttribute("aria-expanded", String(!configured));
+  }
+
+  let umamiSitesDraft = [];
+  function renderUmamiSiteRows() {
+    const list = $("umamiSitesList");
+    if (!list) return;
+    const rows = umamiSitesDraft.length ? umamiSitesDraft : [{ name: "", website_id: "", share_id: "" }];
+    if (!umamiSitesDraft.length) umamiSitesDraft = rows;
+    list.innerHTML = rows.map((row, idx) => `
+      <div class="umami-site-row" data-site-idx="${idx}">
+        <input class="input" data-site-field="name" value="${esc(row.name || "")}" placeholder="站点名（如 Buddy）" aria-label="站点名称">
+        <input class="input mono site-wid" data-site-field="website_id" value="${esc(row.website_id || "")}" placeholder="Website ID" aria-label="Website ID">
+        <input class="input mono" data-site-field="share_id" value="${esc(row.share_id || "")}" placeholder="Share ID（可选）" aria-label="Share ID">
+        <button type="button" class="btn btn-ghost btn-sm" data-rm-site="${idx}" style="color:var(--zen-error-fg)">移除</button>
+      </div>
+    `).join("");
+  }
+  function renderUmamiSiteFilter(sites) {
+    const sel = $("umamiSiteFilter");
+    if (!sel) return;
+    const prev = sel.value || "all";
+    const opts = [`<option value="all">全部站点${sites.length ? ` (${sites.length})` : ""}</option>`].concat(
+      sites.map(s => {
+        const val = s.website_id || s.share_id || s.name;
+        return `<option value="${esc(val)}">${esc(s.name || val)}</option>`;
+      })
+    );
+    sel.innerHTML = opts.join("");
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    else sel.value = "all";
   }
 
   function renderInvites() {
@@ -1098,14 +1148,20 @@
         fail_closed_region: $("failClosed").checked,
         amap_ip_api_key: $("amapKey").dataset.masked === "1" ? "" : $("amapKey").value.trim(),
         tencent_ip_api_key: $("tencentKey").dataset.masked === "1" ? "" : $("tencentKey").value.trim(),
-        umami: {
-          base_url: $("umamiBase").value,
-          api_token: $("umamiToken").value,
-          username: $("umamiUser").value,
-          password: $("umamiPass").value,
-          website_id: $("umamiWebsite").value,
-          share_id: $("umamiShare").value
-        }
+        umami: (() => {
+          const sites = umamiSitesDraft
+            .map(s => ({ name: (s.name || "").trim(), website_id: (s.website_id || "").trim(), share_id: (s.share_id || "").trim() }))
+            .filter(s => s.website_id || s.share_id);
+          return {
+            base_url: $("umamiBase").value,
+            api_token: $("umamiToken").value,
+            username: $("umamiUser").value,
+            password: $("umamiPass").value,
+            website_id: sites[0] ? sites[0].website_id : "",
+            share_id: sites[0] ? sites[0].share_id : "",
+            sites
+          };
+        })()
       };
       await api("/api/admin/settings", { method: "PUT", body: payload });
       await loadState();
@@ -1127,7 +1183,8 @@
     $("umamiStatus").textContent = "正在读取来源…";
     $("refreshUmamiBtn").disabled = true;
     try {
-      const r = await api(`/api/admin/umami/referers?force=1&limit=50&range=${encodeURIComponent(umamiRange)}`);
+      const site = encodeURIComponent(($("umamiSiteFilter") && $("umamiSiteFilter").value) || "all");
+      const r = await api(`/api/admin/umami/referers?force=1&limit=50&range=${encodeURIComponent(umamiRange)}&site=${site}`);
       umamiItems = (r.result && r.result.items) || [];
       renderReferers(umamiItems);
       $("umamiStatus").textContent = `已加载 ${umamiItems.length} 条来源`;
@@ -1300,6 +1357,27 @@
   $("umamiForm").addEventListener("submit", e => {
     e.preventDefault();
     saveSettings(true);
+  });
+  $("addUmamiSiteBtn").addEventListener("click", () => {
+    umamiSitesDraft.push({ name: "", website_id: "", share_id: "" });
+    renderUmamiSiteRows();
+  });
+  $("umamiSitesList").addEventListener("input", e => {
+    const row = e.target.closest("[data-site-idx]");
+    const field = e.target.dataset.siteField;
+    if (!row || !field) return;
+    const idx = Number(row.dataset.siteIdx);
+    if (umamiSitesDraft[idx]) umamiSitesDraft[idx][field] = e.target.value;
+  });
+  $("umamiSitesList").addEventListener("click", e => {
+    const rm = e.target.closest("[data-rm-site]");
+    if (!rm) return;
+    const idx = Number(rm.dataset.rmSite);
+    umamiSitesDraft.splice(idx, 1);
+    renderUmamiSiteRows();
+  });
+  $("umamiSiteFilter").addEventListener("change", () => {
+    if ($("umamiBase").value.trim()) refreshReferers();
   });
   $("refreshUmamiBtn").addEventListener("click", refreshReferers);
   document.querySelectorAll("[data-range]").forEach(btn => {

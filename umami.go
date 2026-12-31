@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -58,6 +59,80 @@ func umamiWindow(rangeName string, now time.Time) (int64, int64) {
 	default:
 		return now.Add(-7 * 24 * time.Hour).UnixMilli(), end
 	}
+}
+
+func (c *UmamiClient) FetchReferersForSite(ctx context.Context, cfg UmamiConfig, siteSelector string, rangeName string, limit int, force bool) (UmamiResult, error) {
+	cfg = normalizeUmami(cfg)
+	if cfg.BaseURL == "" {
+		return UmamiResult{}, errors.New("umami base_url is not configured")
+	}
+	if len(cfg.Sites) == 0 {
+		return c.FetchReferers(ctx, cfg, rangeName, limit, force)
+	}
+	sel := strings.TrimSpace(siteSelector)
+	if sel != "" && sel != "all" {
+		for _, s := range cfg.Sites {
+			if s.WebsiteID == sel || s.ShareID == sel || s.Name == sel {
+				sub := cfg
+				sub.WebsiteID = s.WebsiteID
+				sub.ShareID = s.ShareID
+				sub.Sites = nil
+				return c.FetchReferers(ctx, sub, rangeName, limit, force)
+			}
+		}
+		return UmamiResult{}, errors.New("umami site not found")
+	}
+	if len(cfg.Sites) == 1 {
+		sub := cfg
+		sub.WebsiteID = cfg.Sites[0].WebsiteID
+		sub.ShareID = cfg.Sites[0].ShareID
+		sub.Sites = nil
+		return c.FetchReferers(ctx, sub, rangeName, limit, force)
+	}
+	if rangeName != "today" && rangeName != "24h" && rangeName != "7d" && rangeName != "30d" {
+		rangeName = "7d"
+	}
+	if limit < 1 || limit > 200 {
+		limit = 50
+	}
+	merged := map[string]int64{}
+	var lastErr error
+	succeeded := 0
+	for _, s := range cfg.Sites {
+		sub := cfg
+		sub.WebsiteID = s.WebsiteID
+		sub.ShareID = s.ShareID
+		sub.Sites = nil
+		res, err := c.FetchReferers(ctx, sub, rangeName, limit, force)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		succeeded++
+		for _, item := range res.Items {
+			merged[item.Referer] += item.Count
+		}
+	}
+	if succeeded == 0 {
+		if lastErr != nil {
+			return UmamiResult{}, lastErr
+		}
+		return UmamiResult{}, errors.New("no umami site responded")
+	}
+	items := make([]UmamiItem, 0, len(merged))
+	for ref, cnt := range merged {
+		items = append(items, UmamiItem{Referer: ref, Count: cnt})
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].Count != items[j].Count {
+			return items[i].Count > items[j].Count
+		}
+		return items[i].Referer < items[j].Referer
+	})
+	if len(items) > limit {
+		items = items[:limit]
+	}
+	return UmamiResult{Items: items, Range: rangeName, Website: "all"}, nil
 }
 
 func (c *UmamiClient) FetchReferers(ctx context.Context, cfg UmamiConfig, rangeName string, limit int, force bool) (UmamiResult, error) {

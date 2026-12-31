@@ -283,9 +283,11 @@ func (s *Server) handleDeleteInvite(writer http.ResponseWriter, request *http.Re
 func (s *Server) handleUmamiReferers(writer http.ResponseWriter, request *http.Request) {
 	limit, _ := strconv.Atoi(request.URL.Query().Get("limit"))
 	force := request.URL.Query().Get("force") == "1"
-	result, err := s.umami.FetchReferers(
+	site := request.URL.Query().Get("site")
+	result, err := s.umami.FetchReferersForSite(
 		request.Context(),
 		s.store.Snapshot().Settings.Umami,
+		site,
 		request.URL.Query().Get("range"),
 		limit,
 		force,

@@ -27,13 +27,20 @@ type Settings struct {
 	Umami               UmamiConfig `json:"umami"`
 }
 
-type UmamiConfig struct {
-	BaseURL   string `json:"base_url"`
-	APIToken  string `json:"api_token"`
-	Username  string `json:"username"`
-	Password  string `json:"password"`
+type UmamiSite struct {
+	Name      string `json:"name"`
 	WebsiteID string `json:"website_id"`
 	ShareID   string `json:"share_id"`
+}
+
+type UmamiConfig struct {
+	BaseURL   string      `json:"base_url"`
+	APIToken  string      `json:"api_token"`
+	Username  string      `json:"username"`
+	Password  string      `json:"password"`
+	WebsiteID string      `json:"website_id"`
+	ShareID   string      `json:"share_id"`
+	Sites     []UmamiSite `json:"sites,omitempty"`
 }
 
 type Invite struct {

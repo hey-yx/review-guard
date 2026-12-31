@@ -281,5 +281,44 @@ func normalizeUmami(cfg UmamiConfig) UmamiConfig {
 	cfg.Password = strings.TrimSpace(cfg.Password)
 	cfg.WebsiteID = strings.TrimSpace(cfg.WebsiteID)
 	cfg.ShareID = strings.TrimSpace(cfg.ShareID)
+	seen := map[string]bool{}
+	cleanSites := make([]UmamiSite, 0, len(cfg.Sites))
+	for _, s := range cfg.Sites {
+		wid := strings.TrimSpace(s.WebsiteID)
+		sid := strings.TrimSpace(s.ShareID)
+		name := strings.TrimSpace(s.Name)
+		if wid == "" && sid == "" {
+			continue
+		}
+		key := wid + "|" + sid
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		if name == "" {
+			if wid != "" {
+				name = wid
+			} else {
+				name = sid
+			}
+		}
+		cleanSites = append(cleanSites, UmamiSite{
+			Name:      name,
+			WebsiteID: wid,
+			ShareID:   sid,
+		})
+	}
+	cfg.Sites = cleanSites
+	if len(cfg.Sites) == 0 && (cfg.WebsiteID != "" || cfg.ShareID != "") {
+		name := cfg.WebsiteID
+		if name == "" {
+			name = cfg.ShareID
+		}
+		cfg.Sites = []UmamiSite{{Name: name, WebsiteID: cfg.WebsiteID, ShareID: cfg.ShareID}}
+	}
+	if len(cfg.Sites) > 0 && cfg.WebsiteID == "" && cfg.ShareID == "" {
+		cfg.WebsiteID = cfg.Sites[0].WebsiteID
+		cfg.ShareID = cfg.Sites[0].ShareID
+	}
 	return cfg
 }
