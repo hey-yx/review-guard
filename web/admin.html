@@ -834,7 +834,7 @@
         <td data-label="操作">
           <div class="row-actions">
             <a class="btn btn-ghost btn-sm" href="${esc(testUrl)}" target="_blank" rel="noopener">测试</a>
-            <button type="button" class="btn btn-ghost btn-sm" data-edit-code="${esc(i.code)}">编辑</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-live-code="${esc(i.code)}">${i.live ? "切为拦截" : "切为放行"}</button>
             <button type="button" class="btn btn-ghost btn-sm" style="color:var(--zen-error-fg)" data-del-code="${esc(i.code)}">删除</button>
           </div>
         </td>
@@ -871,15 +871,21 @@
       await api("/api/admin/invites", { method: "POST", body: { code, enabled, live } });
       toast(`已保存 ${code.trim().toUpperCase()}`);
       await loadState();
+      return true;
     } catch (err) {
       toast(err.message, true);
+      return false;
     }
   }
 
   async function saveSettings(refreshUmami) {
     const statusEl = refreshUmami ? $("umamiCfgStatus") : $("policyStatus");
+    const submitBtn = refreshUmami ? $("umamiForm").querySelector("button[type=submit]") : $("savePolicyBtn");
+    const origText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>保存中</span>`;
     statusEl.className = "inline-status";
-    statusEl.textContent = "保存中…";
+    statusEl.textContent = "";
     try {
       const payload = {
         invite_default_review: $("inviteDefaultReview").checked,
@@ -913,6 +919,9 @@
       statusEl.className = "inline-status err";
       statusEl.textContent = err.message;
       toast(err.message, true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = origText;
     }
   }
 
@@ -980,13 +989,35 @@
   $("confirmModal").addEventListener("click", e => { if (e.target === $("confirmModal")) resolveConfirm(false); });
   $("tokenModal").addEventListener("click", e => { if (e.target === $("tokenModal")) closeModal($("tokenModal")); });
 
-  $("refreshBtn").addEventListener("click", () => loadState());
-  $("inviteForm").addEventListener("submit", e => {
+  $("refreshBtn").addEventListener("click", async () => {
+    if (previewMode) { toast("预览模式无需刷新"); return; }
+    const btn = $("refreshBtn");
+    btn.disabled = true;
+    btn.textContent = "刷新中…";
+    try {
+      await loadState();
+      toast("已刷新");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "刷新";
+    }
+  });
+  $("inviteForm").addEventListener("submit", async e => {
     e.preventDefault();
     const code = $("inviteCode").value.trim();
     if (!code) { toast("请输入邀请码", true); $("inviteCode").focus(); return; }
-    saveInvite(code, $("inviteEnabled").checked, $("inviteLive").value === "1");
-    $("inviteCode").value = "";
+    const btn = $("saveInviteBtn");
+    btn.disabled = true;
+    try {
+      const ok = await saveInvite(code, $("inviteEnabled").checked, $("inviteLive").value === "1");
+      if (ok) {
+        $("inviteCode").value = "";
+        $("inviteLive").value = "0";
+        $("inviteEnabled").checked = true;
+      }
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   $("invitesBody").addEventListener("click", async e => {
@@ -1000,14 +1031,16 @@
       toast(`已复制 ${code} 测试链接`);
       return;
     }
-    const editBtn = e.target.closest("[data-edit-code]");
-    if (editBtn) {
-      const inv = adminState.invites[editBtn.dataset.editCode];
+    const liveBtn = e.target.closest("[data-live-code]");
+    if (liveBtn) {
+      const inv = adminState.invites[liveBtn.dataset.liveCode];
       if (!inv) return;
-      $("inviteCode").value = inv.code;
-      $("inviteLive").value = inv.live ? "1" : "0";
-      $("inviteEnabled").checked = !!inv.enabled;
-      $("inviteCode").focus();
+      liveBtn.disabled = true;
+      try {
+        await saveInvite(inv.code, !!inv.enabled, !inv.live);
+      } finally {
+        liveBtn.disabled = false;
+      }
       return;
     }
     const delBtn = e.target.closest("[data-del-code]");
@@ -1025,12 +1058,18 @@
     }
   });
 
-  $("invitesBody").addEventListener("change", e => {
+  $("invitesBody").addEventListener("change", async e => {
     const sw = e.target.closest("[data-toggle-code]");
     if (!sw) return;
     const inv = adminState.invites[sw.dataset.toggleCode];
     if (!inv) return;
-    saveInvite(inv.code, sw.checked, !!inv.live);
+    const nextEnabled = sw.checked;
+    sw.disabled = true;
+    const ok = await saveInvite(inv.code, nextEnabled, !!inv.live);
+    if (!ok) {
+      sw.checked = !nextEnabled;
+      sw.disabled = false;
+    }
   });
 
   $("policyForm").addEventListener("submit", e => {
