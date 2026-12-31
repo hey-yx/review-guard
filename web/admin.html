@@ -90,7 +90,8 @@
 
     .workspace {
       background: var(--zen-surface);
-      border: 1px solid var(--zen-border-muted);
+      border: 0;
+      box-shadow: var(--zen-ring-panel);
       border-radius: var(--zen-radius-xl);
       padding: 24px 28px 32px;
       min-width: 0;
@@ -161,8 +162,11 @@
     .setting-name { font-size: 14px; font-weight: 500; }
     .setting-hint { font-size: 12px; color: var(--zen-fg-muted); margin-top: 2px; }
     .setting-ctrl { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .setting-unit { min-width: 28px; font-size: 12px; color: var(--zen-fg-muted); text-align: left; }
+    .switch-spacer { display: inline-block; width: 32px; height: 18px; flex-shrink: 0; }
     .num-input { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
     .textarea-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+    .textarea-grid + .textarea-grid { margin-top: 14px; }
     .form-foot {
       display: flex;
       align-items: center;
@@ -409,7 +413,7 @@
             <div class="setting-name">自动生成动态后缀 s</div>
             <div class="setting-ctrl">
               <input class="input num-input" id="dynamicTTL" type="number" min="1" aria-label="动态后缀有效期小时">
-              <span class="muted" style="font-size:12px">小时</span>
+              <span class="setting-unit">小时</span>
               <label class="switch"><input id="dynamicLinks" type="checkbox" aria-label="自动生成动态后缀"><span class="switch-track"></span></label>
             </div>
           </div>
@@ -421,7 +425,7 @@
             <div class="setting-name">关闭期写入普通页 Cookie</div>
             <div class="setting-ctrl">
               <input class="input num-input" id="closedTTLDays" type="number" min="1" max="400" aria-label="关闭期Cookie天数">
-              <span class="muted" style="font-size:12px">天</span>
+              <span class="setting-unit">天</span>
               <label class="switch"><input id="closedCookie" type="checkbox" aria-label="关闭期写入普通页Cookie"><span class="switch-track"></span></label>
             </div>
           </div>
@@ -429,7 +433,7 @@
             <div class="setting-name">保留短时限制状态</div>
             <div class="setting-ctrl">
               <input class="input num-input" id="reviewTTL" type="number" min="1" aria-label="短时限制小时">
-              <span class="muted" style="font-size:12px">小时</span>
+              <span class="setting-unit">小时</span>
               <label class="switch"><input id="stickyReview" type="checkbox" aria-label="保留短时限制状态"><span class="switch-track"></span></label>
             </div>
           </div>
@@ -437,7 +441,8 @@
             <div class="setting-name">来源拦截时长</div>
             <div class="setting-ctrl">
               <input class="input num-input" id="blockTTL" type="number" min="1" aria-label="来源拦截时长小时">
-              <span class="muted" style="font-size:12px">小时</span>
+              <span class="setting-unit">小时</span>
+              <span class="switch-spacer" aria-hidden="true"></span>
             </div>
           </div>
         </div>

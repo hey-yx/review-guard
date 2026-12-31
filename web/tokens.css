@@ -11,9 +11,10 @@
   --zen-fg: #171717;
   --zen-fg-muted: #737373;
   --zen-fg-disabled: #a1a1a1;
-  --zen-border: #d4d4d4;
-  --zen-border-muted: #e5e5e5;
-  --zen-border-strong: #a1a1a1;
+  --zen-border: rgba(23, 23, 23, 0.14);
+  --zen-border-muted: rgba(23, 23, 23, 0.07);
+  --zen-border-strong: rgba(23, 23, 23, 0.24);
+  --zen-ring-panel: 0 0 0 1px rgba(23, 23, 23, 0.07), 0 1px 2px rgba(23, 23, 23, 0.03);
   --zen-focus-ring: #a1a1a1;
   --zen-success: #00c758;
   --zen-success-bg: #f0fdf4;
@@ -43,9 +44,10 @@ html[data-theme="dark"] {
   --zen-fg: #f5f5f5;
   --zen-fg-muted: #a1a1a1;
   --zen-fg-disabled: #737373;
-  --zen-border: #404040;
-  --zen-border-muted: #303030;
-  --zen-border-strong: #525252;
+  --zen-border: rgba(255, 255, 255, 0.14);
+  --zen-border-muted: rgba(255, 255, 255, 0.08);
+  --zen-border-strong: rgba(255, 255, 255, 0.24);
+  --zen-ring-panel: 0 0 0 1px rgba(255, 255, 255, 0.10);
   --zen-focus-ring: #737373;
   --zen-success-bg: rgba(0, 199, 88, 0.16);
   --zen-success-fg: #dcfce7;
@@ -85,7 +87,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn:hover:not(:disabled) { border-color: var(--zen-border-strong); background: var(--zen-interactive-bg); }
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { opacity: 0.48; cursor: not-allowed; }
-.btn-primary { background: var(--zen-primary); border-color: var(--zen-primary); color: var(--zen-primary-fg); }
+.btn-primary {
+  background: var(--zen-primary); border-color: var(--zen-primary); color: var(--zen-primary-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(48, 128, 255, 0.22);
+}
 .btn-primary:hover:not(:disabled) { background: #2271f0; border-color: #2271f0; }
 .btn-danger { color: var(--zen-error-fg); background: var(--zen-error-bg); border-color: transparent; }
 .btn-danger:hover:not(:disabled) { border-color: var(--zen-error); }

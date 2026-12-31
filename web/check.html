@@ -22,10 +22,11 @@
     }
     .topbar-actions { display: flex; align-items: center; gap: 4px; }
 
-    /* 单一面板，内部用细线分区 */
+    /* 单一面板，表面明度差 + 半透明描边环 */
     .panel {
       background: var(--zen-surface);
-      border: 1px solid var(--zen-border-muted);
+      border: 0;
+      box-shadow: var(--zen-ring-panel);
       border-radius: var(--zen-radius-xl);
       overflow: hidden;
     }
@@ -151,7 +152,7 @@
         </div>
         <div>
           <h1 class="outcome-title" id="outcomeTitle">等待检测</h1>
-          <p class="outcome-desc" id="outcomeDesc">输入邀请码或站点码后检测，通过显示 Success，拦下显示拦截信息。</p>
+          <p class="outcome-desc" id="outcomeDesc">输入邀请码开始检测</p>
         </div>
       </div>
 
