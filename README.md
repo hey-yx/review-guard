@@ -16,6 +16,16 @@
 
 > 公开演示：[https://hey-yx.com/review-guard/](https://hey-yx.com/review-guard/)
 
+## 界面预览
+
+| 测试页（拦截态 + 动态后缀 `s` + 接入代码） | 管理台 · 邀请放行 |
+| :---: | :---: |
+| ![测试页](docs/check-demo.png) | ![管理台邀请放行](docs/admin-invites.png) |
+
+**管理台 · 拦截策略（支持高德 / 腾讯可选兜底）**
+
+![管理台拦截策略](docs/admin-policy.png)
+
 ## 快速启动
 
 ### 方式 1：本地运行
