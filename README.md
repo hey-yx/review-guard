@@ -14,17 +14,15 @@
 | `GET /v1/decide` | 公开判定接口 |
 | `GET /healthz` | 健康检查 |
 
-> 公开演示：[测试页](https://hey-yx.com/review-guard/) · [管理台只读预览（免密码）](https://hey-yx.com/review-guard/admin/?preview=1)
-
 ## 界面预览
 
-| 测试页（拦截态 + 动态后缀 `s` + 接入代码） | 管理台 · 邀请放行 |
+| 测试页（拦截态 + 动态后缀 `s` + 接入代码） | 管理台 · 邀请放行（比例条 + 行内一键切换） |
 | :---: | :---: |
 | ![测试页](docs/check-demo.png) | ![管理台邀请放行](docs/admin-invites.png) |
 
-**管理台 · 拦截策略（支持高德 / 腾讯可选兜底）**
-
-![管理台拦截策略](docs/admin-policy.png)
+| 管理台 · 拦截策略（黑点掩码 + 问号 Popover） | 管理台 · Umami 来源（占比微条） |
+| :---: | :---: |
+| ![管理台拦截策略](docs/admin-policy.png) | ![Umami 来源](docs/admin-umami.png) |
 
 ## 快速启动
 
