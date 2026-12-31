@@ -631,6 +631,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3"/><path d="M12 11v7"/><path d="M17 7v11"/></svg>
         Umami 来源
       </button>
+      <button type="button" class="nav-item" data-tab="guide">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        使用指南
+      </button>
     </nav>
     <div class="sidebar-foot">
       <a class="sidebar-link" href="../">
@@ -674,6 +678,7 @@
       <button type="button" class="nav-item" data-tab="fields">扩展字段</button>
       <button type="button" class="nav-item" data-tab="policy">拦截策略</button>
       <button type="button" class="nav-item" data-tab="umami">Umami 来源</button>
+      <button type="button" class="nav-item" data-tab="guide">使用指南</button>
       <button type="button" class="nav-item" id="mobileTokenBtn" hidden>切换令牌</button>
     </nav>
   </header>
@@ -759,7 +764,10 @@
       </div>
       <div id="policyAppBanner" class="policy-app-banner" hidden>
         <span id="policyAppBannerText"></span>
-        <button type="button" class="btn btn-ghost btn-sm" id="resetAppPolicyBtn">恢复全部继承</button>
+        <div class="toolbar" style="gap:6px;flex-wrap:nowrap">
+          <button type="button" class="btn btn-sm" id="goGlobalPolicyBtn">去配置全局默认</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="resetAppPolicyBtn">恢复全部继承</button>
+        </div>
       </div>
       <form id="policyForm" class="policy-form">
         <div class="policy-group">
@@ -960,6 +968,52 @@
         </table>
       </div>
     </section>
+
+    <!-- 使用指南 -->
+    <section id="view-guide" hidden>
+      <div class="view-head">
+        <h1>使用指南</h1>
+      </div>
+      <div class="policy-form">
+        <div class="policy-group">
+          <h2 class="group-title">1. 全局默认策略在哪里配置？</h2>
+          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
+            左侧顶部应用选择器中，<strong><code>default</code> 应用（当前名为 BuddySpace）的「拦截策略」就是全局默认</strong>。在这里配置的动态后缀、Cookie 时长、屏蔽来源与地区、IP 定位 Key 和 Umami 服务凭据，会自动被其他所有应用继承。
+          </p>
+          <div style="margin-top:8px">
+            <button type="button" class="btn btn-sm" id="guideGoGlobalBtn">打开全局默认策略</button>
+          </div>
+        </div>
+
+        <div class="policy-group">
+          <h2 class="group-title">2. 新建与区分多应用</h2>
+          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
+            点击左侧应用选择器旁的<strong>设置图标</strong>打开「管理应用」，填写：<strong>应用 ID</strong>（英文/数字，对应接口 <code>?app=ID</code>）、<strong>显示名称</strong>、<strong>业务入口域名</strong>（配置后复制链接直接生成真实业务 URL）和可选的<strong>链接参数名</strong>（默认 <code>invite</code>，可改为 <code>i</code> / <code>c</code> / <code>ch</code> 伪装）。不同应用下允许同名链接码。
+          </p>
+        </div>
+
+        <div class="policy-group">
+          <h2 class="group-title">3. 按应用覆盖拦截策略</h2>
+          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
+            切换到非默认应用（如 <code>htlabs</code>、<code>xinyuan</code>）后进入「拦截策略」，每项规则旁会出现<strong>「覆盖」勾选框</strong>。未勾选表示自动继承全局默认；勾选后仅对该应用单独生效。
+          </p>
+        </div>
+
+        <div class="policy-group">
+          <h2 class="group-title">4. 扩展字段（可选）</h2>
+          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
+            扩展字段是<strong>非必要</strong>的，按业务需求添加：用不到的应用留空即可；需要附加参数（如 <code>points</code> 积分门槛）的应用在「扩展字段」定义后，「渠道链接」表格会自动新增对应列。推荐业务端直接读取响应里的强类型 <code>values</code>，避免把登录后才拿到的信息混入登录前拦截。
+          </p>
+        </div>
+
+        <div class="policy-group">
+          <h2 class="group-title">5. 接入与 Cookie 透传</h2>
+          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
+            <strong>推荐服务端透传</strong>：业务后端收到访客请求后，把访客 IP、<code>Referer</code> 与 <code>Cookie</code> 转发给 <code>GET /v1/decide?app=应用ID&amp;invite=链接码</code>；若本服务返回 <code>Set-Cookie</code> 响应头，业务后端原样转发给浏览器，即形成稳定的第一方粘性 Cookie，访客全程只看到业务域名。
+          </p>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -1088,7 +1142,7 @@
   const TAB_KEY = "rg_admin_tab";
   const APP_KEY = "rg_admin_app";
   const THEME_KEY = "rg_theme";
-  const TABS = ["invites", "fields", "policy", "umami"];
+  const TABS = ["invites", "fields", "policy", "umami", "guide"];
 
   let token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || sessionStorage.getItem("gate_admin_token") || "";
   let adminState = null;
@@ -1279,7 +1333,10 @@
       activeAppId = "default";
       localStorage.setItem(APP_KEY, activeAppId);
     }
-    const opts = apps.map(a => `<option value="${esc(a.id)}">${esc(a.name || a.id)}</option>`).join("");
+    const opts = apps.map(a => {
+      const label = a.id === "default" ? `${a.name || "默认应用"}（全局默认）` : (a.name || a.id);
+      return `<option value="${esc(a.id)}">${esc(label)}</option>`;
+    }).join("");
     [$("appSelect"), $("mobileAppSelect")].forEach(sel => {
       if (!sel) return;
       sel.innerHTML = opts;
@@ -1434,9 +1491,13 @@
     const app = getCurrentApp();
     const isAppMode = activeAppId !== "default";
     const ovr = (isAppMode && app && app.policy) || {};
-    $("policyAppBanner").hidden = !isAppMode;
+    $("policyAppBanner").hidden = false;
+    $("goGlobalPolicyBtn").hidden = !isAppMode;
+    $("resetAppPolicyBtn").hidden = !isAppMode;
     if (isAppMode) {
       $("policyAppBannerText").innerHTML = `当前应用：<strong>${esc(app.name || app.id)}</strong> · 未勾选「覆盖」的规则自动继承全局默认`;
+    } else {
+      $("policyAppBannerText").innerHTML = `正在编辑：<strong>全局默认策略</strong>（同时作用于 ${esc(app.name || "默认应用")}）· 其他应用未覆盖的项会自动继承这里`;
     }
     $("geoKeysSection").hidden = isAppMode;
     $("savePolicyBtn").textContent = isAppMode ? "保存应用覆盖策略" : "保存策略";
@@ -1956,6 +2017,14 @@
       const row = chk.closest("[data-ovr-row]");
       if (row) row.classList.toggle("is-inherited", !chk.checked);
     });
+  });
+  $("goGlobalPolicyBtn").addEventListener("click", () => {
+    switchApp("default");
+    switchTab("policy");
+  });
+  $("guideGoGlobalBtn").addEventListener("click", () => {
+    switchApp("default");
+    switchTab("policy");
   });
   $("resetAppPolicyBtn").addEventListener("click", async () => {
     const app = getCurrentApp();
