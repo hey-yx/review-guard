@@ -1,0 +1,22 @@
+services:
+  review-guard:
+    build: .
+    container_name: review-guard
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:20600:8090"
+    env_file:
+      - path: .env
+        required: true
+    volumes:
+      - ./data:/app/data
+    networks:
+      account:
+        aliases:
+          - review-guard
+          - link-gate
+
+networks:
+  account:
+    external: true
+    name: account-oauth-hub_default

@@ -1,0 +1,442 @@
+package main
+
+import (
+	"crypto/subtle"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+)
+
+//go:embed web/tokens.css web/admin.html web/check.html
+var webFiles embed.FS
+
+type Server struct {
+	store      *Store
+	gate       *Gate
+	umami      *UmamiClient
+	config     BootstrapConfig
+	adminToken []byte
+}
+
+func NewServer(config BootstrapConfig, store *Store, gate *Gate) *Server {
+	return &Server{
+		store:      store,
+		gate:       gate,
+		umami:      NewUmamiClient(),
+		config:     config,
+		adminToken: []byte(config.AdminToken),
+	}
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("GET /v1/decide", s.handleDecide)
+	mux.HandleFunc("OPTIONS /v1/decide", s.handleOptions)
+	mux.HandleFunc("GET /sdk.js", s.handleSDK)
+	mux.HandleFunc("GET /assets/tokens.css", s.handleTokensCSS)
+	mux.HandleFunc("GET /", s.handleCheck)
+	mux.HandleFunc("GET /admin", s.handleAdmin)
+	mux.HandleFunc("GET /admin/", s.handleAdmin)
+	mux.HandleFunc("GET /api/admin/state", s.withAdmin(s.handleAdminState))
+	mux.HandleFunc("PUT /api/admin/settings", s.withAdmin(s.handleAdminSettings))
+	mux.HandleFunc("POST /api/admin/invites", s.withAdmin(s.handleSaveInvite))
+	mux.HandleFunc("DELETE /api/admin/invites", s.withAdmin(s.handleDeleteInvite))
+	mux.HandleFunc("GET /api/admin/umami/referers", s.withAdmin(s.handleUmamiReferers))
+	mux.HandleFunc("POST /api/admin/referers/block", s.withAdmin(s.handleBlockReferer))
+	return s.securityHeaders(mux)
+}
+
+func (s *Server) securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("X-Content-Type-Options", "nosniff")
+		writer.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		writer.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(writer, request)
+	})
+}
+
+func (s *Server) handleHealth(writer http.ResponseWriter, _ *http.Request) {
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (s *Server) handleOptions(writer http.ResponseWriter, request *http.Request) {
+	s.applyCORS(writer, request)
+	writer.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request) {
+	s.applyCORS(writer, request)
+	inviteCode := request.URL.Query().Get("invite")
+	if inviteCode == "" {
+		inviteCode = request.URL.Query().Get("i")
+	}
+	extraReferer := strings.TrimSpace(request.URL.Query().Get("ref"))
+	cookie, _ := request.Cookie(s.config.CookieName)
+	cookieValue := ""
+	if cookie != nil {
+		cookieValue = cookie.Value
+	}
+	ownHost := request.Host
+	if forwarded := strings.TrimSpace(request.Header.Get("X-Forwarded-Host")); forwarded != "" {
+		ownHost = strings.Split(forwarded, ",")[0]
+	}
+	result := s.gate.Check(CheckInput{
+		InviteCode: inviteCode,
+		Signals: RequestSignals{
+			Referer:      request.Referer(),
+			ExtraReferer: extraReferer,
+			RequestPath:  request.URL.RequestURI(),
+			UserAgent:    request.UserAgent(),
+			OwnHost:      ownHost,
+		},
+		ClientIP:    s.clientIP(request),
+		CookieValue: cookieValue,
+		LinkToken:   strings.TrimSpace(request.URL.Query().Get("s")),
+	})
+	if result.SetCookie != nil {
+		http.SetCookie(writer, result.SetCookie)
+	}
+	response := PublicDecision{
+		OK:        result.Decision.Mode != ModeBlocked,
+		Code:      publicReasonCode(result.Decision.Reason),
+		LinkToken: result.LinkToken,
+	}
+	response.Allow.OAuth = result.Decision.AllowOAuth
+	response.Allow.Form = true
+	response.Allow.Registration = result.Decision.AllowRegistration
+	response.Pass = response.OK && response.Allow.OAuth
+	writeJSON(writer, http.StatusOK, response)
+}
+
+func publicReasonCode(reason string) string {
+	switch reason {
+	case "live":
+		return "allowed"
+	case "source_blocked":
+		return "source_blocked"
+	case "region_blocked":
+		return "region_blocked"
+	case "region_unknown":
+		return "region_unknown"
+	case "invite_unavailable":
+		return "invite_not_found"
+	case "invite_disabled":
+		return "invite_disabled"
+	case "review_window":
+		return "access_restricted"
+	case "dynamic_invalid":
+		return "token_invalid"
+	case "dynamic_form", "sticky_form":
+		return "session_locked"
+	default:
+		return "restricted"
+	}
+}
+
+func (s *Server) clientIP(request *http.Request) string {
+	if s.config.TrustProxyHeaders {
+		if forwarded := request.Header.Get("X-Forwarded-For"); forwarded != "" {
+			return strings.TrimSpace(strings.Split(forwarded, ",")[0])
+		}
+	}
+	host, _, err := net.SplitHostPort(request.RemoteAddr)
+	if err == nil {
+		return host
+	}
+	return request.RemoteAddr
+}
+
+func (s *Server) applyCORS(writer http.ResponseWriter, request *http.Request) {
+	origin := request.Header.Get("Origin")
+	if origin == "" {
+		return
+	}
+	allowed := false
+	for _, candidate := range s.config.AllowedOrigins {
+		if candidate == "*" || candidate == origin {
+			allowed = true
+			break
+		}
+	}
+	if allowed {
+		writer.Header().Set("Access-Control-Allow-Origin", origin)
+		writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		writer.Header().Set("Vary", "Origin")
+	}
+	writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+	writer.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+}
+
+func (s *Server) withAdmin(next http.HandlerFunc) http.HandlerFunc {
+	return func(writer http.ResponseWriter, request *http.Request) {
+		if len(s.adminToken) == 0 {
+			writeError(writer, http.StatusServiceUnavailable, "admin token is not configured")
+			return
+		}
+		provided := strings.TrimSpace(request.Header.Get("X-Admin-Token"))
+		if auth := strings.TrimSpace(request.Header.Get("Authorization")); strings.HasPrefix(strings.ToLower(auth), "bearer ") {
+			provided = strings.TrimSpace(auth[7:])
+		}
+		if subtle.ConstantTimeCompare([]byte(provided), s.adminToken) != 1 {
+			writeError(writer, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		next(writer, request)
+	}
+}
+
+func (s *Server) handleAdminState(writer http.ResponseWriter, _ *http.Request) {
+	state := s.store.Snapshot()
+	state.Settings.Umami.APIToken = ""
+	state.Settings.Umami.Password = ""
+	writeJSON(writer, http.StatusOK, state)
+}
+
+func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.Request) {
+	var update SettingsUpdate
+	if err := decodeBody(request, &update); err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	current := s.store.Snapshot().Settings
+	if update.Umami != nil {
+		if strings.TrimSpace(update.Umami.APIToken) == "" {
+			update.Umami.APIToken = current.Umami.APIToken
+		}
+		if strings.TrimSpace(update.Umami.Password) == "" {
+			update.Umami.Password = current.Umami.Password
+		}
+	}
+	settings, err := s.store.UpdateSettings(update)
+	if err != nil {
+		writeError(writer, http.StatusInternalServerError, err.Error())
+		return
+	}
+	settings.Umami.APIToken = ""
+	settings.Umami.Password = ""
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "settings": settings})
+}
+
+func (s *Server) handleSaveInvite(writer http.ResponseWriter, request *http.Request) {
+	var body struct {
+		Code    string `json:"code"`
+		Enabled bool   `json:"enabled"`
+		Live    *bool  `json:"live"`
+	}
+	if err := decodeBody(request, &body); err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	live := !s.store.Snapshot().Settings.InviteDefaultReview
+	if body.Live != nil {
+		live = *body.Live
+	}
+	invite, err := s.store.SaveInvite(body.Code, body.Enabled, live)
+	if err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "invite": invite})
+}
+
+func (s *Server) handleDeleteInvite(writer http.ResponseWriter, request *http.Request) {
+	if err := s.store.DeleteInvite(request.URL.Query().Get("code")); err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, ErrInviteNotFound) {
+			status = http.StatusNotFound
+		}
+		writeError(writer, status, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (s *Server) handleUmamiReferers(writer http.ResponseWriter, request *http.Request) {
+	limit, _ := strconv.Atoi(request.URL.Query().Get("limit"))
+	force := request.URL.Query().Get("force") == "1"
+	result, err := s.umami.FetchReferers(
+		request.Context(),
+		s.store.Snapshot().Settings.Umami,
+		request.URL.Query().Get("range"),
+		limit,
+		force,
+	)
+	if err != nil {
+		writeError(writer, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "result": result})
+}
+
+func (s *Server) handleBlockReferer(writer http.ResponseWriter, request *http.Request) {
+	var body struct {
+		Rule string `json:"rule"`
+	}
+	if err := decodeBody(request, &body); err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	blocked, err := s.store.AddBlockedReferer(body.Rule)
+	if err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "blocked_referers": blocked})
+}
+
+func (s *Server) handleAdmin(writer http.ResponseWriter, request *http.Request) {
+	if request.URL.Path != "/admin" && request.URL.Path != "/admin/" {
+		http.NotFound(writer, request)
+		return
+	}
+	if request.URL.Path == "/admin" {
+		writer.Header().Set("Location", "admin/")
+		writer.WriteHeader(http.StatusTemporaryRedirect)
+		return
+	}
+	raw, err := webFiles.ReadFile("web/admin.html")
+	if err != nil {
+		writeError(writer, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = writer.Write(raw)
+}
+
+func (s *Server) handleCheck(writer http.ResponseWriter, request *http.Request) {
+	if request.URL.Path != "/" {
+		http.NotFound(writer, request)
+		return
+	}
+	raw, err := webFiles.ReadFile("web/check.html")
+	if err != nil {
+		writeError(writer, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = writer.Write(raw)
+}
+
+func (s *Server) handleTokensCSS(writer http.ResponseWriter, _ *http.Request) {
+	raw, err := webFiles.ReadFile("web/tokens.css")
+	if err != nil {
+		writeError(writer, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writer.Header().Set("Content-Type", "text/css; charset=utf-8")
+	_, _ = writer.Write(raw)
+}
+
+func (s *Server) handleSDK(writer http.ResponseWriter, _ *http.Request) {
+	writer.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	_, _ = io.WriteString(writer, `(function(w){
+var script=document.currentScript,selfUrl=script&&script.src?script.src.replace(/\/sdk\.js(?:\?.*)?$/,""):"";
+var base=(w.REVIEW_GUARD_BASE||w.LINK_GATE_BASE||selfUrl||"").replace(/\/+$/,"");
+var SOURCE_KEYS=["utm_source","utm_medium","utm_campaign","from","source","src","channel","via"];
+function readParams(){
+  try{return new URLSearchParams(w.location?w.location.search:"");}catch(_){return new URLSearchParams();}
+}
+function normalizeOpts(tokenOrOpts){
+  if(typeof tokenOrOpts==="string")return{token:tokenOrOpts};
+  if(tokenOrOpts&&typeof tokenOrOpts==="object")return tokenOrOpts;
+  return{};
+}
+function externalReferrer(){
+  try{
+    var r=String((w.document&&w.document.referrer)||"").trim();
+    if(!r)return"";
+    var u=new URL(r);
+    if(w.location&&u.hostname&&u.hostname.toLowerCase()===String(w.location.hostname||"").toLowerCase())return"";
+    return r;
+  }catch(_){return"";}
+}
+function decide(invite,tokenOrOpts){
+  var opts=normalizeOpts(tokenOrOpts);
+  var p=readParams();
+  var code=String(invite!=null?invite:(p.get("invite")||p.get("i")||"")).trim();
+  var token=opts.token!=null?String(opts.token).trim():(opts.syncFromUrl!==false?String(p.get("s")||"").trim():"");
+  var ref=opts.ref!=null?String(opts.ref).trim():(String(p.get("ref")||"").trim()||externalReferrer());
+  var q=new URLSearchParams();
+  q.set("invite",code);
+  if(token)q.set("s",token);
+  if(ref)q.set("ref",ref);
+  for(var i=0;i<SOURCE_KEYS.length;i++){
+    var k=SOURCE_KEYS[i],v=p.get(k);
+    if(v)q.set(k,v);
+  }
+  return fetch(base+"/v1/decide?"+q.toString(),{credentials:"include",cache:"no-store"})
+    .then(function(r){if(!r.ok)throw new Error("guard request failed ("+r.status+")");return r.json();});
+}
+function check(invite,opts){
+  opts=normalizeOpts(opts);
+  var p=readParams();
+  var code=String(invite!=null?invite:(p.get("invite")||p.get("i")||"")).trim();
+  return decide(code,opts).then(function(data){
+    var allow=(data&&data.allow)||{};
+    var ok=Boolean(data&&data.ok);
+    var pass=Boolean(data&&typeof data.pass==="boolean"?data.pass:(ok&&allow.oauth));
+    var linkToken=String((data&&data.link_token)||"").trim();
+    if(opts.syncUrl!==false&&linkToken&&w.history&&w.history.replaceState&&w.location){
+      var next=readParams();
+      if(code)next.set("invite",code);
+      next.set("s",linkToken);
+      w.history.replaceState(null,"",w.location.pathname+"?"+next.toString());
+    }
+    return{
+      ok:ok,
+      pass:pass,
+      allowed:pass,
+      blocked:!pass,
+      code:String((data&&data.code)||(pass?"allowed":"restricted")),
+      invite:code,
+      linkToken:linkToken,
+      allow:{oauth:Boolean(allow.oauth),form:Boolean(allow.form),registration:Boolean(allow.registration)},
+      raw:data
+    };
+  });
+}
+function canPass(invite,opts){
+  return check(invite,opts).then(function(res){return res.pass;});
+}
+function guard(invite,opts){
+  opts=normalizeOpts(opts);
+  return check(invite,opts).then(function(res){
+    if(res.pass&&typeof opts.onPass==="function")opts.onPass(res);
+    else if(!res.pass&&typeof opts.onBlock==="function")opts.onBlock(res);
+    return res;
+  }).catch(function(err){
+    if(typeof opts.onError==="function")opts.onError(err);
+    throw err;
+  });
+}
+var api={decide:decide,check:check,canPass:canPass,guard:guard};
+w.ReviewGuard=api;w.LinkGate=api;w.ReviewBlock=api;w.InviteGate=api;
+})(window);
+`)
+}
+
+func decodeBody(request *http.Request, out any) error {
+	defer request.Body.Close()
+	decoder := json.NewDecoder(io.LimitReader(request.Body, 1<<20))
+	if err := decoder.Decode(out); err != nil {
+		return fmt.Errorf("invalid request body: %w", err)
+	}
+	return nil
+}
+
+func writeJSON(writer http.ResponseWriter, status int, payload any) {
+	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
+	writer.WriteHeader(status)
+	_ = json.NewEncoder(writer).Encode(payload)
+}
+
+func writeError(writer http.ResponseWriter, status int, message string) {
+	writeJSON(writer, status, map[string]any{"ok": false, "error": message})
+}

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ReviewGuard 测试页</title>
+  <link rel="stylesheet" href="./assets/tokens.css">
+  <style>
+    .page { max-width: 720px; margin: 0 auto; padding: 20px 16px 56px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 14px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 15px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none;
+    }
+    .brand-mark {
+      width: 22px; height: 22px; border-radius: 6px;
+      background: var(--zen-primary); color: var(--zen-primary-fg);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 4px; }
+
+    /* 单一面板，内部用细线分区 */
+    .panel {
+      background: var(--zen-surface);
+      border: 1px solid var(--zen-border-muted);
+      border-radius: var(--zen-radius-xl);
+      overflow: hidden;
+    }
+    .zone { padding: 18px 22px; }
+    .zone + .zone { border-top: 1px solid var(--zen-border-muted); }
+
+    .probe-bar {
+      display: grid;
+      grid-template-columns: minmax(110px, 0.9fr) minmax(140px, 1.3fr) auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .outcome { padding: 28px 22px 24px; }
+    .outcome-head { display: flex; align-items: flex-start; gap: 14px; }
+    .outcome-icon {
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--zen-surface-sunken); color: var(--zen-fg-muted);
+    }
+    .outcome.is-pass .outcome-icon { background: var(--zen-success-bg); color: var(--zen-success-fg); }
+    .outcome.is-block .outcome-icon { background: var(--zen-error-bg); color: var(--zen-error-fg); }
+    .outcome.is-restrict .outcome-icon { background: var(--zen-warning-bg); color: var(--zen-warning-fg); }
+    .outcome-title { margin: 0; font-size: clamp(20px, 3vw, 24px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+    .outcome-desc { margin: 4px 0 0; color: var(--zen-fg-muted); font-size: 14px; }
+
+    .outcome-meta {
+      display: flex; flex-wrap: wrap; gap: 12px 28px;
+      margin-top: 18px; font-size: 13px;
+    }
+    .meta-item { display: inline-flex; align-items: baseline; gap: 6px; }
+    .meta-label { color: var(--zen-fg-muted); }
+    .meta-val { font-family: var(--zen-mono); font-weight: 600; }
+    .meta-val.is-pass { color: var(--zen-success-fg); }
+    .meta-val.is-block { color: var(--zen-error-fg); }
+    .meta-val.is-restrict { color: var(--zen-warning-fg); }
+
+    .token-box {
+      display: flex; align-items: center; gap: 8px;
+      margin-top: 14px; padding: 6px 8px 6px 10px;
+      border-radius: var(--zen-radius); background: var(--zen-surface-sunken);
+      font-family: var(--zen-mono); font-size: 12px;
+    }
+    .token-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .tabs {
+      position: relative; display: flex; gap: 18px;
+      border-bottom: 1px solid var(--zen-border-muted);
+      margin-bottom: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .tab-btn {
+      border: 0; background: transparent; padding: 0 0 9px;
+      font-size: 13px; font-weight: 500; color: var(--zen-fg-muted);
+      cursor: pointer; white-space: nowrap;
+      transition: color 150ms var(--zen-ease);
+    }
+    .tab-btn:hover { color: var(--zen-fg); }
+    .tab-btn[aria-selected="true"] { color: var(--zen-fg); font-weight: 600; }
+    .tab-indicator {
+      position: absolute; bottom: 0; left: 0; height: 2px;
+      background: var(--zen-primary); border-radius: 2px;
+      transition: transform 240ms var(--zen-ease), width 240ms var(--zen-ease);
+    }
+
+    .code-shell {
+      position: relative; background: var(--zen-surface-sunken);
+      border-radius: var(--zen-radius-lg); padding: 12px 44px 12px 14px;
+    }
+    .code-shell pre {
+      margin: 0; font-size: 12.5px; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word; overflow-x: auto;
+    }
+    .code-copy-btn { position: absolute; top: 6px; right: 6px; background: var(--zen-surface-sunken); }
+    .run-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 10px; flex-wrap: wrap;
+    }
+    .run-output {
+      margin: 10px 0 0; padding: 10px 12px;
+      border-radius: var(--zen-radius); background: var(--zen-surface-sunken);
+      font-family: var(--zen-mono); font-size: 12px; line-height: 1.55;
+      white-space: pre-wrap; word-break: break-all;
+    }
+    .run-output.is-err { background: var(--zen-error-bg); color: var(--zen-error-fg); }
+
+    @media (max-width: 640px) {
+      .page { padding: 14px 12px 44px; }
+      .zone, .outcome { padding: 16px; }
+      .probe-bar { grid-template-columns: 1fr 1fr; }
+      .probe-bar #inviteInput, .probe-bar #refInput { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </span>
+      <span>ReviewGuard</span>
+    </a>
+    <nav class="topbar-actions" aria-label="页面导航">
+      <a class="btn btn-ghost btn-sm" href="./admin/">管理台</a>
+      <button type="button" class="btn btn-icon-sm btn-ghost" id="themeBtn" aria-label="切换主题">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main class="panel">
+    <form class="zone probe-bar" id="probeForm">
+      <input class="input mono" id="inviteInput" autocomplete="off" placeholder="邀请码 / 站点码" aria-label="邀请码">
+      <input class="input" id="refInput" autocomplete="off" placeholder="模拟来源 Referer（可选）" aria-label="模拟来源">
+      <button type="submit" class="btn btn-primary" id="checkBtn">检测</button>
+      <button type="button" class="btn" id="resetBtn">重置</button>
+    </form>
+
+    <section class="zone outcome" id="outcomeCard" aria-live="polite">
+      <div class="outcome-head">
+        <div class="outcome-icon" id="outcomeIcon">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div>
+          <h1 class="outcome-title" id="outcomeTitle">等待检测</h1>
+          <p class="outcome-desc" id="outcomeDesc">输入邀请码或站点码后检测，通过显示 Success，拦下显示拦截信息。</p>
+        </div>
+      </div>
+
+      <div class="outcome-meta" id="outcomeMeta" hidden>
+        <div class="meta-item"><span class="meta-label">码</span><span class="meta-val" id="metaInvite">—</span></div>
+        <div class="meta-item"><span class="meta-label">pass</span><span class="meta-val" id="metaPass">—</span></div>
+        <div class="meta-item"><span class="meta-label">code</span><span class="meta-val" id="metaCode">—</span></div>
+      </div>
+
+      <div class="token-box" id="tokenBox" hidden>
+        <span class="token-url" id="tokenUrl"></span>
+        <button type="button" class="btn btn-ghost btn-icon-sm" id="copyUrlBtn" aria-label="复制当前地址">
+          <span class="icon-swap" id="copyUrlSwap">
+            <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <section class="zone" aria-label="接入调用方法">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn" role="tab" data-method="sdk" aria-selected="true">前端 SDK</button>
+        <button type="button" class="tab-btn" role="tab" data-method="server" aria-selected="false">后端透传</button>
+        <button type="button" class="tab-btn" role="tab" data-method="curl" aria-selected="false">HTTP / cURL</button>
+        <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+      </div>
+      <div class="code-shell">
+        <pre><code id="methodCode"></code></pre>
+        <button type="button" class="btn btn-ghost btn-icon-sm code-copy-btn" id="copyCodeBtn" aria-label="复制代码">
+          <span class="icon-swap" id="copyCodeSwap">
+            <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          </span>
+        </button>
+      </div>
+      <div class="run-row">
+        <span class="muted" id="methodNote" style="font-size:12px"></span>
+        <button type="button" class="btn btn-sm" id="runMethodBtn">试跑一次</button>
+      </div>
+      <pre class="run-output" id="runOutput" hidden></pre>
+    </section>
+  </main>
+</div>
+
+<script src="./sdk.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const THEME_KEY = "rg_theme";
+  const apiBase = new URL("./", location.href);
+  const params = new URLSearchParams(location.search);
+
+  const REASON_MESSAGES = {
+    allowed: "已通过策略校验，允许放行。",
+    source_blocked: "命中来源 Referer 屏蔽规则，已拦截。",
+    region_blocked: "当前 IP 地区命中屏蔽规则，已拦截。",
+    region_unknown: "无法识别访问地区（已开启未知地区拦截）。",
+    invite_not_found: "未找到该邀请码 / 站点码。",
+    invite_disabled: "该邀请码已停用。",
+    access_restricted: "当前处于拦截期，暂未开放放行。",
+    token_invalid: "动态参数 s 无效或已过期。",
+    session_locked: "当前会话已锁定为受限状态。",
+    restricted: "未满足放行条件，已拦截。"
+  };
+
+  let activeMethod = "sdk";
+  const applyTheme = t => { document.documentElement.dataset.theme = t; localStorage.setItem(THEME_KEY, t); };
+  applyTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
+  $("themeBtn").addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+
+  const currentInputs = () => ({ invite: $("inviteInput").value.trim(), ref: $("refInput").value.trim() });
+
+  function methodMeta(method) {
+    const { invite, ref } = currentInputs();
+    const code = invite || "SITE01";
+    const sdkUrl = new URL("sdk.js", apiBase).href;
+    const qs = new URLSearchParams({ invite: code });
+    if (ref) qs.set("ref", ref);
+    const decideUrl = new URL("v1/decide?" + qs.toString(), apiBase).href;
+    const opts = ref ? `, { ref: "${ref}" }` : "";
+
+    return {
+      sdk: {
+        note: "自动透传跨站 document.referrer 与 utm/from 来源参数",
+        code: `<script src="${sdkUrl}"><\/script>\n<script>\nconst ok = await ReviewGuard.canPass("${code}"${opts});\n// 或分流：ReviewGuard.guard("${code}", { onPass, onBlock });\n<\/script>`
+      },
+      server: {
+        note: "地区与 Referer 拦截推荐后端透传真实 IP 与请求头",
+        code: `const res = await fetch("${decideUrl}", {\n  headers: {\n    "X-Forwarded-For": clientIp,\n    "Referer": req.headers.referer || "",\n    "Cookie": req.headers.cookie || ""\n  }\n}).then(r => r.json());\n// res.pass === true 放行，否则按 res.code 拦截`
+      },
+      curl: {
+        note: "直连 /v1/decide 查看原始返回",
+        code: `curl -sS "${decideUrl}"`
+      }
+    }[method];
+  }
+
+  function moveIndicator() {
+    const active = document.querySelector(`.tab-btn[data-method="${activeMethod}"]`);
+    if (!active) return;
+    $("tabIndicator").style.width = active.offsetWidth + "px";
+    $("tabIndicator").style.transform = `translateX(${active.offsetLeft}px)`;
+  }
+
+  function renderMethod() {
+    const meta = methodMeta(activeMethod);
+    $("methodNote").textContent = meta.note;
+    $("methodCode").textContent = meta.code;
+    document.querySelectorAll(".tab-btn").forEach(b => b.setAttribute("aria-selected", String(b.dataset.method === activeMethod)));
+    moveIndicator();
+  }
+
+  function flashCopy(el) { el.classList.add("is-copied"); setTimeout(() => el.classList.remove("is-copied"), 1300); }
+
+  function renderOutcome(res, isPass) {
+    const card = $("outcomeCard");
+    const hardBlock = !res.ok;
+    card.className = "zone outcome " + (isPass ? "is-pass" : hardBlock ? "is-block" : "is-restrict");
+    $("outcomeIcon").innerHTML = isPass
+      ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="anim-check-circle"><path class="anim-check-path" d="M20 6L9 17l-5-5"/></svg>`
+      : hardBlock
+        ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>`
+        : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>`;
+    $("outcomeTitle").textContent = isPass ? "Success · 已放行" : hardBlock ? "访问已拦截" : "访问未放行";
+    $("outcomeDesc").textContent = REASON_MESSAGES[res.code] || (isPass ? REASON_MESSAGES.allowed : REASON_MESSAGES.restricted);
+    const tone = isPass ? "is-pass" : hardBlock ? "is-block" : "is-restrict";
+    $("outcomeMeta").hidden = false;
+    $("metaInvite").textContent = res.invite || "—";
+    $("metaPass").className = "meta-val " + tone;
+    $("metaPass").textContent = String(res.pass);
+    $("metaCode").textContent = res.code || "—";
+    $("tokenBox").hidden = !res.linkToken;
+    if (res.linkToken) $("tokenUrl").textContent = location.href;
+    if (!isPass) { card.classList.remove("anim-shake"); void card.offsetWidth; card.classList.add("anim-shake"); }
+  }
+
+  async function runGuardCheck() {
+    const { invite, ref } = currentInputs();
+    if (!invite) {
+      $("inviteInput").focus();
+      $("outcomeCard").className = "zone outcome";
+      $("outcomeTitle").textContent = "等待检测";
+      $("outcomeDesc").textContent = "请输入邀请码或站点码后再检测。";
+      $("outcomeMeta").hidden = true;
+      $("tokenBox").hidden = true;
+      return;
+    }
+    const nextUrl = new URLSearchParams(location.search);
+    nextUrl.set("invite", invite);
+    if (ref) nextUrl.set("ref", ref); else nextUrl.delete("ref");
+    history.replaceState(null, "", location.pathname + "?" + nextUrl.toString());
+    renderMethod();
+    $("checkBtn").disabled = true;
+    try {
+      await ReviewGuard.guard(invite, {
+        ref,
+        syncUrl: true,
+        onPass: r => renderOutcome(r, true),
+        onBlock: r => renderOutcome(r, false)
+      });
+    } catch (err) {
+      $("outcomeCard").className = "zone outcome is-block";
+      $("outcomeTitle").textContent = "检测请求失败";
+      $("outcomeDesc").textContent = err.message || "无法连接判定服务。";
+      $("outcomeMeta").hidden = true;
+      $("tokenBox").hidden = true;
+    } finally {
+      $("checkBtn").disabled = false;
+    }
+  }
+
+  async function runActiveMethod() {
+    const { invite, ref } = currentInputs();
+    const out = $("runOutput");
+    out.hidden = false;
+    out.className = "run-output";
+    if (!invite) { out.classList.add("is-err"); out.textContent = "请先输入邀请码 / 站点码"; return; }
+    $("runMethodBtn").disabled = true;
+    try {
+      const data = await ReviewGuard.decide(invite, { ref, syncFromUrl: false });
+      out.textContent = JSON.stringify(data, null, 2);
+    } catch (err) {
+      out.classList.add("is-err");
+      out.textContent = err.message || "调用失败";
+    } finally {
+      $("runMethodBtn").disabled = false;
+    }
+  }
+
+  $("inviteInput").value = (params.get("invite") || params.get("i") || "").trim();
+  $("refInput").value = (params.get("ref") || "").trim();
+  renderMethod();
+  window.addEventListener("resize", moveIndicator);
+
+  $("probeForm").addEventListener("submit", e => { e.preventDefault(); runGuardCheck(); });
+  $("inviteInput").addEventListener("input", renderMethod);
+  $("refInput").addEventListener("input", renderMethod);
+  $("resetBtn").addEventListener("click", () => {
+    const invite = $("inviteInput").value.trim();
+    const next = new URLSearchParams();
+    if (invite) next.set("invite", invite);
+    history.replaceState(null, "", location.pathname + (next.toString() ? "?" + next.toString() : ""));
+    $("refInput").value = "";
+    $("runOutput").hidden = true;
+    renderMethod();
+    if (invite) runGuardCheck();
+    else {
+      $("outcomeCard").className = "zone outcome";
+      $("outcomeTitle").textContent = "等待检测";
+      $("outcomeDesc").textContent = "输入邀请码或站点码后检测，通过显示 Success，拦下显示拦截信息。";
+      $("outcomeMeta").hidden = true;
+      $("tokenBox").hidden = true;
+    }
+  });
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => { activeMethod = btn.dataset.method; renderMethod(); });
+  });
+  $("runMethodBtn").addEventListener("click", runActiveMethod);
+  $("copyCodeBtn").addEventListener("click", async () => {
+    await navigator.clipboard.writeText($("methodCode").textContent).catch(() => {});
+    flashCopy($("copyCodeSwap"));
+  });
+  $("copyUrlBtn").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(location.href).catch(() => {});
+    flashCopy($("copyUrlSwap"));
+  });
+
+  if ($("inviteInput").value) runGuardCheck();
+})();
+</script>
+</body>
+</html>

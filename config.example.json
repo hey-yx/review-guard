@@ -1,0 +1,11 @@
+{
+  "listen": "127.0.0.1:8090",
+  "data_file": "./data/state.json",
+  "admin_token": "change-me-to-a-long-random-token",
+  "cookie_secret": "change-me-to-another-long-random-secret",
+  "cookie_name": "_ga",
+  "secure_cookies": true,
+  "trust_proxy_headers": true,
+  "allowed_origins": [],
+  "xdb_path": "./data/ip2region_v4.xdb"
+}
