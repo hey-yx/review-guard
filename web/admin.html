@@ -337,6 +337,14 @@
       transition: background-color 140ms var(--zen-ease);
     }
     .tag-chip.mono { font-family: var(--zen-mono); font-size: 12px; }
+    .tag-chip-text { cursor: pointer; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tag-chip-note {
+      font-family: var(--zen-font); font-size: 11px; color: var(--zen-fg-muted);
+      max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      border-left: 1px solid var(--zen-border-muted); padding-left: 5px; cursor: pointer;
+    }
+    .tag-chip-text:hover, .tag-chip-note:hover { color: var(--zen-accent-fg, var(--zen-fg)); text-decoration: underline; text-underline-offset: 2px; }
+    .tag-count { font-size: 12px; font-weight: 500; color: var(--zen-fg-muted); margin-left: 4px; }
     .tag-remove {
       display: inline-flex; align-items: center; justify-content: center;
       width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px;
@@ -862,7 +870,7 @@
           <div class="textarea-grid" style="align-items:start">
             <div class="override-block" data-ovr-row="blocked_referers">
               <div class="override-block-head">
-                <label class="field-label" for="blockedRefererInput">屏蔽来源（域名或关键词）</label>
+                <label class="field-label" for="blockedRefererInput">屏蔽来源（域名或关键词）<span class="tag-count" id="blockedRefererCount"></span></label>
                 <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="blocked_referers"><span>覆盖</span></label>
               </div>
               <div class="override-block-inner">
@@ -1531,6 +1539,7 @@
     setOverrideRowState("blocked_regions", isAppMode, ovrRegs);
 
     blockedReferersList = (ovrRefs ? ovr.blocked_referers : (s.blocked_referers || [])).slice();
+    blockedRefererNotes = Object.assign({}, s.blocked_referer_notes || {});
     blockedRegionsList = (ovrRegs ? ovr.blocked_regions : (s.blocked_regions || [])).slice();
     renderTagList("blockedRefererTags", blockedReferersList, "暂未添加屏蔽来源", true);
     renderTagList("blockedRegionTags", blockedRegionsList, "暂未添加屏蔽地区，默认全地区开放", false);
@@ -1828,6 +1837,7 @@
         dynamic_link_ttl_hours: Number($("dynamicTTL").value) || 24,
         blocked_regions: blockedRegionsList.slice(),
         blocked_referers: blockedReferersList.slice(),
+        blocked_referer_notes: Object.assign({}, blockedRefererNotes),
         fail_closed_region: $("failClosed").checked,
         amap_ip_api_key: $("amapKey").dataset.masked === "1" ? "" : $("amapKey").value.trim(),
         tencent_ip_api_key: $("tencentKey").dataset.masked === "1" ? "" : $("tencentKey").value.trim(),
@@ -2371,6 +2381,7 @@
     "香港": ["香港"], "澳门": ["澳门"], "台湾": ["台北", "新北", "桃园", "台中", "台南", "高雄"]
   };
   let blockedReferersList = [];
+  let blockedRefererNotes = {};
   let blockedRegionsList = [];
   let activeRegionProv = "浙江";
   let regionPopover = null;
@@ -2378,16 +2389,28 @@
   function renderTagList(containerId, list, emptyText, isMono) {
     const el = $(containerId);
     if (!el) return;
+    if (containerId === "blockedRefererTags") {
+      const cnt = $("blockedRefererCount");
+      if (cnt) cnt.textContent = list.length ? `（${list.length}）` : "";
+    }
     if (!list.length) {
       el.innerHTML = `<span class="tag-empty">${esc(emptyText)}</span>`;
       return;
     }
-    el.innerHTML = list.map((item, idx) => `
-      <span class="tag-chip${isMono ? " mono" : ""}">
-        <span>${esc(item)}</span>
+    const isRef = containerId === "blockedRefererTags";
+    el.innerHTML = list.map((item, idx) => {
+      const note = isRef ? (blockedRefererNotes[String(item).toLowerCase()] || "") : "";
+      const tip = isRef
+        ? (note ? `${note}（点击编辑备注）` : "点击添加备注")
+        : "";
+      const shortNote = note ? note.split(/[（(]/)[0].trim() : "";
+      return `
+      <span class="tag-chip${isMono ? " mono" : ""}"${tip ? ` title="${esc(tip)}"` : ""}>
+        <span${isRef ? ` class="tag-chip-text" data-edit-ref-note="${esc(item)}"` : ""}>${esc(item)}</span>
+        ${shortNote ? `<span class="tag-chip-note" data-edit-ref-note="${esc(item)}">${esc(shortNote)}</span>` : ""}
         <button type="button" class="tag-remove" data-rm-target="${containerId}" data-rm-idx="${idx}" aria-label="移除 ${esc(item)}">×</button>
-      </span>
-    `).join("");
+      </span>`;
+    }).join("");
   }
 
   function syncRegionTrigger() {
@@ -2549,6 +2572,20 @@
     }
   });
   document.addEventListener("click", e => {
+    const noteEl = e.target.closest("[data-edit-ref-note]");
+    if (noteEl) {
+      const domain = noteEl.dataset.editRefNote;
+      const key = String(domain).toLowerCase();
+      const current = blockedRefererNotes[key] || "";
+      const next = window.prompt(`编辑来源备注：${domain}\n（留空可清除备注，记得点击「保存策略」）`, current);
+      if (next !== null) {
+        const trimmed = next.trim();
+        if (trimmed) blockedRefererNotes[key] = trimmed;
+        else delete blockedRefererNotes[key];
+        renderTagList("blockedRefererTags", blockedReferersList, "暂未添加屏蔽来源", true);
+      }
+      return;
+    }
     const rm = e.target.closest("[data-rm-target]");
     if (!rm) return;
     const idx = Number(rm.dataset.rmIdx);

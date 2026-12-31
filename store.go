@@ -157,6 +157,7 @@ func NewStore(path string) (*Store, error) {
 	}
 	store.state.Settings.BlockedRegions = normalizeList(store.state.Settings.BlockedRegions)
 	store.state.Settings.BlockedReferers = parseReferers(store.state.Settings.BlockedReferers)
+	store.state.Settings.BlockedRefererNotes = normalizeNotes(store.state.Settings.BlockedRefererNotes)
 	return store, nil
 }
 
@@ -627,9 +628,10 @@ type SettingsUpdate struct {
 	BlockCookieTTLHours *int         `json:"block_cookie_ttl_hours"`
 	DynamicLinks        *bool        `json:"dynamic_links"`
 	DynamicLinkTTLHours *int         `json:"dynamic_link_ttl_hours"`
-	BlockedRegions      *[]string    `json:"blocked_regions"`
-	BlockedReferers     *[]string    `json:"blocked_referers"`
-	FailClosedRegion    *bool        `json:"fail_closed_region"`
+	BlockedRegions      *[]string          `json:"blocked_regions"`
+	BlockedReferers     *[]string          `json:"blocked_referers"`
+	BlockedRefererNotes *map[string]string `json:"blocked_referer_notes"`
+	FailClosedRegion    *bool              `json:"fail_closed_region"`
 	AmapIPAPIKey        *string      `json:"amap_ip_api_key"`
 	TencentIPAPIKey     *string      `json:"tencent_ip_api_key"`
 	Umami               *UmamiConfig `json:"umami"`
@@ -667,6 +669,9 @@ func (s *Store) UpdateSettings(update SettingsUpdate) (Settings, error) {
 	}
 	if update.BlockedReferers != nil {
 		s.state.Settings.BlockedReferers = parseReferers(*update.BlockedReferers)
+	}
+	if update.BlockedRefererNotes != nil {
+		s.state.Settings.BlockedRefererNotes = normalizeNotes(*update.BlockedRefererNotes)
 	}
 	if update.FailClosedRegion != nil {
 		s.state.Settings.FailClosedRegion = *update.FailClosedRegion
@@ -708,6 +713,25 @@ func (s *Store) AddBlockedRefererForApp(appID, rule string) ([]string, error) {
 	values := append(append([]string{}, s.state.Settings.BlockedReferers...), rule)
 	s.state.Settings.BlockedReferers = parseReferers(values)
 	return s.state.Settings.BlockedReferers, s.saveLocked()
+}
+
+func normalizeNotes(input map[string]string) map[string]string {
+	if len(input) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(input))
+	for k, v := range input {
+		key := strings.ToLower(strings.TrimSpace(k))
+		val := strings.TrimSpace(v)
+		if key == "" || val == "" {
+			continue
+		}
+		out[key] = val
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 func normalizeUmami(cfg UmamiConfig) UmamiConfig {

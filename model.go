@@ -58,9 +58,10 @@ type Settings struct {
 	BlockCookieTTLHours int         `json:"block_cookie_ttl_hours"`
 	DynamicLinks        bool        `json:"dynamic_links"`
 	DynamicLinkTTLHours int         `json:"dynamic_link_ttl_hours"`
-	BlockedRegions      []string    `json:"blocked_regions"`
-	BlockedReferers     []string    `json:"blocked_referers"`
-	FailClosedRegion    bool        `json:"fail_closed_region"`
+	BlockedRegions      []string          `json:"blocked_regions"`
+	BlockedReferers     []string          `json:"blocked_referers"`
+	BlockedRefererNotes map[string]string `json:"blocked_referer_notes,omitempty"`
+	FailClosedRegion    bool              `json:"fail_closed_region"`
 	AmapIPAPIKey        string      `json:"amap_ip_api_key,omitempty"`
 	TencentIPAPIKey     string      `json:"tencent_ip_api_key,omitempty"`
 	AmapIPKeySet        bool        `json:"amap_ip_key_set,omitempty"`
