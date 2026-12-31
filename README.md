@@ -1,52 +1,73 @@
 # ReviewGuard
 
-活邀请链接的访问控制服务，用 Go 编写。它判断访问者是否可放行进入 OAuth 或应被拦下保留普通表单，并集中管理来源、地区、Cookie 和 Umami 来源。
+轻量级活邀请链接访问控制服务（Go，零外部运行时依赖）。
 
-## 目录与入口
+同一条邀请链接在不同阶段可切换**限制/放行**状态，并集中管理 **Referer 来源拦截**、**IPv4 地区拦截**、**粘性 Cookie** 与 **Umami 来源查看**。
 
-- 测试页：`/`（放行显示 Success 页，拦截显示拦截信息，并附带可直接运行的前端检测方法）
-- 极简管理台：`/admin/`（邀请放行 / 拦截策略 / Umami 来源）
-- 前端检测 SDK：`/sdk.js`（全局对象 `window.ReviewGuard`，兼容旧别名 `LinkGate`、`ReviewBlock`、`InviteGate`）
-- 判定接口：`GET /v1/decide?invite=CODE&s=可选短值&ref=可选来源`
-- 健康检查：`GET /healthz`
+## 入口
 
-## 本地启动
+| 路径 | 说明 |
+| --- | --- |
+| `/` | 测试页（显示放行 / 拦截结果与接入代码） |
+| `/admin/` | 管理台（邀请放行 / 拦截策略 / Umami 来源） |
+| `/sdk.js` | 前端检测 SDK（`window.ReviewGuard`） |
+| `GET /v1/decide` | 公开判定接口 |
+| `GET /healthz` | 健康检查 |
+
+> 公开演示：[https://hey-yx.com/review-guard/](https://hey-yx.com/review-guard/)
+
+## 快速启动
+
+### 方式 1：本地运行
 
 ```bash
 cp config.example.json config.json
 mkdir -p data
-cp ../account-oauth-hub/core/data/ip2region_v4.xdb data/
+# 可选：放入 ip2region_v4.xdb 以启用 IPv4 地区识别
 go run . -config ./config.json
 ```
 
-或使用环境变量启动：
+或直接通过环境变量启动：
 
 ```bash
 REVIEW_GUARD_LISTEN=127.0.0.1:8090 \
 REVIEW_GUARD_DATA_FILE=./data/state.json \
-REVIEW_GUARD_ADMIN_TOKEN=replace-me \
-REVIEW_GUARD_COOKIE_SECRET=replace-me \
+REVIEW_GUARD_ADMIN_TOKEN=replace-with-strong-token \
+REVIEW_GUARD_COOKIE_SECRET=replace-with-strong-secret \
 go run .
 ```
 
-旧变量 `LINK_GATE_*` 与 `REVIEW_BLOCK_*` 继续兼容读取。
+### 方式 2：Docker Compose
 
-## 判断顺序
+```bash
+cp .env.example .env
+# 编辑 .env 设置 REVIEW_GUARD_ADMIN_TOKEN / REVIEW_GUARD_COOKIE_SECRET 等
+docker compose up -d --build
+```
 
-1. 邀请不存在或已停用：不放行，停用且开启关闭期 Cookie 时写入普通页 Cookie。
-2. 来源 Referer 命中屏蔽规则（或已写入来源拦截 Cookie）：直接拦截（`ok: false, pass: false, code: "source_blocked"`）。
-3. 地区命中屏蔽规则（或未知地区且开启“地区未知时拦截”）：直接拦截（`region_blocked` / `region_unknown`）。
-4. 邀请处于拦截限制期（未开放）：不放行（`ok: true, pass: false, code: "access_restricted"`）。
-5. 动态后缀 `s` 无效/过期，或仍记录为限制态，或命中粘性 Cookie：不放行（`token_invalid` / `session_locked`）。
-6. 满足放行条件：允许进入 OAuth（`ok: true, pass: true, code: "allowed"`）。
+## 常用环境变量
 
-## 判定接口
+| 变量 | 说明 | 默认值 |
+| --- | --- | --- |
+| `REVIEW_GUARD_LISTEN` | 监听地址 | `127.0.0.1:8090` |
+| `REVIEW_GUARD_DATA_FILE` | 状态 JSON 文件路径 | `./data/state.json` |
+| `REVIEW_GUARD_XDB_PATH` | `ip2region_v4.xdb` 路径（可选） | 空 |
+| `REVIEW_GUARD_ADMIN_TOKEN` | 管理台与管理 API 令牌 | 启动时随机生成并打印 |
+| `REVIEW_GUARD_COOKIE_SECRET` | Cookie 与动态后缀签名密钥 | 启动时随机生成 |
+| `REVIEW_GUARD_COOKIE_NAME` | 粘性 Cookie 名称 | `_ga` |
+| `REVIEW_GUARD_SECURE_COOKIES` | 是否为 Cookie 添加 `Secure` | `false` |
+| `REVIEW_GUARD_TRUST_PROXY_HEADERS` | 是否信任 `X-Forwarded-For` 等代理头 | `false` |
+| `REVIEW_GUARD_ALLOWED_ORIGINS` | 公开判定接口 CORS 白名单，`*` 表示放开 | 空 |
+
+> 兼容旧前缀 `LINK_GATE_*` 与 `REVIEW_BLOCK_*`。
+
+## 判定规则与返回码
+
+判定顺序：邀请状态 → 来源（Referer / URL 参数 / 来源 Cookie）→ 地区（IPv4 `ip2region_v4.xdb`）→ 阶段开关 → 动态后缀 `s` / 粘性 Cookie → 放行。
 
 ```http
 GET /v1/decide?invite=CODE&s=可选短值&ref=可选来源
 ```
-
-返回：
 
 ```json
 {
@@ -54,40 +75,77 @@ GET /v1/decide?invite=CODE&s=可选短值&ref=可选来源
   "pass": true,
   "code": "allowed",
   "allow": { "oauth": true, "form": true, "registration": true },
-  "link_token": "需要时返回给前端补充到 s"
+  "link_token": "开启动态后缀时返回给前端补充到 ?s="
 }
 ```
 
-公开响应不包含内部阶段名称（如 `review`）。
+常见 `code`：
 
-## 前端检测 SDK
+| `code` | `ok` | `pass` | 含义 |
+| --- | :---: | :---: | --- |
+| `allowed` | `true` | `true` | 放行 |
+| `source_blocked` | `false` | `false` | 命中来源拦截规则或来源 Cookie |
+| `region_blocked` | `false` | `false` | 命中屏蔽省/市 |
+| `region_unknown` | `false` | `false` | IP 地区未知且开启“未知地区默认拦截” |
+| `access_restricted` | `true` | `false` | 邀请处于限制期（未开放） |
+| `invite_disabled` | `true` | `false` | 邀请已停用 |
+| `invite_not_found` | `true` | `false` | 邀请不存在 |
+| `token_invalid` | `true` | `false` | 动态后缀 `s` 无效或已过期 |
+| `session_locked` | `true` | `false` | 当前浏览器已有限制态粘性 Cookie |
+
+## 接入方式
+
+### 1. 服务端透传（推荐）
+
+支持完整访客 IPv4 地区识别、上游 `Referer` 与 Cookie 粘性：
+
+```js
+const url = new URL("https://your-domain.example/review-guard/v1/decide");
+url.searchParams.set("invite", "SITE01");
+
+const res = await fetch(url, {
+  headers: {
+    "X-Forwarded-For": clientIp,
+    "Referer": req.headers.referer || "",
+    "Cookie": req.headers.cookie || "",
+  },
+}).then((r) => r.json());
+
+// 若需保持粘性，请把响应的 Set-Cookie 透传给浏览器
+if (res.pass) {
+  // 放行
+} else {
+  // 拦截，原因见 res.code
+}
+```
+
+### 2. 前端直接引入 SDK
+
+适合静态页或轻量站点；会自动读取跨站 `document.referrer` 并透传 URL 中的 `utm_*` / `from` / `source` / `src` / `channel` / `via` 参数：
 
 ```html
-<script src="/sdk.js"></script>
+<script src="https://your-domain.example/review-guard/sdk.js"></script>
 <script>
-  // 1. 直接返回布尔值，判断是否可放行
-  const ok = await ReviewGuard.canPass("PASS01");
+  const passed = await ReviewGuard.canPass("SITE01");
 
-  // 2. 按放行 / 拦截自动分流执行回调
-  await ReviewGuard.guard("PASS01", {
-    onPass(res) { /* 显示 Success 页面 */ },
-    onBlock(res) { /* 显示拦截信息：res.code */ },
+  // 或使用回调分流：
+  await ReviewGuard.guard("SITE01", {
+    onPass(res) { /* 放行逻辑 */ },
+    onBlock(res) { /* 拦截逻辑：res.code */ },
   });
-
-  // 3. 获取完整判定对象
-  const res = await ReviewGuard.check("PASS01", { syncUrl: true });
 </script>
 ```
 
-## 对接 Account Hub
+> 全局对象为 `window.ReviewGuard`，兼容旧别名 `LinkGate`、`ReviewBlock`、`InviteGate`。
+
+## 测试
 
 ```bash
-LINK_GATE_URL=http://127.0.0.1:8090
-LINK_GATE_ADMIN_TOKEN=与管理令牌相同
+go vet ./...
+go test ./...
 ```
 
-响应结构完全兼容 `account-oauth-hub` 现有客户端解析逻辑（`ok`、`allow.oauth`、`allow.form`、`allow.registration`、`link_token`）。
+## 已知边界
 
-## 部署
-
-`deploy.sh` 与 `deploy/nginx.conf` 已同步为 `review-guard` 与 `/review-guard/` 路径（按需手动执行）。
+- `ip2region_v4.xdb` 仅支持 **IPv4**；IPv6 访客会视为地区未知。
+- 前端跨域直连受浏览器第三方 Cookie 限制，强粘性需求建议走服务端透传。
