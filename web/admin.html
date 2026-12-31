@@ -720,8 +720,8 @@
             <tr>
               <th style="width:140px">邀请码</th>
               <th>备注</th>
-              <th style="width:128px">放行 / 拦截</th>
               <th class="nowrap" style="width:112px">更新时间</th>
+              <th style="width:128px">放行 / 拦截</th>
               <th style="text-align:right;width:1%">操作</th>
             </tr>
           </thead>
@@ -1561,8 +1561,8 @@
         <th style="width:140px">邀请码</th>
         <th>备注</th>
         ${paramThs}
-        <th style="width:128px">放行 / 拦截</th>
         <th class="nowrap" style="width:112px">更新时间</th>
+        <th style="width:128px">放行 / 拦截</th>
         <th style="text-align:right;width:1%">操作</th>
       </tr>`;
     }
@@ -1615,6 +1615,7 @@
           <input class="note-input" type="text" value="${esc(i.note || "")}" title="${esc(i.note || "点击添加备注")}" data-note-code="${esc(i.code)}" data-orig-note="${esc(i.note || "")}" placeholder="添加备注" aria-label="${esc(i.code)} 备注">
         </td>
         ${paramTds}
+        <td data-label="更新时间" class="nowrap muted tabular">${formatTime(i.updated_at)}</td>
         <td data-label="放行 / 拦截">
           <label class="live-toggle" title="点击切换放行 / 拦截">
             <span class="switch switch-live">
@@ -1624,7 +1625,6 @@
             <span class="status-text"><span class="${statusDot}"></span>${statusLabel}</span>
           </label>
         </td>
-        <td data-label="更新时间" class="nowrap muted tabular">${formatTime(i.updated_at)}</td>
         <td data-label="操作">
           <div class="row-actions">
             <button type="button" class="btn btn-ghost btn-sm" data-edit-code="${esc(i.code)}">编辑</button>
