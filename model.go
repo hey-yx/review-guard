@@ -41,6 +41,7 @@ type App struct {
 	ID        string          `json:"id"`
 	Name      string          `json:"name"`
 	BaseURL   string          `json:"base_url,omitempty"`
+	LinkParam string          `json:"link_param,omitempty"`
 	UmamiSite string          `json:"umami_site,omitempty"`
 	Fields    []AppField      `json:"fields,omitempty"`
 	Policy    *PolicyOverride `json:"policy,omitempty"`

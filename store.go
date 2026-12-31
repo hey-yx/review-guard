@@ -368,11 +368,29 @@ func (s *Store) EffectiveSettingsForApp(id string) Settings {
 	return EffectiveSettings(s.state.Settings, app.Policy)
 }
 
+func normalizeLinkParam(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return ""
+	}
+	var b strings.Builder
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 func (s *Store) SaveApp(id, name, umamiSite string) (App, error) {
-	return s.SaveAppWithBaseURL(id, name, "", umamiSite)
+	return s.SaveAppFull(id, name, "", "", umamiSite)
 }
 
 func (s *Store) SaveAppWithBaseURL(id, name, baseURL, umamiSite string) (App, error) {
+	return s.SaveAppFull(id, name, baseURL, "", umamiSite)
+}
+
+func (s *Store) SaveAppFull(id, name, baseURL, linkParam, umamiSite string) (App, error) {
 	appID := normalizeAppID(id)
 	if strings.TrimSpace(id) == "" {
 		return App{}, errors.New("app id is required")
@@ -394,6 +412,7 @@ func (s *Store) SaveAppWithBaseURL(id, name, baseURL, umamiSite string) (App, er
 	}
 	app.Name = name
 	app.BaseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	app.LinkParam = normalizeLinkParam(linkParam)
 	app.UmamiSite = strings.TrimSpace(umamiSite)
 	app.UpdatedAt = now
 	s.state.Apps[appID] = app

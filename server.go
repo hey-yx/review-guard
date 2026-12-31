@@ -77,13 +77,24 @@ func (s *Server) handleOptions(writer http.ResponseWriter, request *http.Request
 
 func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request) {
 	s.applyCORS(writer, request)
-	appID := request.URL.Query().Get("app")
+	q := request.URL.Query()
+	appID := q.Get("app")
 	if appID == "" {
-		appID = request.URL.Query().Get("a")
+		appID = q.Get("a")
 	}
-	inviteCode := request.URL.Query().Get("invite")
+	inviteCode := q.Get("invite")
 	if inviteCode == "" {
-		inviteCode = request.URL.Query().Get("i")
+		if appCfg, ok := s.store.App(appID); ok && appCfg.LinkParam != "" {
+			inviteCode = q.Get(appCfg.LinkParam)
+		}
+	}
+	if inviteCode == "" {
+		for _, k := range []string{"i", "c", "ch"} {
+			if v := q.Get(k); v != "" {
+				inviteCode = v
+				break
+			}
+		}
 	}
 	extraReferer := strings.TrimSpace(request.URL.Query().Get("ref"))
 	cookie, _ := request.Cookie(s.config.CookieName)
@@ -271,13 +282,14 @@ func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request
 		ID        string `json:"id"`
 		Name      string `json:"name"`
 		BaseURL   string `json:"base_url"`
+		LinkParam string `json:"link_param"`
 		UmamiSite string `json:"umami_site"`
 	}
 	if err := decodeBody(request, &body); err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
 	}
-	app, err := s.store.SaveAppWithBaseURL(body.ID, body.Name, body.BaseURL, body.UmamiSite)
+	app, err := s.store.SaveAppFull(body.ID, body.Name, body.BaseURL, body.LinkParam, body.UmamiSite)
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
@@ -490,7 +502,7 @@ function decide(invite,tokenOrOpts){
   var opts=normalizeOpts(tokenOrOpts);
   var p=readParams();
   var app=String(opts.app!=null?opts.app:(p.get("app")||p.get("a")||w.REVIEW_GUARD_APP||"")).trim();
-  var code=String(invite!=null?invite:(p.get("invite")||p.get("i")||"")).trim();
+  var code=String(invite!=null?invite:(p.get("invite")||p.get("i")||p.get("c")||p.get("ch")||"")).trim();
   var token=opts.token!=null?String(opts.token).trim():(opts.syncFromUrl!==false?String(p.get("s")||"").trim():"");
   var ref=opts.ref!=null?String(opts.ref).trim():(String(p.get("ref")||"").trim()||externalReferrer());
   var q=new URLSearchParams();
