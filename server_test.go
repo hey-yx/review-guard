@@ -1,9 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -158,5 +161,145 @@ func TestCheckAndAdminUseRelativeAssetPaths(t *testing.T) {
 	server.Handler().ServeHTTP(redirect, httptest.NewRequest(http.MethodGet, "/admin", nil))
 	if redirect.Code != http.StatusTemporaryRedirect || redirect.Header().Get("Location") != "admin/" {
 		t.Fatalf("unexpected admin redirect: status=%d location=%q", redirect.Code, redirect.Header().Get("Location"))
+	}
+}
+
+func TestMultiAppSameInviteCodeOverrideAndParams(t *testing.T) {
+	store, err := NewStore("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = store.UpdateSettings(SettingsUpdate{
+		BlockedReferers: &[]string{"global-blocked.example"},
+	})
+	if _, err := store.SaveApp("app-a", "应用 A", "site-a"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.SaveApp("app-b", "应用 B", "site-b"); err != nil {
+		t.Fatal(err)
+	}
+	// app-b overrides blocked_referers only
+	emptyRefs := []string{"b-only.example"}
+	if _, err := store.UpdateAppPolicy("app-b", &PolicyOverride{
+		BlockedReferers: &emptyRefs,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	paramsA := map[string]string{"tier": "500+"}
+	paramsB := map[string]string{"tier": "2000+"}
+	if _, err := store.SaveInviteInApp("app-a", "PASS01", true, true, nil, &paramsA); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.SaveInviteInApp("app-b", "PASS01", true, false, nil, &paramsB); err != nil {
+		t.Fatal(err)
+	}
+
+	gate := NewGate(store, "secret", "_ga", false, nil)
+	server := NewServer(BootstrapConfig{AdminToken: "admin-secret", CookieName: "_ga"}, store, gate)
+
+	// app-a passes with tier=500+
+	recA := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recA, httptest.NewRequest(http.MethodGet, "/v1/decide?app=app-a&invite=PASS01", nil))
+	var respA PublicDecision
+	if err := json.Unmarshal(recA.Body.Bytes(), &respA); err != nil {
+		t.Fatal(err)
+	}
+	if !respA.Pass || respA.App != "app-a" || respA.Params["tier"] != "500+" {
+		t.Fatalf("unexpected app-a response: %+v", respA)
+	}
+
+	// app-a inherits global blocked referer
+	recABlock := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recABlock, httptest.NewRequest(http.MethodGet, "/v1/decide?app=app-a&invite=PASS01&ref=https://global-blocked.example/x", nil))
+	var respABlock PublicDecision
+	_ = json.Unmarshal(recABlock.Body.Bytes(), &respABlock)
+	if respABlock.Code != "source_blocked" {
+		t.Fatalf("expected app-a to inherit global blocked referer, got %+v", respABlock)
+	}
+
+	// app-b restricted with tier=2000+
+	recB := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recB, httptest.NewRequest(http.MethodGet, "/v1/decide?app=app-b&invite=PASS01", nil))
+	var respB PublicDecision
+	if err := json.Unmarshal(recB.Body.Bytes(), &respB); err != nil {
+		t.Fatal(err)
+	}
+	if respB.Pass || respB.App != "app-b" || respB.Code != "access_restricted" || respB.Params["tier"] != "2000+" {
+		t.Fatalf("unexpected app-b response: %+v", respB)
+	}
+
+	// app-b overrides blocked_referers so global-blocked.example does NOT trigger source_blocked
+	recBGlobal := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recBGlobal, httptest.NewRequest(http.MethodGet, "/v1/decide?app=app-b&invite=PASS01&ref=https://global-blocked.example/x", nil))
+	var respBGlobal PublicDecision
+	_ = json.Unmarshal(recBGlobal.Body.Bytes(), &respBGlobal)
+	if respBGlobal.Code == "source_blocked" {
+		t.Fatalf("expected app-b override to replace global blocked referers, got %+v", respBGlobal)
+	}
+
+	// app-b IS blocked by its overridden rule
+	recBBlock := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recBBlock, httptest.NewRequest(http.MethodGet, "/v1/decide?app=app-b&invite=PASS01&ref=https://b-only.example/x", nil))
+	var respBBlock PublicDecision
+	_ = json.Unmarshal(recBBlock.Body.Bytes(), &respBBlock)
+	if respBBlock.Code != "source_blocked" {
+		t.Fatalf("expected app-b override rule to block, got %+v", respBBlock)
+	}
+}
+
+func TestLegacyStateMigrationToDefaultApp(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "state.json")
+	legacy := `{
+  "settings": { "blocked_referers": ["spam.example"] },
+  "invites": {
+    "OLD01": { "code": "OLD01", "note": "legacy", "enabled": true, "live": true }
+  }
+}`
+	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := NewStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := store.App(DefaultAppID); !ok {
+		t.Fatal("expected default app after migration")
+	}
+	inv, ok := store.Invite("OLD01")
+	if !ok || inv.AppID != DefaultAppID || inv.Note != "legacy" {
+		t.Fatalf("legacy invite migration failed: ok=%v inv=%+v", ok, inv)
+	}
+}
+
+func TestAdminAppAndInviteEndpoints(t *testing.T) {
+	store, _ := NewStore("")
+	gate := NewGate(store, "secret", "_ga", false, nil)
+	server := NewServer(BootstrapConfig{AdminToken: "admin-secret", CookieName: "_ga"}, store, gate)
+
+	post := func(url, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, url, bytes.NewBufferString(body))
+		req.Header.Set("X-Admin-Token", "admin-secret")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		server.Handler().ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := post("/api/admin/apps", `{"id":"buddy","name":"Buddy","umami_site":"w1"}`); rec.Code != http.StatusOK {
+		t.Fatalf("create app failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := post("/api/admin/invites", `{"app_id":"buddy","code":"VIP1","enabled":true,"live":true,"params":{"reward":"2000+"}}`); rec.Code != http.StatusOK {
+		t.Fatalf("create invite failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// Verify /v1/decide returns params
+	rec := httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/decide?app=buddy&invite=VIP1", nil))
+	var resp PublicDecision
+	_ = json.Unmarshal(rec.Body.Bytes(), &resp)
+	if !resp.Pass || resp.Params["reward"] != "2000+" {
+		t.Fatalf("expected VIP1 pass with reward=2000+, got %+v", resp)
 	}
 }

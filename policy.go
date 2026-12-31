@@ -21,6 +21,7 @@ type Gate struct {
 }
 
 type cookiePayload struct {
+	App     string `json:"a,omitempty"`
 	Code    string `json:"c"`
 	Kind    string `json:"k"`
 	Mode    string `json:"m,omitempty"`
@@ -30,6 +31,7 @@ type cookiePayload struct {
 }
 
 type CheckInput struct {
+	AppID       string
 	InviteCode  string
 	Signals     RequestSignals
 	ClientIP    string
@@ -40,9 +42,11 @@ type CheckInput struct {
 }
 
 type CheckResult struct {
+	AppID     string
 	Decision  Decision
 	SetCookie *http.Cookie
 	LinkToken string
+	Params    map[string]string
 }
 
 func NewGate(store *Store, secret, cookieName string, secure bool, geo GeoLookup) *Gate {
@@ -96,9 +100,10 @@ func (g *Gate) verify(raw string) (cookiePayload, bool) {
 	return payload, true
 }
 
-func (g *Gate) makeSessionCookie(inviteCode, kind, rule string, ttl time.Duration) *http.Cookie {
+func (g *Gate) makeSessionCookie(appID, inviteCode, kind, rule string, ttl time.Duration) *http.Cookie {
 	id := "GA1.2." + randomDigits(10) + "." + strconv.FormatInt(time.Now().Unix(), 10)
 	_ = g.store.SaveSession(id, BrowserSession{
+		AppID:     normalizeAppID(appID),
 		Invite:    inviteCode,
 		Kind:      kind,
 		Rule:      rule,
@@ -131,28 +136,40 @@ func (g *Gate) makeLinkToken(invite Invite, settings Settings, mode string) stri
 	nonce := make([]byte, 12)
 	_, _ = rand.Read(nonce)
 	ttl := time.Duration(settings.DynamicLinkTTLHours) * time.Hour
-	return g.sign(cookiePayload{
+	appID := normalizeAppID(invite.AppID)
+	payload := cookiePayload{
 		Code:    invite.Code,
 		Kind:    "l",
 		Mode:    mode,
 		Nonce:   base64.RawURLEncoding.EncodeToString(nonce),
 		Expires: time.Now().Add(ttl).Unix(),
-	})
+	}
+	if appID != DefaultAppID {
+		payload.App = appID
+	}
+	return g.sign(payload)
 }
 
 func (g *Gate) Check(input CheckInput) CheckResult {
-	settings := g.store.Snapshot().Settings
-	invite, exists := g.store.Invite(input.InviteCode)
+	appID := normalizeAppID(input.AppID)
+	settings := g.store.EffectiveSettingsForApp(appID)
+	invite, exists := g.store.InviteInApp(appID, input.InviteCode)
 	if !exists {
-		return CheckResult{Decision: Decision{
-			Mode:       ModeForm,
-			Reason:     "invite_unavailable",
-			AllowOAuth: false,
-		}}
+		return CheckResult{
+			AppID: appID,
+			Decision: Decision{
+				Mode:       ModeForm,
+				Reason:     "invite_unavailable",
+				AllowOAuth: false,
+			},
+		}
 	}
+	params := cloneParams(invite.Params)
 	closedTTL := time.Duration(settings.ClosedCookieDays) * 24 * time.Hour
 	if !invite.Enabled {
 		result := CheckResult{
+			AppID:  appID,
+			Params: params,
 			Decision: Decision{
 				Mode:       ModeForm,
 				Reason:     "invite_disabled",
@@ -160,16 +177,16 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 			},
 		}
 		if settings.ClosedCookieEnabled {
-			result.SetCookie = g.makeSessionCookie(invite.Code, "p", "", closedTTL)
+			result.SetCookie = g.makeSessionCookie(appID, invite.Code, "p", "", closedTTL)
 		}
 		return result
 	}
 
 	tokenSupplied := strings.TrimSpace(input.LinkToken) != ""
 	linkPayload, linkOK := g.verify(input.LinkToken)
-	linkOK = linkOK && linkPayload.Kind == "l" && linkPayload.Code == invite.Code
+	linkOK = linkOK && linkPayload.Kind == "l" && linkPayload.Code == invite.Code && normalizeAppID(linkPayload.App) == appID
 	session, sessionOK := g.store.Session(input.CookieValue)
-	sessionOK = sessionOK && session.Invite == invite.Code
+	sessionOK = sessionOK && session.Invite == invite.Code && normalizeAppID(session.AppID) == appID
 
 	refererRule := MatchedReferer(settings.BlockedReferers, input.Signals)
 	if sessionOK && session.Kind == "b" {
@@ -177,6 +194,8 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 	}
 	if refererRule != "" {
 		result := CheckResult{
+			AppID:  appID,
+			Params: params,
 			Decision: Decision{
 				Mode:              ModeBlocked,
 				Reason:            "source_blocked",
@@ -186,7 +205,7 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 			LinkToken: g.makeLinkToken(invite, settings, "f"),
 		}
 		ttl := time.Duration(settings.BlockCookieTTLHours) * time.Hour
-		result.SetCookie = g.makeSessionCookie(invite.Code, "b", refererRule, ttl)
+		result.SetCookie = g.makeSessionCookie(appID, invite.Code, "b", refererRule, ttl)
 		return result
 	}
 
@@ -197,25 +216,37 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 		}
 		matched := matchedRegion(settings.BlockedRegions, province, city)
 		if matched {
-			return CheckResult{Decision: Decision{
-				Mode:              ModeBlocked,
-				Reason:            "region_blocked",
-				AllowOAuth:        false,
-				AllowRegistration: false,
-			}, LinkToken: g.makeLinkToken(invite, settings, "f")}
+			return CheckResult{
+				AppID:  appID,
+				Params: params,
+				Decision: Decision{
+					Mode:              ModeBlocked,
+					Reason:            "region_blocked",
+					AllowOAuth:        false,
+					AllowRegistration: false,
+				},
+				LinkToken: g.makeLinkToken(invite, settings, "f"),
+			}
 		}
 		if province == "" && city == "" && settings.FailClosedRegion {
-			return CheckResult{Decision: Decision{
-				Mode:              ModeBlocked,
-				Reason:            "region_unknown",
-				AllowOAuth:        false,
-				AllowRegistration: false,
-			}, LinkToken: g.makeLinkToken(invite, settings, "f")}
+			return CheckResult{
+				AppID:  appID,
+				Params: params,
+				Decision: Decision{
+					Mode:              ModeBlocked,
+					Reason:            "region_unknown",
+					AllowOAuth:        false,
+					AllowRegistration: false,
+				},
+				LinkToken: g.makeLinkToken(invite, settings, "f"),
+			}
 		}
 	}
 
 	if !invite.Live {
 		result := CheckResult{
+			AppID:  appID,
+			Params: params,
 			Decision: Decision{
 				Mode:              ModeForm,
 				Reason:            "review_window",
@@ -225,7 +256,7 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 			LinkToken: g.makeLinkToken(invite, settings, "f"),
 		}
 		if settings.ClosedCookieEnabled {
-			result.SetCookie = g.makeSessionCookie(invite.Code, "p", "", closedTTL)
+			result.SetCookie = g.makeSessionCookie(appID, invite.Code, "p", "", closedTTL)
 		}
 		return result
 	}
@@ -233,6 +264,8 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 	reviewTTL := time.Duration(settings.ReviewTTLHours) * time.Hour
 	if tokenSupplied && !linkOK {
 		result := CheckResult{
+			AppID:  appID,
+			Params: params,
 			Decision: Decision{
 				Mode:              ModeForm,
 				Reason:            "dynamic_invalid",
@@ -242,12 +275,14 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 			LinkToken: g.makeLinkToken(invite, settings, "f"),
 		}
 		if settings.StickyReview {
-			result.SetCookie = g.makeSessionCookie(invite.Code, "r", "", reviewTTL)
+			result.SetCookie = g.makeSessionCookie(appID, invite.Code, "r", "", reviewTTL)
 		}
 		return result
 	}
 	if linkOK && linkPayload.Mode == "f" {
 		result := CheckResult{
+			AppID:  appID,
+			Params: params,
 			Decision: Decision{
 				Mode:              ModeForm,
 				Reason:            "dynamic_form",
@@ -256,26 +291,34 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 			},
 		}
 		if settings.StickyReview {
-			result.SetCookie = g.makeSessionCookie(invite.Code, "r", "", reviewTTL)
+			result.SetCookie = g.makeSessionCookie(appID, invite.Code, "r", "", reviewTTL)
 		}
 		return result
 	}
 
 	if sessionOK && (session.Kind == "p" || (settings.StickyReview && session.Kind == "r")) {
-		return CheckResult{Decision: Decision{
-			Mode:              ModeForm,
-			Reason:            "sticky_form",
-			AllowOAuth:        false,
-			AllowRegistration: true,
-		}}
+		return CheckResult{
+			AppID:  appID,
+			Params: params,
+			Decision: Decision{
+				Mode:              ModeForm,
+				Reason:            "sticky_form",
+				AllowOAuth:        false,
+				AllowRegistration: true,
+			},
+		}
 	}
 
-	result := CheckResult{Decision: Decision{
-		Mode:              ModeOAuth,
-		Reason:            "live",
-		AllowOAuth:        true,
-		AllowRegistration: true,
-	}}
+	result := CheckResult{
+		AppID:  appID,
+		Params: params,
+		Decision: Decision{
+			Mode:              ModeOAuth,
+			Reason:            "live",
+			AllowOAuth:        true,
+			AllowRegistration: true,
+		},
+	}
 	if !linkOK {
 		result.LinkToken = g.makeLinkToken(invite, settings, "o")
 	}

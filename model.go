@@ -3,10 +3,34 @@ package main
 import "time"
 
 const (
-	ModeForm    = "form"
-	ModeOAuth   = "oauth"
-	ModeBlocked = "blocked"
+	ModeForm     = "form"
+	ModeOAuth    = "oauth"
+	ModeBlocked  = "blocked"
+	DefaultAppID = "default"
 )
+
+type PolicyOverride struct {
+	InviteDefaultReview *bool     `json:"invite_default_review,omitempty"`
+	StickyReview        *bool     `json:"sticky_review,omitempty"`
+	ReviewTTLHours      *int      `json:"review_ttl_hours,omitempty"`
+	ClosedCookieEnabled *bool     `json:"closed_cookie_enabled,omitempty"`
+	ClosedCookieDays    *int      `json:"closed_cookie_days,omitempty"`
+	BlockCookieTTLHours *int      `json:"block_cookie_ttl_hours,omitempty"`
+	DynamicLinks        *bool     `json:"dynamic_links,omitempty"`
+	DynamicLinkTTLHours *int      `json:"dynamic_link_ttl_hours,omitempty"`
+	BlockedRegions      *[]string `json:"blocked_regions,omitempty"`
+	BlockedReferers     *[]string `json:"blocked_referers,omitempty"`
+	FailClosedRegion    *bool     `json:"fail_closed_region,omitempty"`
+}
+
+type App struct {
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	UmamiSite string          `json:"umami_site,omitempty"`
+	Policy    *PolicyOverride `json:"policy,omitempty"`
+	CreatedAt time.Time       `json:"created_at"`
+	UpdatedAt time.Time       `json:"updated_at"`
+}
 
 type Settings struct {
 	InviteDefaultReview bool        `json:"invite_default_review"`
@@ -44,15 +68,18 @@ type UmamiConfig struct {
 }
 
 type Invite struct {
-	Code      string    `json:"code"`
-	Note      string    `json:"note,omitempty"`
-	Enabled   bool      `json:"enabled"`
-	Live      bool      `json:"live"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	AppID     string            `json:"app_id,omitempty"`
+	Code      string            `json:"code"`
+	Note      string            `json:"note,omitempty"`
+	Params    map[string]string `json:"params,omitempty"`
+	Enabled   bool              `json:"enabled"`
+	Live      bool              `json:"live"`
+	CreatedAt time.Time         `json:"created_at"`
+	UpdatedAt time.Time         `json:"updated_at"`
 }
 
 type BrowserSession struct {
+	AppID     string    `json:"app_id,omitempty"`
 	Invite    string    `json:"invite"`
 	Kind      string    `json:"kind"`
 	Rule      string    `json:"rule,omitempty"`
@@ -61,6 +88,7 @@ type BrowserSession struct {
 
 type State struct {
 	Settings Settings                  `json:"settings"`
+	Apps     map[string]App            `json:"apps,omitempty"`
 	Invites  map[string]Invite         `json:"invites"`
 	Sessions map[string]BrowserSession `json:"browser_sessions,omitempty"`
 }
@@ -87,10 +115,12 @@ type Decision struct {
 }
 
 type PublicDecision struct {
-	OK        bool   `json:"ok"`
-	Pass      bool   `json:"pass"`
-	Code      string `json:"code"`
-	LinkToken string `json:"link_token,omitempty"`
+	OK        bool              `json:"ok"`
+	Pass      bool              `json:"pass"`
+	Code      string            `json:"code"`
+	App       string            `json:"app,omitempty"`
+	LinkToken string            `json:"link_token,omitempty"`
+	Params    map[string]string `json:"params,omitempty"`
 	Allow     struct {
 		OAuth        bool `json:"oauth"`
 		Form         bool `json:"form"`

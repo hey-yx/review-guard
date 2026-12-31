@@ -30,11 +30,109 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 4px 10px 16px;
+      padding: 4px 10px 12px;
       font-size: 15px;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
+    .app-switcher {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 2px 12px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--zen-border-muted);
+    }
+    .app-switcher .select {
+      flex: 1;
+      min-width: 0;
+      height: 32px;
+      font-size: 13px;
+      padding: 0 24px 0 8px;
+    }
+    .app-switcher .btn-icon-sm {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+    .policy-app-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      border-radius: var(--zen-radius);
+      background: var(--zen-surface-raised);
+      border: 1px solid var(--zen-border-muted);
+      font-size: 13px;
+      color: var(--zen-fg-muted);
+    }
+    .policy-app-banner strong { color: var(--zen-fg); font-weight: 600; }
+    .ovr-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--zen-fg-muted);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ovr-toggle input { margin: 0; accent-color: var(--zen-primary); cursor: pointer; }
+    .setting-row.is-inherited .setting-ctrl-inner,
+    .override-block.is-inherited .override-block-inner {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .setting-ctrl-inner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .override-block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .override-block-head .field-label { margin-bottom: 0; }
+    .param-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+    .param-chip {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 5px;
+      background: var(--zen-surface-sunken);
+      color: var(--zen-fg-muted);
+      font-family: var(--zen-mono);
+      font-size: 11px;
+      line-height: 1;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .param-chip strong { color: var(--zen-fg); font-weight: 600; margin-right: 3px; }
+    .params-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .param-row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) auto; gap: 6px; align-items: center; }
+    .apps-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; max-height: 220px; overflow-y: auto; }
+    .app-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--zen-border-muted);
+      border-radius: var(--zen-radius);
+      font-size: 13px;
+    }
+    .app-list-meta { min-width: 0; flex: 1; }
+    .app-list-name { font-weight: 600; color: var(--zen-fg); }
+    .app-list-sub { font-size: 12px; color: var(--zen-fg-muted); font-family: var(--zen-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .brand-mark {
       width: 22px;
       height: 22px;
@@ -103,29 +201,23 @@
       gap: 12px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--zen-border-muted);
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       flex-wrap: wrap;
     }
-    .view-head h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .invite-form {
-      display: grid;
-      grid-template-columns: minmax(120px, 0.8fr) minmax(140px, 1.2fr) 150px auto auto;
-      gap: 10px;
-      align-items: end;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--zen-border-muted);
-      margin-bottom: 6px;
-    }
+    .view-head h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 36px; }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .invite-modal-grid { display: flex; flex-direction: column; gap: 14px; }
+    .invite-modal-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
     .note-input {
-      width: 100%; min-width: 110px; max-width: 220px; height: 28px; padding: 0 7px;
-      border: 1px solid transparent; border-radius: 5px; background: transparent;
-      color: var(--zen-fg); font-size: 13px;
+      width: 100%; min-width: 140px; height: 30px; padding: 0 7px; margin-left: -7px;
+      border: 1px solid transparent; border-radius: 6px; background: transparent;
+      color: var(--zen-fg); font-size: 13.5px;
+      text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
       transition: background-color 140ms var(--zen-ease), border-color 140ms var(--zen-ease);
     }
     .note-input::placeholder { color: var(--zen-fg-disabled); }
     .note-input:hover { background: var(--zen-interactive-bg); }
-    .note-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-primary); }
+    .note-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-primary); box-shadow: 0 0 0 3px rgba(48, 128, 255, 0.14); }
     .inline-toggle {
       display: inline-flex;
       align-items: center;
@@ -136,6 +228,27 @@
       white-space: nowrap;
       cursor: pointer;
     }
+    .live-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 96px;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .live-toggle .status-text { min-width: 56px; }
+    .live-toggle.is-disabled { cursor: not-allowed; opacity: 0.72; }
+    .switch-live input:checked + .switch-track { background: var(--zen-success); }
+    .policy-form { max-width: 740px; }
+    .umami-table-domain { width: 42%; max-width: 360px; word-break: break-all; }
+    .umami-table-bar { width: 32%; min-width: 110px; }
+    .umami-table-bar .mini-bar-track { max-width: none; width: 100%; }
+    @keyframes rg-row-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .row-enter { animation: rg-row-in 200ms var(--zen-ease) both; }
     .code-copy {
       display: inline-flex;
       align-items: center;
@@ -392,7 +505,7 @@
 
     .mobile-bar { display: none; }
 
-    @media (max-width: 767px) {
+    @media (max-width: 820px) {
       .shell {
         display: flex;
         flex-direction: column;
@@ -413,11 +526,11 @@
       .mobile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .mobile-nav { display: flex; gap: 4px; flex-wrap: wrap; }
       .mobile-nav .nav-item { height: 32px; padding: 0 9px; flex-shrink: 0; font-size: 13px; }
-      .workspace { width: 100%; max-width: 100%; padding: 16px; }
+      .workspace { width: 100%; max-width: 100%; padding: 14px 16px; }
       .data-table thead { display: none; }
       .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
       .data-table tr {
-        padding: 12px 0;
+        padding: 9px 0;
         border-bottom: 1px solid var(--zen-border-muted);
       }
       .data-table tr:last-child { border-bottom: 0; }
@@ -426,7 +539,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 4px 0;
+        padding: 2px 0;
         border: 0;
       }
       .data-table td::before {
@@ -437,12 +550,12 @@
       }
       .data-table td[colspan] { display: block; text-align: center; padding: 24px 0; }
       .data-table td[colspan]::before { content: none; }
-      .data-table td[data-label="操作"] { justify-content: flex-end; padding-top: 8px; }
+      .data-table td[data-label="操作"] { justify-content: flex-end; padding-top: 4px; }
       .data-table td[data-label="操作"]::before { content: none; }
+      .note-input { margin-left: 0; text-align: right; max-width: 68%; min-width: 0; }
+      .note-input:focus { text-align: left; }
       .row-actions { justify-content: flex-end; }
-      .invite-form { grid-template-columns: 1fr 1fr; }
-      .invite-form > :first-child { grid-column: 1 / -1; }
-      .invite-form > button { grid-column: 1 / -1; }
+      .umami-table-domain, .umami-table-bar { width: auto; max-width: none; min-width: 0; }
       .textarea-grid, .field-grid { grid-template-columns: 1fr; }
       .setting-row { flex-direction: column; align-items: flex-start; gap: 8px; }
       .auth-box { margin: 36px auto; }
@@ -458,6 +571,14 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </span>
       <span>ReviewGuard</span>
+    </div>
+    <div class="app-switcher" id="sidebarAppSwitcher" hidden>
+      <select class="select" id="appSelect" aria-label="切换应用">
+        <option value="default">默认应用</option>
+      </select>
+      <button type="button" class="btn btn-icon-sm" id="manageAppsBtn" title="管理应用" aria-label="管理应用">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
     <nav class="nav-list">
       <button type="button" class="nav-item" data-tab="invites" aria-current="page">
@@ -498,6 +619,12 @@
         <span>ReviewGuard</span>
       </div>
       <div class="toolbar" style="gap:6px">
+        <select class="select" id="mobileAppSelect" aria-label="切换应用" hidden style="width:auto;max-width:128px;height:30px;font-size:12.5px;padding:0 22px 0 7px">
+          <option value="default">默认应用</option>
+        </select>
+        <button type="button" class="btn btn-icon-sm" id="mobileManageAppsBtn" aria-label="管理应用" hidden>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        </button>
         <a class="btn btn-sm" href="../">测试页</a>
         <button type="button" class="btn btn-icon-sm" id="mobileThemeBtn" aria-label="切换主题">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -528,30 +655,14 @@
     <section id="view-invites" hidden>
       <div class="view-head">
         <h1>邀请放行</h1>
-        <button type="button" class="btn btn-sm" id="refreshBtn">刷新</button>
+        <div class="toolbar">
+          <button type="button" class="btn btn-sm" id="refreshBtn">刷新</button>
+          <button type="button" class="btn btn-primary btn-sm" id="openCreateInviteBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            新建邀请
+          </button>
+        </div>
       </div>
-      <form id="inviteForm" class="invite-form">
-        <div>
-          <label class="field-label" for="inviteCode">邀请码</label>
-          <input class="input mono" id="inviteCode" autocomplete="off" placeholder="例如 PASS01">
-        </div>
-        <div>
-          <label class="field-label" for="inviteNote">备注（可选）</label>
-          <input class="input" id="inviteNote" autocomplete="off" placeholder="例如 Buddy 空间">
-        </div>
-        <div>
-          <label class="field-label" for="inviteLive">当前阶段</label>
-          <select class="select" id="inviteLive">
-            <option value="0">拦截（普通页）</option>
-            <option value="1">放行（OAuth）</option>
-          </select>
-        </div>
-        <label class="inline-toggle">
-          <span class="switch"><input id="inviteEnabled" type="checkbox" checked><span class="switch-track"></span></span>
-          <span>启用</span>
-        </label>
-        <button type="submit" class="btn btn-primary" id="saveInviteBtn">保存</button>
-      </form>
       <div id="inviteRatio" class="ratio-summary" hidden>
         <div class="ratio-track" aria-hidden="true">
           <span class="ratio-seg is-live" id="ratioLive"></span>
@@ -568,11 +679,11 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>邀请码</th>
+              <th style="width:140px">邀请码</th>
               <th>备注</th>
-              <th>状态</th>
-              <th>启用</th>
-              <th class="nowrap">更新时间</th>
+              <th style="width:128px">放行 / 拦截</th>
+              <th style="width:64px">启用</th>
+              <th class="nowrap" style="width:112px">更新时间</th>
               <th style="text-align:right;width:1%">操作</th>
             </tr>
           </thead>
@@ -586,97 +697,129 @@
       <div class="view-head">
         <h1>拦截策略</h1>
       </div>
-      <form id="policyForm">
+      <div id="policyAppBanner" class="policy-app-banner" hidden>
+        <span id="policyAppBannerText"></span>
+        <button type="button" class="btn btn-ghost btn-sm" id="resetAppPolicyBtn">恢复全部继承</button>
+      </div>
+      <form id="policyForm" class="policy-form">
         <div class="policy-group">
           <h2 class="group-title">基础</h2>
-          <div class="setting-row">
+          <div class="setting-row" data-ovr-row="invite_default_review">
             <div class="setting-name">新邀请默认拦截</div>
             <div class="setting-ctrl">
-              <label class="switch"><input id="inviteDefaultReview" type="checkbox" aria-label="新邀请默认拦截"><span class="switch-track"></span></label>
+              <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="invite_default_review"><span>覆盖</span></label>
+              <div class="setting-ctrl-inner">
+                <label class="switch"><input id="inviteDefaultReview" type="checkbox" aria-label="新邀请默认拦截"><span class="switch-track"></span></label>
+              </div>
             </div>
           </div>
-          <div class="setting-row">
+          <div class="setting-row" data-ovr-row="dynamic_links">
             <div class="setting-name">
               <span>自动生成动态后缀 s</span>
               <button type="button" class="help-btn" data-help="首次访问时自动在 URL 上附带短时签名参数 s，绑定访客首次进入时的状态（拦截或放行），避免后续切换阶段导致同一访客状态跳变。" aria-label="自动生成动态后缀说明" aria-expanded="false">?</button>
             </div>
             <div class="setting-ctrl">
-              <input class="input num-input" id="dynamicTTL" type="number" min="1" aria-label="动态后缀有效期小时">
-              <span class="setting-unit">小时</span>
-              <label class="switch"><input id="dynamicLinks" type="checkbox" aria-label="自动生成动态后缀"><span class="switch-track"></span></label>
+              <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="dynamic_links"><span>覆盖</span></label>
+              <div class="setting-ctrl-inner">
+                <input class="input num-input" id="dynamicTTL" type="number" min="1" aria-label="动态后缀有效期小时">
+                <span class="setting-unit">小时</span>
+                <label class="switch"><input id="dynamicLinks" type="checkbox" aria-label="自动生成动态后缀"><span class="switch-track"></span></label>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="policy-group">
           <h2 class="group-title">Cookie</h2>
-          <div class="setting-row">
+          <div class="setting-row" data-ovr-row="closed_cookie">
             <div class="setting-name">
               <span>关闭期写入普通页 Cookie</span>
               <button type="button" class="help-btn" data-help="当邀请处于停用或未开放（拦截中）时，给访客浏览器写入一个长期 Cookie（默认 365 天）。后续即使你把该邀请切为放行，这个浏览器仍会继续看到普通页。" aria-label="关闭期写入普通页 Cookie 说明" aria-expanded="false">?</button>
             </div>
             <div class="setting-ctrl">
-              <input class="input num-input" id="closedTTLDays" type="number" min="1" max="400" aria-label="关闭期Cookie天数">
-              <span class="setting-unit">天</span>
-              <label class="switch"><input id="closedCookie" type="checkbox" aria-label="关闭期写入普通页Cookie"><span class="switch-track"></span></label>
+              <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="closed_cookie"><span>覆盖</span></label>
+              <div class="setting-ctrl-inner">
+                <input class="input num-input" id="closedTTLDays" type="number" min="1" max="400" aria-label="关闭期Cookie天数">
+                <span class="setting-unit">天</span>
+                <label class="switch"><input id="closedCookie" type="checkbox" aria-label="关闭期写入普通页Cookie"><span class="switch-track"></span></label>
+              </div>
             </div>
           </div>
-          <div class="setting-row">
+          <div class="setting-row" data-ovr-row="sticky_review">
             <div class="setting-name">
               <span>保留短时限制状态</span>
               <button type="button" class="help-btn" data-help="当访客携带无效或过期后缀 s，或从限制态进入时，将其限制状态在浏览器 Cookie 中保持一段时间，防止刷新页面立刻绕过。" aria-label="保留短时限制状态说明" aria-expanded="false">?</button>
             </div>
             <div class="setting-ctrl">
-              <input class="input num-input" id="reviewTTL" type="number" min="1" aria-label="短时限制小时">
-              <span class="setting-unit">小时</span>
-              <label class="switch"><input id="stickyReview" type="checkbox" aria-label="保留短时限制状态"><span class="switch-track"></span></label>
+              <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="sticky_review"><span>覆盖</span></label>
+              <div class="setting-ctrl-inner">
+                <input class="input num-input" id="reviewTTL" type="number" min="1" aria-label="短时限制小时">
+                <span class="setting-unit">小时</span>
+                <label class="switch"><input id="stickyReview" type="checkbox" aria-label="保留短时限制状态"><span class="switch-track"></span></label>
+              </div>
             </div>
           </div>
-          <div class="setting-row">
+          <div class="setting-row" data-ovr-row="block_cookie_ttl_hours">
             <div class="setting-name">
               <span>来源拦截时长</span>
               <button type="button" class="help-btn" data-help="一旦访客的 Referer 或来源参数命中屏蔽规则，将在指定小时内持续拦截该浏览器，即使之后去掉来源参数直接打开也会被拦下。" aria-label="来源拦截时长说明" aria-expanded="false">?</button>
             </div>
             <div class="setting-ctrl">
-              <input class="input num-input" id="blockTTL" type="number" min="1" aria-label="来源拦截时长小时">
-              <span class="setting-unit">小时</span>
-              <span class="switch-spacer" aria-hidden="true"></span>
+              <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="block_cookie_ttl_hours"><span>覆盖</span></label>
+              <div class="setting-ctrl-inner">
+                <input class="input num-input" id="blockTTL" type="number" min="1" aria-label="来源拦截时长小时">
+                <span class="setting-unit">小时</span>
+                <span class="switch-spacer" aria-hidden="true"></span>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="policy-group">
           <h2 class="group-title">来源与地区屏蔽</h2>
-          <div class="setting-row">
+          <div class="setting-row" data-ovr-row="fail_closed_region">
             <div class="setting-name">
               <span>地区未知时默认拦截</span>
               <button type="button" class="help-btn" data-help="开启后，若已填写屏蔽地区且无法识别访客 IP（例如内网 IP、未配高德/腾讯 Key 时的 IPv6），会直接按拦截处理（region_unknown）。" aria-label="地区未知时默认拦截说明" aria-expanded="false">?</button>
             </div>
             <div class="setting-ctrl">
-              <label class="switch"><input id="failClosed" type="checkbox" aria-label="地区未知时默认拦截"><span class="switch-track"></span></label>
+              <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="fail_closed_region"><span>覆盖</span></label>
+              <div class="setting-ctrl-inner">
+                <label class="switch"><input id="failClosed" type="checkbox" aria-label="地区未知时默认拦截"><span class="switch-track"></span></label>
+              </div>
             </div>
           </div>
           <div class="textarea-grid" style="align-items:start">
-            <div>
-              <label class="field-label" for="blockedRefererInput">屏蔽来源（域名或关键词）</label>
-              <div class="picker-row">
-                <input class="input mono" id="blockedRefererInput" autocomplete="off" placeholder="如 blocked.example.com，回车添加">
-                <button type="button" class="btn" id="addRefererBtn">添加</button>
+            <div class="override-block" data-ovr-row="blocked_referers">
+              <div class="override-block-head">
+                <label class="field-label" for="blockedRefererInput">屏蔽来源（域名或关键词）</label>
+                <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="blocked_referers"><span>覆盖</span></label>
               </div>
-              <div class="tag-list" id="blockedRefererTags" aria-live="polite"></div>
+              <div class="override-block-inner">
+                <div class="picker-row">
+                  <input class="input mono" id="blockedRefererInput" autocomplete="off" placeholder="如 blocked.example.com，回车添加">
+                  <button type="button" class="btn" id="addRefererBtn">添加</button>
+                </div>
+                <div class="tag-list" id="blockedRefererTags" aria-live="polite"></div>
+              </div>
             </div>
-            <div>
-              <label class="field-label" for="regionPickerBtn">屏蔽地区（按省份 / 城市筛选）</label>
-              <div class="region-picker">
-                <button type="button" class="region-trigger" id="regionPickerBtn" aria-expanded="false" aria-haspopup="dialog">
-                  <span class="region-trigger-text" id="regionPickerLabel">选择要屏蔽的省份或城市（支持多选）</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
+            <div class="override-block" data-ovr-row="blocked_regions">
+              <div class="override-block-head">
+                <label class="field-label" for="regionPickerBtn">屏蔽地区（按省份 / 城市筛选）</label>
+                <label class="ovr-toggle" hidden><input type="checkbox" data-ovr-field="blocked_regions"><span>覆盖</span></label>
               </div>
-              <div class="tag-list" id="blockedRegionTags" aria-live="polite"></div>
+              <div class="override-block-inner">
+                <div class="region-picker">
+                  <button type="button" class="region-trigger" id="regionPickerBtn" aria-expanded="false" aria-haspopup="dialog">
+                    <span class="region-trigger-text" id="regionPickerLabel">选择要屏蔽的省份或城市（支持多选）</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                </div>
+                <div class="tag-list" id="blockedRegionTags" aria-live="polite"></div>
+              </div>
             </div>
           </div>
-          <div class="textarea-grid">
+          <div class="textarea-grid" id="geoKeysSection">
             <div>
               <div class="field-label-row">
                 <label class="field-label" for="amapKey">高德 IP API Key（可选兜底）</label>
@@ -740,25 +883,14 @@
       </form>
 
       <div id="umamiStatus" class="inline-status" style="margin-bottom:8px"></div>
-      <div id="inviteRatio" class="ratio-summary" hidden>
-        <div class="ratio-track" aria-hidden="true">
-          <span class="ratio-seg is-live" id="ratioLive"></span>
-          <span class="ratio-seg is-restrict" id="ratioRestrict"></span>
-          <span class="ratio-seg is-off" id="ratioOff"></span>
-        </div>
-        <div class="ratio-legend">
-          <span class="ratio-item"><span class="dot dot-ok"></span>放行 <strong id="countLive">0</strong></span>
-          <span class="ratio-item"><span class="dot dot-warn"></span>拦截 <strong id="countRestrict">0</strong></span>
-          <span class="ratio-item"><span class="dot"></span>停用 <strong id="countOff">0</strong></span>
-        </div>
-      </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>来源域名</th>
-              <th class="num">次数</th>
-              <th style="text-align:right">操作</th>
+              <th class="umami-table-domain">来源域名</th>
+              <th class="umami-table-bar">占比</th>
+              <th class="num" style="width:72px">次数</th>
+              <th style="text-align:right;width:88px">操作</th>
             </tr>
           </thead>
           <tbody id="referersBody"></tbody>
@@ -766,6 +898,77 @@
       </div>
     </section>
   </main>
+</div>
+
+<!-- 新建/编辑邀请弹窗 -->
+<div id="inviteModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
+  <form id="inviteForm" class="modal-panel">
+    <h3 class="modal-title" id="inviteModalTitle">新建邀请</h3>
+    <div class="invite-modal-grid">
+      <div>
+        <label class="field-label" for="inviteCode">邀请码</label>
+        <input class="input mono" id="inviteCode" autocomplete="off" placeholder="例如 PASS01">
+      </div>
+      <div>
+        <label class="field-label" for="inviteNote">备注（可选）</label>
+        <input class="input" id="inviteNote" autocomplete="off" placeholder="例如 趣闲赚 / 企鹅互助">
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
+          <label class="field-label" style="margin:0">可扩展参数（可选，随判定接口返回）</label>
+          <button type="button" class="btn btn-sm" id="addInviteParamBtn" style="height:24px;padding:0 8px;font-size:12px">+ 添加参数</button>
+        </div>
+        <div class="params-list" id="inviteParamsList"></div>
+      </div>
+      <div class="invite-modal-row">
+        <div>
+          <label class="field-label" for="inviteLive">当前阶段</label>
+          <select class="select" id="inviteLive">
+            <option value="0">拦截（普通页）</option>
+            <option value="1">放行（OAuth）</option>
+          </select>
+        </div>
+        <label class="inline-toggle">
+          <span class="switch"><input id="inviteEnabled" type="checkbox" checked><span class="switch-track"></span></span>
+          <span>启用</span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="inviteModalCancel">取消</button>
+      <button type="submit" class="btn btn-primary" id="saveInviteBtn">保存</button>
+    </div>
+  </form>
+</div>
+
+<!-- 管理应用弹窗 -->
+<div id="appsModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="appsModalTitle">
+  <div class="modal-panel" style="width:min(480px,calc(100vw - 24px))">
+    <h3 class="modal-title" id="appsModalTitle">管理应用</h3>
+    <div class="apps-list" id="appsList"></div>
+    <form id="appForm" style="border-top:1px solid var(--zen-border-muted);padding-top:12px">
+      <div class="field-grid" style="grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <label class="field-label" for="appIdInput">应用 ID（英文/数字）</label>
+          <input class="input mono" id="appIdInput" autocomplete="off" placeholder="如 buddy">
+        </div>
+        <div>
+          <label class="field-label" for="appNameInput">显示名称</label>
+          <input class="input" id="appNameInput" autocomplete="off" placeholder="如 Buddy 站点">
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label class="field-label" for="appUmamiSiteInput">绑定 Umami 站点（可选）</label>
+        <select class="select" id="appUmamiSiteInput">
+          <option value="">不绑定（手动筛选）</option>
+        </select>
+      </div>
+      <div class="modal-actions" style="margin-top:14px">
+        <button type="button" class="btn" id="appsModalClose" style="margin-right:auto">关闭</button>
+        <button type="submit" class="btn btn-primary" id="saveAppBtn">保存应用</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- 自定义确认弹窗 -->
@@ -802,15 +1005,54 @@
   const apiBase = new URL("../", location.href);
   const TOKEN_KEY = "rg_admin_token";
   const TAB_KEY = "rg_admin_tab";
+  const APP_KEY = "rg_admin_app";
   const THEME_KEY = "rg_theme";
   const TABS = ["invites", "policy", "umami"];
 
   let token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || sessionStorage.getItem("gate_admin_token") || "";
   let adminState = null;
   let activeTab = "invites";
+  let activeAppId = localStorage.getItem(APP_KEY) || "default";
   let umamiRange = "7d";
   let umamiItems = [];
   let confirmResolver = null;
+  let editingInviteCode = "";
+  let inviteParamsDraft = [];
+
+  function getApps() {
+    const raw = (adminState && adminState.apps) || {};
+    const list = Object.values(raw);
+    if (!list.length) return [{ id: "default", name: "默认应用" }];
+    return list.sort((a, b) => {
+      if (a.id === "default") return -1;
+      if (b.id === "default") return 1;
+      return String(a.name || a.id).localeCompare(String(b.name || b.id));
+    });
+  }
+  function getCurrentApp() {
+    const apps = getApps();
+    return apps.find(a => a.id === activeAppId) || apps[0] || { id: "default", name: "默认应用" };
+  }
+  function inviteStorageKey(appId, code) {
+    return `${String(appId || "default").toLowerCase()}:${String(code || "").toUpperCase()}`;
+  }
+  function findInvite(code) {
+    const map = (adminState && adminState.invites) || {};
+    return map[inviteStorageKey(activeAppId, code)] || map[String(code || "").toUpperCase()] || null;
+  }
+  function inviteTestUrl(code) {
+    const q = new URLSearchParams();
+    if (activeAppId && activeAppId !== "default") q.set("app", activeAppId);
+    q.set("invite", code);
+    return new URL(`?${q.toString()}`, apiBase).href;
+  }
+  function getEffectiveBlockedReferers() {
+    const app = getCurrentApp();
+    if (activeAppId !== "default" && app && app.policy && Array.isArray(app.policy.blocked_referers)) {
+      return app.policy.blocked_referers;
+    }
+    return (adminState && adminState.settings && adminState.settings.blocked_referers) || [];
+  }
 
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const copySvg = `<span class="icon-swap"><svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>`;
@@ -920,6 +1162,9 @@
     TABS.forEach(t => { $("view-" + t).hidden = true; });
     $("tokenBtn").hidden = true;
     $("mobileTokenBtn").hidden = true;
+    $("sidebarAppSwitcher").hidden = true;
+    $("mobileAppSelect").hidden = true;
+    $("mobileManageAppsBtn").hidden = true;
     $("tokenInput").value = token;
     $("authError").textContent = errorMsg;
     if (errorMsg) {
@@ -933,7 +1178,70 @@
     $("authView").hidden = true;
     $("tokenBtn").hidden = false;
     $("mobileTokenBtn").hidden = false;
+    $("sidebarAppSwitcher").hidden = false;
+    $("mobileAppSelect").hidden = false;
+    $("mobileManageAppsBtn").hidden = false;
     switchTab(activeTab, false);
+  }
+
+  function renderAppSelectors() {
+    const apps = getApps();
+    if (!apps.some(a => a.id === activeAppId)) {
+      activeAppId = "default";
+      localStorage.setItem(APP_KEY, activeAppId);
+    }
+    const opts = apps.map(a => `<option value="${esc(a.id)}">${esc(a.name || a.id)}</option>`).join("");
+    [$("appSelect"), $("mobileAppSelect")].forEach(sel => {
+      if (!sel) return;
+      sel.innerHTML = opts;
+      sel.value = activeAppId;
+    });
+  }
+
+  function renderAppsModalList() {
+    const list = $("appsList");
+    if (!list) return;
+    const apps = getApps();
+    const invites = Object.values((adminState && adminState.invites) || {});
+    list.innerHTML = apps.map(a => {
+      const cnt = invites.filter(i => (i.app_id || "default") === a.id).length;
+      const meta = [a.id, a.umami_site ? `Umami: ${a.umami_site}` : "", `${cnt} 个邀请`].filter(Boolean).join(" · ");
+      return `<div class="app-list-item">
+        <div class="app-list-meta">
+          <div class="app-list-name">${esc(a.name || a.id)}</div>
+          <div class="app-list-sub">${esc(meta)}</div>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-edit-app="${esc(a.id)}">编辑</button>
+          ${a.id !== "default" ? `<button type="button" class="btn btn-ghost btn-sm" style="color:var(--zen-error-fg)" data-del-app="${esc(a.id)}">删除</button>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    const siteSel = $("appUmamiSiteInput");
+    if (siteSel) {
+      const sites = ((adminState && adminState.settings && adminState.settings.umami && adminState.settings.umami.sites) || []);
+      const cur = siteSel.value || "";
+      siteSel.innerHTML = `<option value="">不绑定（手动筛选）</option>` + sites.map(s => {
+        const val = s.website_id || s.share_id || s.name;
+        return `<option value="${esc(val)}">${esc(s.name || val)}</option>`;
+      }).join("");
+      if ([...siteSel.options].some(o => o.value === cur)) siteSel.value = cur;
+    }
+  }
+
+  function switchApp(nextAppId) {
+    activeAppId = nextAppId || "default";
+    localStorage.setItem(APP_KEY, activeAppId);
+    renderAppSelectors();
+    if (!adminState) return;
+    fillPolicy(adminState.settings);
+    renderInvites();
+    const app = getCurrentApp();
+    if (app && app.umami_site && $("umamiSiteFilter")) {
+      const sel = $("umamiSiteFilter");
+      if ([...sel.options].some(o => o.value === app.umami_site)) sel.value = app.umami_site;
+    }
+    renderReferers(umamiItems);
   }
 
   async function loadState(fromForm = false) {
@@ -946,8 +1254,13 @@
       sessionStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem("gate_admin_token");
       $("authError").textContent = "";
+      renderAppSelectors();
       fillPolicy(data.settings);
       renderInvites();
+      const app = getCurrentApp();
+      if (fromForm && app && app.umami_site && $("umamiSiteFilter") && [...$("umamiSiteFilter").options].some(o => o.value === app.umami_site)) {
+        $("umamiSiteFilter").value = app.umami_site;
+      }
       renderReferers(umamiItems);
       showWorkspace();
       if (fromForm) toast("已连接管理台");
@@ -958,18 +1271,58 @@
     }
   }
 
+  function setOverrideRowState(rowName, isAppMode, isOverridden) {
+    const row = document.querySelector(`[data-ovr-row="${rowName}"]`);
+    if (!row) return;
+    const toggleWrap = row.querySelector(".ovr-toggle");
+    const chk = row.querySelector(`[data-ovr-field="${rowName}"]`);
+    if (toggleWrap) toggleWrap.hidden = !isAppMode;
+    if (chk) chk.checked = isAppMode ? !!isOverridden : true;
+    row.classList.toggle("is-inherited", isAppMode && !isOverridden);
+  }
+
   function fillPolicy(s) {
-    $("inviteDefaultReview").checked = !!s.invite_default_review;
-    $("dynamicLinks").checked = !!s.dynamic_links;
-    $("dynamicTTL").value = s.dynamic_link_ttl_hours || 24;
-    $("closedCookie").checked = !!s.closed_cookie_enabled;
-    $("closedTTLDays").value = s.closed_cookie_days || 365;
-    $("stickyReview").checked = !!s.sticky_review;
-    $("reviewTTL").value = s.review_ttl_hours || 24;
-    $("blockTTL").value = s.block_cookie_ttl_hours || 24;
-    $("failClosed").checked = !!s.fail_closed_region;
-    blockedReferersList = (s.blocked_referers || []).slice();
-    blockedRegionsList = (s.blocked_regions || []).slice();
+    const app = getCurrentApp();
+    const isAppMode = activeAppId !== "default";
+    const ovr = (isAppMode && app && app.policy) || {};
+    $("policyAppBanner").hidden = !isAppMode;
+    if (isAppMode) {
+      $("policyAppBannerText").innerHTML = `当前应用：<strong>${esc(app.name || app.id)}</strong> · 未勾选「覆盖」的规则自动继承全局默认`;
+    }
+    $("geoKeysSection").hidden = isAppMode;
+    $("savePolicyBtn").textContent = isAppMode ? "保存应用覆盖策略" : "保存策略";
+
+    const has = k => Object.prototype.hasOwnProperty.call(ovr, k) && ovr[k] !== null && ovr[k] !== undefined;
+    const ovrDefault = has("invite_default_review");
+    const ovrDyn = has("dynamic_links") || has("dynamic_link_ttl_hours");
+    const ovrClosed = has("closed_cookie_enabled") || has("closed_cookie_days");
+    const ovrSticky = has("sticky_review") || has("review_ttl_hours");
+    const ovrBlockTTL = has("block_cookie_ttl_hours");
+    const ovrFailClosed = has("fail_closed_region");
+    const ovrRefs = has("blocked_referers");
+    const ovrRegs = has("blocked_regions");
+
+    $("inviteDefaultReview").checked = ovrDefault ? !!ovr.invite_default_review : !!s.invite_default_review;
+    $("dynamicLinks").checked = has("dynamic_links") ? !!ovr.dynamic_links : !!s.dynamic_links;
+    $("dynamicTTL").value = has("dynamic_link_ttl_hours") ? ovr.dynamic_link_ttl_hours : (s.dynamic_link_ttl_hours || 24);
+    $("closedCookie").checked = has("closed_cookie_enabled") ? !!ovr.closed_cookie_enabled : !!s.closed_cookie_enabled;
+    $("closedTTLDays").value = has("closed_cookie_days") ? ovr.closed_cookie_days : (s.closed_cookie_days || 365);
+    $("stickyReview").checked = has("sticky_review") ? !!ovr.sticky_review : !!s.sticky_review;
+    $("reviewTTL").value = has("review_ttl_hours") ? ovr.review_ttl_hours : (s.review_ttl_hours || 24);
+    $("blockTTL").value = ovrBlockTTL ? ovr.block_cookie_ttl_hours : (s.block_cookie_ttl_hours || 24);
+    $("failClosed").checked = ovrFailClosed ? !!ovr.fail_closed_region : !!s.fail_closed_region;
+
+    setOverrideRowState("invite_default_review", isAppMode, ovrDefault);
+    setOverrideRowState("dynamic_links", isAppMode, ovrDyn);
+    setOverrideRowState("closed_cookie", isAppMode, ovrClosed);
+    setOverrideRowState("sticky_review", isAppMode, ovrSticky);
+    setOverrideRowState("block_cookie_ttl_hours", isAppMode, ovrBlockTTL);
+    setOverrideRowState("fail_closed_region", isAppMode, ovrFailClosed);
+    setOverrideRowState("blocked_referers", isAppMode, ovrRefs);
+    setOverrideRowState("blocked_regions", isAppMode, ovrRegs);
+
+    blockedReferersList = (ovrRefs ? ovr.blocked_referers : (s.blocked_referers || [])).slice();
+    blockedRegionsList = (ovrRegs ? ovr.blocked_regions : (s.blocked_regions || [])).slice();
     renderTagList("blockedRefererTags", blockedReferersList, "暂未添加屏蔽来源", true);
     renderTagList("blockedRegionTags", blockedRegionsList, "暂未添加屏蔽地区，默认全地区开放", false);
     syncRegionTrigger();
@@ -1034,13 +1387,31 @@
     else sel.value = "all";
   }
 
+  function renderInviteParamsRows() {
+    const list = $("inviteParamsList");
+    if (!list) return;
+    if (!inviteParamsDraft.length) {
+      list.innerHTML = `<div class="tag-empty" style="padding:2px 0">暂无参数，例如键 <code>tier</code> 值 <code>500+</code></div>`;
+      return;
+    }
+    list.innerHTML = inviteParamsDraft.map((row, idx) => `
+      <div class="param-row" data-param-idx="${idx}">
+        <input class="input mono" data-param-field="key" value="${esc(row.key || "")}" placeholder="键（如 tier）" aria-label="参数键" style="height:32px;font-size:12.5px">
+        <input class="input mono" data-param-field="value" value="${esc(row.value || "")}" placeholder="值（如 500+）" aria-label="参数值" style="height:32px;font-size:12.5px">
+        <button type="button" class="btn btn-ghost btn-sm" data-rm-param="${idx}" style="color:var(--zen-error-fg)">移除</button>
+      </div>
+    `).join("");
+  }
+
   function renderInvites() {
     const tbody = $("invitesBody");
-    const rows = Object.values((adminState && adminState.invites) || {}).sort((a, b) => a.code.localeCompare(b.code));
+    const rows = Object.values((adminState && adminState.invites) || {})
+      .filter(i => (i.app_id || "default") === activeAppId)
+      .sort((a, b) => a.code.localeCompare(b.code));
     const ratioEl = $("inviteRatio");
     if (!rows.length) {
       ratioEl.hidden = true;
-      tbody.innerHTML = `<tr><td colspan="6" class="empty-state">暂无邀请码，在上方输入后点击保存。</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-state">当前应用暂无邀请码，点击右上角「新建邀请」添加。</td></tr>`;
       return;
     }
     const liveCount = rows.filter(i => i.enabled && i.live).length;
@@ -1053,20 +1424,34 @@
     $("countLive").textContent = String(liveCount);
     $("countRestrict").textContent = String(restrictCount);
     $("countOff").textContent = String(offCount);
-    tbody.innerHTML = rows.map(i => {
+    tbody.innerHTML = rows.map((i, idx) => {
       const statusDot = !i.enabled ? "dot" : i.live ? "dot dot-ok" : "dot dot-warn";
       const statusLabel = !i.enabled ? "已停用" : i.live ? "放行中" : "拦截中";
-      const testUrl = new URL(`?invite=${encodeURIComponent(i.code)}`, apiBase).href;
-      return `<tr>
+      const testUrl = inviteTestUrl(i.code);
+      const paramEntries = Object.entries(i.params || {});
+      const paramHtml = paramEntries.length
+        ? `<div class="param-chips">${paramEntries.map(([k, v]) => `<span class="param-chip" title="${esc(`${k}=${v}`)}"><strong>${esc(k)}</strong>${esc(v)}</span>`).join("")}</div>`
+        : "";
+      const delay = idx < 10 ? ` style="animation-delay:${idx * 24}ms"` : "";
+      return `<tr${idx < 10 ? ' class="row-enter"' : ""}${delay}>
         <td data-label="邀请码">
           <button type="button" class="code-copy" data-copy-code="${esc(i.code)}" title="点击复制测试链接" aria-label="复制 ${esc(i.code)} 测试链接">
             <span>${esc(i.code)}</span>${copySvg}
           </button>
         </td>
         <td data-label="备注">
-          <input class="note-input" type="text" value="${esc(i.note || "")}" data-note-code="${esc(i.code)}" data-orig-note="${esc(i.note || "")}" placeholder="添加备注" aria-label="${esc(i.code)} 备注">
+          <input class="note-input" type="text" value="${esc(i.note || "")}" title="${esc(i.note || "点击添加备注")}" data-note-code="${esc(i.code)}" data-orig-note="${esc(i.note || "")}" placeholder="添加备注" aria-label="${esc(i.code)} 备注">
+          ${paramHtml}
         </td>
-        <td data-label="状态"><span class="status-text"><span class="${statusDot}"></span>${statusLabel}</span></td>
+        <td data-label="放行 / 拦截">
+          <label class="live-toggle${!i.enabled ? " is-disabled" : ""}" title="${!i.enabled ? "已停用，启用后可切换" : "点击切换放行 / 拦截"}">
+            <span class="switch switch-live">
+              <input type="checkbox" data-live-code="${esc(i.code)}" ${i.live ? "checked" : ""} ${!i.enabled ? "disabled" : ""} aria-label="切换 ${esc(i.code)} 放行或拦截">
+              <span class="switch-track"></span>
+            </span>
+            <span class="status-text"><span class="${statusDot}"></span>${statusLabel}</span>
+          </label>
+        </td>
         <td data-label="启用">
           <label class="switch">
             <input type="checkbox" data-toggle-code="${esc(i.code)}" ${i.enabled ? "checked" : ""} aria-label="切换 ${esc(i.code)} 启用状态" title="切换启用状态">
@@ -1076,8 +1461,8 @@
         <td data-label="更新时间" class="nowrap muted tabular">${formatTime(i.updated_at)}</td>
         <td data-label="操作">
           <div class="row-actions">
+            <button type="button" class="btn btn-ghost btn-sm" data-edit-code="${esc(i.code)}">编辑</button>
             <a class="btn btn-ghost btn-sm" href="${esc(testUrl)}" target="_blank" rel="noopener">测试</a>
-            <button type="button" class="btn btn-ghost btn-sm" data-live-code="${esc(i.code)}">${i.live ? "切为拦截" : "切为放行"}</button>
             <button type="button" class="btn btn-ghost btn-sm" style="color:var(--zen-error-fg)" data-del-code="${esc(i.code)}">删除</button>
           </div>
         </td>
@@ -1086,7 +1471,7 @@
   }
 
   function isBlocked(referer) {
-    const list = ((adminState && adminState.settings && adminState.settings.blocked_referers) || []).map(x => String(x).toLowerCase());
+    const list = getEffectiveBlockedReferers().map(x => String(x).toLowerCase());
     const r = String(referer || "").toLowerCase();
     return list.some(rule => rule && (r === rule || r.includes(rule)));
   }
@@ -1094,7 +1479,7 @@
   function renderReferers(items) {
     const tbody = $("referersBody");
     if (!items || !items.length) {
-      tbody.innerHTML = `<tr><td colspan="3" class="empty-state">暂无来源数据，配置 Umami 后点击「刷新来源」。</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="4" class="empty-state">暂无来源数据，配置 Umami 后点击「刷新来源」。</td></tr>`;
       return;
     }
     const maxCount = Math.max(1, ...items.map(i => Number(i.count) || 0));
@@ -1102,13 +1487,11 @@
       const blocked = isBlocked(item.referer);
       const pct = Math.max(3, Math.round(((Number(item.count) || 0) / maxCount) * 100));
       return `<tr>
-        <td data-label="来源域名" class="mono" style="word-break:break-all">${esc(item.referer)}</td>
-        <td data-label="次数" class="num">
-          <div class="bar-cell" style="justify-content:flex-end">
-            <div class="mini-bar-track" aria-hidden="true"><div class="mini-bar-fill${blocked ? " is-blocked" : ""}" style="width:${pct}%"></div></div>
-            <span class="tabular" style="min-width:28px;text-align:right">${esc(item.count)}</span>
-          </div>
+        <td data-label="来源域名" class="mono umami-table-domain">${esc(item.referer)}</td>
+        <td data-label="占比" class="umami-table-bar">
+          <div class="mini-bar-track" aria-hidden="true"><div class="mini-bar-fill${blocked ? " is-blocked" : ""}" style="width:${pct}%"></div></div>
         </td>
+        <td data-label="次数" class="num tabular">${esc(item.count)}</td>
         <td data-label="操作" style="text-align:right">
           <button type="button" class="btn btn-sm ${blocked ? "" : "btn-danger"}" data-block-ref="${esc(item.referer)}" ${blocked ? "disabled" : ""}>${blocked ? "已屏蔽" : "屏蔽"}</button>
         </td>
@@ -1116,10 +1499,11 @@
     }).join("");
   }
 
-  async function saveInvite(code, enabled, live, note = undefined) {
+  async function saveInvite(code, enabled, live, note = undefined, params = undefined) {
     try {
-      const body = { code, enabled, live };
+      const body = { app_id: activeAppId, code, enabled, live };
       if (note !== undefined) body.note = note;
+      if (params !== undefined) body.params = params;
       await api("/api/admin/invites", { method: "POST", body });
       toast(`已保存 ${code.trim().toUpperCase()}`);
       await loadState();
@@ -1130,7 +1514,58 @@
     }
   }
 
+  async function saveAppPolicyOverride() {
+    const statusEl = $("policyStatus");
+    const submitBtn = $("savePolicyBtn");
+    const origText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>保存中</span>`;
+    statusEl.className = "inline-status";
+    statusEl.textContent = "";
+    const isOvr = name => {
+      const el = document.querySelector(`[data-ovr-field="${name}"]`);
+      return !!(el && el.checked);
+    };
+    const policy = {};
+    if (isOvr("invite_default_review")) policy.invite_default_review = $("inviteDefaultReview").checked;
+    if (isOvr("dynamic_links")) {
+      policy.dynamic_links = $("dynamicLinks").checked;
+      policy.dynamic_link_ttl_hours = Number($("dynamicTTL").value) || 24;
+    }
+    if (isOvr("closed_cookie")) {
+      policy.closed_cookie_enabled = $("closedCookie").checked;
+      policy.closed_cookie_days = Number($("closedTTLDays").value) || 365;
+    }
+    if (isOvr("sticky_review")) {
+      policy.sticky_review = $("stickyReview").checked;
+      policy.review_ttl_hours = Number($("reviewTTL").value) || 24;
+    }
+    if (isOvr("block_cookie_ttl_hours")) policy.block_cookie_ttl_hours = Number($("blockTTL").value) || 24;
+    if (isOvr("fail_closed_region")) policy.fail_closed_region = $("failClosed").checked;
+    if (isOvr("blocked_referers")) policy.blocked_referers = blockedReferersList.slice();
+    if (isOvr("blocked_regions")) policy.blocked_regions = blockedRegionsList.slice();
+    try {
+      await api("/api/admin/apps/policy", {
+        method: "PUT",
+        body: { id: activeAppId, policy: Object.keys(policy).length ? policy : null }
+      });
+      await loadState();
+      statusEl.className = "inline-status ok";
+      statusEl.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="anim-check-circle"><path class="anim-check-path" d="M20 6L9 17l-5-5"/></svg>已保存覆盖`;
+    } catch (err) {
+      statusEl.className = "inline-status err";
+      statusEl.textContent = err.message;
+      toast(err.message, true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = origText;
+    }
+  }
+
   async function saveSettings(refreshUmami) {
+    if (!refreshUmami && activeAppId !== "default") {
+      return saveAppPolicyOverride();
+    }
     const statusEl = refreshUmami ? $("umamiCfgStatus") : $("policyStatus");
     const submitBtn = refreshUmami ? $("umamiForm").querySelector("button[type=submit]") : $("savePolicyBtn");
     const origText = submitBtn.textContent;
@@ -1244,10 +1679,151 @@
     if (e.key === "Escape") {
       if (!$("confirmModal").hidden) resolveConfirm(false);
       if (!$("tokenModal").hidden) closeModal($("tokenModal"));
+      if (!$("inviteModal").hidden) closeModal($("inviteModal"));
+      if (!$("appsModal").hidden) closeModal($("appsModal"));
     }
   });
   $("confirmModal").addEventListener("click", e => { if (e.target === $("confirmModal")) resolveConfirm(false); });
   $("tokenModal").addEventListener("click", e => { if (e.target === $("tokenModal")) closeModal($("tokenModal")); });
+  $("inviteModal").addEventListener("click", e => { if (e.target === $("inviteModal")) closeModal($("inviteModal")); });
+  $("appsModal").addEventListener("click", e => { if (e.target === $("appsModal")) closeModal($("appsModal")); });
+
+  [$("appSelect"), $("mobileAppSelect")].forEach(sel => {
+    if (sel) sel.addEventListener("change", () => switchApp(sel.value));
+  });
+  function openAppsModal() {
+    $("appIdInput").value = "";
+    $("appNameInput").value = "";
+    $("appUmamiSiteInput").value = "";
+    $("appIdInput").disabled = false;
+    renderAppsModalList();
+    openModal($("appsModal"));
+  }
+  $("manageAppsBtn").addEventListener("click", openAppsModal);
+  $("mobileManageAppsBtn").addEventListener("click", openAppsModal);
+  $("appsModalClose").addEventListener("click", () => closeModal($("appsModal")));
+  $("appsList").addEventListener("click", async e => {
+    const editBtn = e.target.closest("[data-edit-app]");
+    if (editBtn) {
+      const app = getApps().find(a => a.id === editBtn.dataset.editApp);
+      if (!app) return;
+      $("appIdInput").value = app.id;
+      $("appIdInput").disabled = true;
+      $("appNameInput").value = app.name || app.id;
+      $("appUmamiSiteInput").value = app.umami_site || "";
+      $("appNameInput").focus();
+      return;
+    }
+    const delBtn = e.target.closest("[data-del-app]");
+    if (delBtn) {
+      const id = delBtn.dataset.delApp;
+      const ok = await askConfirm("删除应用", `确定删除应用「${id}」及其下的所有邀请码？`);
+      if (!ok) return;
+      try {
+        await api("/api/admin/apps?id=" + encodeURIComponent(id), { method: "DELETE" });
+        if (activeAppId === id) {
+          activeAppId = "default";
+          localStorage.setItem(APP_KEY, activeAppId);
+        }
+        toast(`已删除应用 ${id}`);
+        await loadState();
+        renderAppsModalList();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+  });
+  $("appForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const id = $("appIdInput").value.trim();
+    const name = $("appNameInput").value.trim();
+    const umami_site = $("appUmamiSiteInput").value.trim();
+    if (!id) { toast("请输入应用 ID", true); $("appIdInput").focus(); return; }
+    const btn = $("saveAppBtn");
+    btn.disabled = true;
+    try {
+      const res = await api("/api/admin/apps", { method: "POST", body: { id, name: name || id, umami_site } });
+      const savedId = (res.app && res.app.id) || id;
+      $("appIdInput").value = "";
+      $("appIdInput").disabled = false;
+      $("appNameInput").value = "";
+      $("appUmamiSiteInput").value = "";
+      toast(`已保存应用 ${savedId}`);
+      activeAppId = savedId;
+      localStorage.setItem(APP_KEY, activeAppId);
+      await loadState();
+      renderAppsModalList();
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.querySelectorAll("[data-ovr-field]").forEach(chk => {
+    chk.addEventListener("change", () => {
+      const row = chk.closest("[data-ovr-row]");
+      if (row) row.classList.toggle("is-inherited", !chk.checked);
+    });
+  });
+  $("resetAppPolicyBtn").addEventListener("click", async () => {
+    const app = getCurrentApp();
+    const ok = await askConfirm("恢复全部继承", `清除「${app.name || app.id}」的所有覆盖项，全部继承全局默认？`);
+    if (!ok) return;
+    try {
+      await api("/api/admin/apps/policy", { method: "PUT", body: { id: activeAppId, policy: null } });
+      toast("已恢复全部继承");
+      await loadState();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  function openInviteModal(inv = null) {
+    if (inv) {
+      editingInviteCode = inv.code;
+      $("inviteModalTitle").textContent = `编辑邀请 · ${inv.code}`;
+      $("inviteCode").value = inv.code;
+      $("inviteCode").disabled = true;
+      $("inviteNote").value = inv.note || "";
+      $("inviteLive").value = inv.live ? "1" : "0";
+      $("inviteEnabled").checked = !!inv.enabled;
+      inviteParamsDraft = Object.entries(inv.params || {}).map(([key, value]) => ({ key, value }));
+    } else {
+      editingInviteCode = "";
+      $("inviteModalTitle").textContent = "新建邀请";
+      $("inviteCode").value = "";
+      $("inviteCode").disabled = false;
+      $("inviteNote").value = "";
+      $("inviteLive").value = "0";
+      $("inviteEnabled").checked = true;
+      inviteParamsDraft = [];
+    }
+    renderInviteParamsRows();
+    openModal($("inviteModal"));
+    setTimeout(() => (inv ? $("inviteNote") : $("inviteCode")).focus(), 40);
+  }
+  $("openCreateInviteBtn").addEventListener("click", () => openInviteModal(null));
+  $("inviteModalCancel").addEventListener("click", () => closeModal($("inviteModal")));
+  $("addInviteParamBtn").addEventListener("click", () => {
+    inviteParamsDraft.push({ key: "", value: "" });
+    renderInviteParamsRows();
+    const rows = $("inviteParamsList").querySelectorAll("[data-param-field=key]");
+    if (rows.length) rows[rows.length - 1].focus();
+  });
+  $("inviteParamsList").addEventListener("input", e => {
+    const row = e.target.closest("[data-param-idx]");
+    const field = e.target.dataset.paramField;
+    if (!row || !field) return;
+    const idx = Number(row.dataset.paramIdx);
+    if (inviteParamsDraft[idx]) inviteParamsDraft[idx][field] = e.target.value;
+  });
+  $("inviteParamsList").addEventListener("click", e => {
+    const rm = e.target.closest("[data-rm-param]");
+    if (!rm) return;
+    inviteParamsDraft.splice(Number(rm.dataset.rmParam), 1);
+    renderInviteParamsRows();
+  });
 
   $("refreshBtn").addEventListener("click", async () => {
     const btn = $("refreshBtn");
@@ -1263,17 +1839,22 @@
   });
   $("inviteForm").addEventListener("submit", async e => {
     e.preventDefault();
-    const code = $("inviteCode").value.trim();
+    const code = (editingInviteCode || $("inviteCode").value).trim();
     if (!code) { toast("请输入邀请码", true); $("inviteCode").focus(); return; }
+    const params = {};
+    inviteParamsDraft.forEach(r => {
+      const k = (r.key || "").trim();
+      const v = (r.value || "").trim();
+      if (k) params[k] = v;
+    });
     const btn = $("saveInviteBtn");
     btn.disabled = true;
     try {
-      const ok = await saveInvite(code, $("inviteEnabled").checked, $("inviteLive").value === "1", $("inviteNote").value.trim());
+      const ok = await saveInvite(code, $("inviteEnabled").checked, $("inviteLive").value === "1", $("inviteNote").value.trim(), params);
       if (ok) {
-        $("inviteCode").value = "";
-        $("inviteNote").value = "";
-        $("inviteLive").value = "0";
-        $("inviteEnabled").checked = true;
+        editingInviteCode = "";
+        inviteParamsDraft = [];
+        closeModal($("inviteModal"));
       }
     } finally {
       btn.disabled = false;
@@ -1281,26 +1862,20 @@
   });
 
   $("invitesBody").addEventListener("click", async e => {
+    const editBtn = e.target.closest("[data-edit-code]");
+    if (editBtn) {
+      const inv = findInvite(editBtn.dataset.editCode);
+      if (inv) openInviteModal(inv);
+      return;
+    }
     const copyBtn = e.target.closest("[data-copy-code]");
     if (copyBtn) {
       const code = copyBtn.dataset.copyCode;
-      const url = new URL(`?invite=${encodeURIComponent(code)}`, apiBase).href;
+      const url = inviteTestUrl(code);
       await navigator.clipboard.writeText(url).catch(() => {});
       const swap = copyBtn.querySelector(".icon-swap");
       if (swap) { swap.classList.add("is-copied"); setTimeout(() => swap.classList.remove("is-copied"), 1300); }
       toast(`已复制 ${code} 测试链接`);
-      return;
-    }
-    const liveBtn = e.target.closest("[data-live-code]");
-    if (liveBtn) {
-      const inv = adminState.invites[liveBtn.dataset.liveCode];
-      if (!inv) return;
-      liveBtn.disabled = true;
-      try {
-        await saveInvite(inv.code, !!inv.enabled, !inv.live);
-      } finally {
-        liveBtn.disabled = false;
-      }
       return;
     }
     const delBtn = e.target.closest("[data-del-code]");
@@ -1309,7 +1884,7 @@
       const ok = await askConfirm("删除邀请码", `确定删除「${code}」？删除后该邀请码将按不存在处理。`);
       if (!ok) return;
       try {
-        await api("/api/admin/invites?code=" + encodeURIComponent(code), { method: "DELETE" });
+        await api(`/api/admin/invites?app=${encodeURIComponent(activeAppId)}&code=${encodeURIComponent(code)}`, { method: "DELETE" });
         toast(`已删除 ${code}`);
         await loadState();
       } catch (err) {
@@ -1328,7 +1903,7 @@
     const nextNote = noteEl.value.trim();
     const origNote = noteEl.dataset.origNote || "";
     if (nextNote === origNote) return;
-    const inv = adminState.invites[noteEl.dataset.noteCode];
+    const inv = findInvite(noteEl.dataset.noteCode);
     if (!inv) return;
     const ok = await saveInvite(inv.code, !!inv.enabled, !!inv.live, nextNote);
     if (ok) noteEl.dataset.origNote = nextNote;
@@ -1336,9 +1911,22 @@
   });
 
   $("invitesBody").addEventListener("change", async e => {
+    const liveSw = e.target.closest("[data-live-code]");
+    if (liveSw) {
+      const inv = findInvite(liveSw.dataset.liveCode);
+      if (!inv) return;
+      const nextLive = liveSw.checked;
+      liveSw.disabled = true;
+      const ok = await saveInvite(inv.code, !!inv.enabled, nextLive);
+      if (!ok) {
+        liveSw.checked = !nextLive;
+        liveSw.disabled = false;
+      }
+      return;
+    }
     const sw = e.target.closest("[data-toggle-code]");
     if (!sw) return;
-    const inv = adminState.invites[sw.dataset.toggleCode];
+    const inv = findInvite(sw.dataset.toggleCode);
     if (!inv) return;
     const nextEnabled = sw.checked;
     sw.disabled = true;
@@ -1397,7 +1985,7 @@
     const btn = e.target.closest("[data-block-ref]");
     if (!btn || btn.disabled) return;
     try {
-      await api("/api/admin/referers/block", { method: "POST", body: { rule: btn.dataset.blockRef } });
+      await api("/api/admin/referers/block", { method: "POST", body: { app_id: activeAppId, rule: btn.dataset.blockRef } });
       toast(`已屏蔽 ${btn.dataset.blockRef}`);
       await loadState();
     } catch (err) {

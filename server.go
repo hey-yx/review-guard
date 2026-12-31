@@ -46,6 +46,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /admin/", s.handleAdmin)
 	mux.HandleFunc("GET /api/admin/state", s.withAdmin(s.handleAdminState))
 	mux.HandleFunc("PUT /api/admin/settings", s.withAdmin(s.handleAdminSettings))
+	mux.HandleFunc("POST /api/admin/apps", s.withAdmin(s.handleSaveApp))
+	mux.HandleFunc("PUT /api/admin/apps/policy", s.withAdmin(s.handleAppPolicy))
+	mux.HandleFunc("DELETE /api/admin/apps", s.withAdmin(s.handleDeleteApp))
 	mux.HandleFunc("POST /api/admin/invites", s.withAdmin(s.handleSaveInvite))
 	mux.HandleFunc("DELETE /api/admin/invites", s.withAdmin(s.handleDeleteInvite))
 	mux.HandleFunc("GET /api/admin/umami/referers", s.withAdmin(s.handleUmamiReferers))
@@ -73,6 +76,10 @@ func (s *Server) handleOptions(writer http.ResponseWriter, request *http.Request
 
 func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request) {
 	s.applyCORS(writer, request)
+	appID := request.URL.Query().Get("app")
+	if appID == "" {
+		appID = request.URL.Query().Get("a")
+	}
 	inviteCode := request.URL.Query().Get("invite")
 	if inviteCode == "" {
 		inviteCode = request.URL.Query().Get("i")
@@ -88,6 +95,7 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 		ownHost = strings.Split(forwarded, ",")[0]
 	}
 	result := s.gate.Check(CheckInput{
+		AppID:      appID,
 		InviteCode: inviteCode,
 		Signals: RequestSignals{
 			Referer:      request.Referer(),
@@ -106,7 +114,9 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 	response := PublicDecision{
 		OK:        result.Decision.Mode != ModeBlocked,
 		Code:      publicReasonCode(result.Decision.Reason),
+		App:       result.AppID,
 		LinkToken: result.LinkToken,
+		Params:    result.Params,
 	}
 	response.Allow.OAuth = result.Decision.AllowOAuth
 	response.Allow.Form = true
@@ -245,31 +255,92 @@ func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.R
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "settings": settings})
 }
 
-func (s *Server) handleSaveInvite(writer http.ResponseWriter, request *http.Request) {
+func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request) {
 	var body struct {
-		Code    string  `json:"code"`
-		Note    *string `json:"note"`
-		Enabled bool    `json:"enabled"`
-		Live    *bool   `json:"live"`
+		ID        string `json:"id"`
+		Name      string `json:"name"`
+		UmamiSite string `json:"umami_site"`
 	}
 	if err := decodeBody(request, &body); err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
 	}
-	live := !s.store.Snapshot().Settings.InviteDefaultReview
+	app, err := s.store.SaveApp(body.ID, body.Name, body.UmamiSite)
+	if err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "app": app})
+}
+
+func (s *Server) handleAppPolicy(writer http.ResponseWriter, request *http.Request) {
+	var body struct {
+		ID     string          `json:"id"`
+		Policy *PolicyOverride `json:"policy"`
+	}
+	if err := decodeBody(request, &body); err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	app, err := s.store.UpdateAppPolicy(body.ID, body.Policy)
+	if err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, ErrAppNotFound) {
+			status = http.StatusNotFound
+		}
+		writeError(writer, status, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "app": app})
+}
+
+func (s *Server) handleDeleteApp(writer http.ResponseWriter, request *http.Request) {
+	if err := s.store.DeleteApp(request.URL.Query().Get("id")); err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, ErrAppNotFound) {
+			status = http.StatusNotFound
+		} else if errors.Is(err, ErrAppProtected) {
+			status = http.StatusBadRequest
+		}
+		writeError(writer, status, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (s *Server) handleSaveInvite(writer http.ResponseWriter, request *http.Request) {
+	var body struct {
+		AppID   string             `json:"app_id"`
+		Code    string             `json:"code"`
+		Note    *string            `json:"note"`
+		Params  *map[string]string `json:"params"`
+		Enabled bool               `json:"enabled"`
+		Live    *bool              `json:"live"`
+	}
+	if err := decodeBody(request, &body); err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	appID := normalizeAppID(body.AppID)
+	live := !s.store.EffectiveSettingsForApp(appID).InviteDefaultReview
 	if body.Live != nil {
 		live = *body.Live
 	}
-	invite, err := s.store.SaveInviteWithNote(body.Code, body.Enabled, live, body.Note)
+	invite, err := s.store.SaveInviteInApp(appID, body.Code, body.Enabled, live, body.Note, body.Params)
 	if err != nil {
-		writeError(writer, http.StatusBadRequest, err.Error())
+		status := http.StatusBadRequest
+		if errors.Is(err, ErrAppNotFound) {
+			status = http.StatusNotFound
+		}
+		writeError(writer, status, err.Error())
 		return
 	}
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "invite": invite})
 }
 
 func (s *Server) handleDeleteInvite(writer http.ResponseWriter, request *http.Request) {
-	if err := s.store.DeleteInvite(request.URL.Query().Get("code")); err != nil {
+	appID := request.URL.Query().Get("app")
+	if err := s.store.DeleteInviteInApp(appID, request.URL.Query().Get("code")); err != nil {
 		status := http.StatusInternalServerError
 		if errors.Is(err, ErrInviteNotFound) {
 			status = http.StatusNotFound
@@ -301,13 +372,14 @@ func (s *Server) handleUmamiReferers(writer http.ResponseWriter, request *http.R
 
 func (s *Server) handleBlockReferer(writer http.ResponseWriter, request *http.Request) {
 	var body struct {
-		Rule string `json:"rule"`
+		AppID string `json:"app_id"`
+		Rule  string `json:"rule"`
 	}
 	if err := decodeBody(request, &body); err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
 	}
-	blocked, err := s.store.AddBlockedReferer(body.Rule)
+	blocked, err := s.store.AddBlockedRefererForApp(body.AppID, body.Rule)
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
@@ -384,10 +456,12 @@ function externalReferrer(){
 function decide(invite,tokenOrOpts){
   var opts=normalizeOpts(tokenOrOpts);
   var p=readParams();
+  var app=String(opts.app!=null?opts.app:(p.get("app")||p.get("a")||w.REVIEW_GUARD_APP||"")).trim();
   var code=String(invite!=null?invite:(p.get("invite")||p.get("i")||"")).trim();
   var token=opts.token!=null?String(opts.token).trim():(opts.syncFromUrl!==false?String(p.get("s")||"").trim():"");
   var ref=opts.ref!=null?String(opts.ref).trim():(String(p.get("ref")||"").trim()||externalReferrer());
   var q=new URLSearchParams();
+  if(app)q.set("app",app);
   q.set("invite",code);
   if(token)q.set("s",token);
   if(ref)q.set("ref",ref);
@@ -409,6 +483,7 @@ function check(invite,opts){
     var linkToken=String((data&&data.link_token)||"").trim();
     if(opts.syncUrl!==false&&linkToken&&w.history&&w.history.replaceState&&w.location){
       var next=readParams();
+      if(data&&data.app&&data.app!=="default")next.set("app",data.app);
       if(code)next.set("invite",code);
       next.set("s",linkToken);
       w.history.replaceState(null,"",w.location.pathname+"?"+next.toString());
@@ -419,7 +494,9 @@ function check(invite,opts){
       allowed:pass,
       blocked:!pass,
       code:String((data&&data.code)||(pass?"allowed":"restricted")),
+      app:String((data&&data.app)||"default"),
       invite:code,
+      params:(data&&data.params)||{},
       linkToken:linkToken,
       allow:{oauth:Boolean(allow.oauth),form:Boolean(allow.form),registration:Boolean(allow.registration)},
       raw:data

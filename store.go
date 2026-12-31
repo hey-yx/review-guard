@@ -10,7 +10,11 @@ import (
 	"time"
 )
 
-var ErrInviteNotFound = errors.New("invite not found")
+var (
+	ErrInviteNotFound = errors.New("invite not found")
+	ErrAppNotFound    = errors.New("app not found")
+	ErrAppProtected   = errors.New("default app cannot be deleted")
+)
 
 type Store struct {
 	mu    sync.RWMutex
@@ -18,7 +22,17 @@ type Store struct {
 	state State
 }
 
+func defaultApp(now time.Time) App {
+	return App{
+		ID:        DefaultAppID,
+		Name:      "默认应用",
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+}
+
 func defaultState() State {
+	now := time.Now().UTC()
 	return State{
 		Settings: Settings{
 			InviteDefaultReview: true,
@@ -32,6 +46,9 @@ func defaultState() State {
 			BlockedRegions:      []string{},
 			BlockedReferers:     []string{},
 			FailClosedRegion:    true,
+		},
+		Apps: map[string]App{
+			DefaultAppID: defaultApp(now),
 		},
 		Invites:  map[string]Invite{},
 		Sessions: map[string]BrowserSession{},
@@ -50,11 +67,79 @@ func NewStore(path string) (*Store, error) {
 	if err := json.Unmarshal(raw, &store.state); err != nil {
 		return nil, err
 	}
+	now := time.Now().UTC()
+	if store.state.Apps == nil {
+		store.state.Apps = map[string]App{}
+	}
+	if _, ok := store.state.Apps[DefaultAppID]; !ok {
+		store.state.Apps[DefaultAppID] = defaultApp(now)
+	}
+	// Normalize apps and migrate keys if needed
+	normalizedApps := make(map[string]App, len(store.state.Apps))
+	for rawID, app := range store.state.Apps {
+		id := normalizeAppID(rawID)
+		if app.ID != "" {
+			id = normalizeAppID(app.ID)
+		}
+		app.ID = id
+		if strings.TrimSpace(app.Name) == "" {
+			if id == DefaultAppID {
+				app.Name = "默认应用"
+			} else {
+				app.Name = id
+			}
+		}
+		app.UmamiSite = strings.TrimSpace(app.UmamiSite)
+		app.Policy = normalizePolicyOverride(app.Policy)
+		normalizedApps[id] = app
+	}
+	store.state.Apps = normalizedApps
+
 	if store.state.Invites == nil {
 		store.state.Invites = map[string]Invite{}
+	} else {
+		migrated := make(map[string]Invite, len(store.state.Invites))
+		for rawKey, inv := range store.state.Invites {
+			appID := normalizeAppID(inv.AppID)
+			code := normalizeCode(inv.Code)
+			if inv.AppID == "" && strings.Contains(rawKey, ":") {
+				parts := strings.SplitN(rawKey, ":", 2)
+				appID = normalizeAppID(parts[0])
+				if code == "" {
+					code = normalizeCode(parts[1])
+				}
+			}
+			if code == "" {
+				code = normalizeCode(rawKey)
+			}
+			if code == "" {
+				continue
+			}
+			inv.AppID = appID
+			inv.Code = code
+			inv.Params = normalizeParams(inv.Params)
+			if _, ok := store.state.Apps[appID]; !ok {
+				store.state.Apps[appID] = App{
+					ID:        appID,
+					Name:      appID,
+					CreatedAt: now,
+					UpdatedAt: now,
+				}
+			}
+			migrated[inviteKey(appID, code)] = inv
+		}
+		store.state.Invites = migrated
 	}
+
 	if store.state.Sessions == nil {
 		store.state.Sessions = map[string]BrowserSession{}
+	} else {
+		for key, sess := range store.state.Sessions {
+			if sess.AppID == "" {
+				sess.AppID = DefaultAppID
+				store.state.Sessions[key] = sess
+			}
+		}
 	}
 	if store.state.Settings.ReviewTTLHours <= 0 {
 		store.state.Settings.ReviewTTLHours = 24
@@ -73,8 +158,154 @@ func NewStore(path string) (*Store, error) {
 	return store, nil
 }
 
+func normalizeAppID(raw string) string {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	if s == "" {
+		return DefaultAppID
+	}
+	var b strings.Builder
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			b.WriteRune(r)
+		}
+	}
+	out := strings.Trim(b.String(), "-_")
+	if out == "" {
+		return DefaultAppID
+	}
+	return out
+}
+
+func inviteKey(appID, code string) string {
+	return normalizeAppID(appID) + ":" + normalizeCode(code)
+}
+
 func normalizeCode(code string) string {
 	return strings.ToUpper(strings.TrimSpace(code))
+}
+
+func normalizeParams(raw map[string]string) map[string]string {
+	if len(raw) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(raw))
+	for k, v := range raw {
+		key := strings.TrimSpace(k)
+		val := strings.TrimSpace(v)
+		if key == "" {
+			continue
+		}
+		out[key] = val
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func cloneParams(raw map[string]string) map[string]string {
+	if len(raw) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(raw))
+	for k, v := range raw {
+		out[k] = v
+	}
+	return out
+}
+
+func normalizePolicyOverride(p *PolicyOverride) *PolicyOverride {
+	if p == nil {
+		return nil
+	}
+	out := &PolicyOverride{
+		InviteDefaultReview: p.InviteDefaultReview,
+		StickyReview:        p.StickyReview,
+		ClosedCookieEnabled: p.ClosedCookieEnabled,
+		DynamicLinks:        p.DynamicLinks,
+		FailClosedRegion:    p.FailClosedRegion,
+	}
+	if p.ReviewTTLHours != nil && *p.ReviewTTLHours > 0 {
+		v := *p.ReviewTTLHours
+		out.ReviewTTLHours = &v
+	}
+	if p.ClosedCookieDays != nil && *p.ClosedCookieDays > 0 {
+		v := min(*p.ClosedCookieDays, 400)
+		out.ClosedCookieDays = &v
+	}
+	if p.BlockCookieTTLHours != nil && *p.BlockCookieTTLHours > 0 {
+		v := *p.BlockCookieTTLHours
+		out.BlockCookieTTLHours = &v
+	}
+	if p.DynamicLinkTTLHours != nil && *p.DynamicLinkTTLHours > 0 {
+		v := *p.DynamicLinkTTLHours
+		out.DynamicLinkTTLHours = &v
+	}
+	if p.BlockedRegions != nil {
+		list := normalizeList(*p.BlockedRegions)
+		out.BlockedRegions = &list
+	}
+	if p.BlockedReferers != nil {
+		list := parseReferers(*p.BlockedReferers)
+		out.BlockedReferers = &list
+	}
+	if out.InviteDefaultReview == nil &&
+		out.StickyReview == nil &&
+		out.ReviewTTLHours == nil &&
+		out.ClosedCookieEnabled == nil &&
+		out.ClosedCookieDays == nil &&
+		out.BlockCookieTTLHours == nil &&
+		out.DynamicLinks == nil &&
+		out.DynamicLinkTTLHours == nil &&
+		out.BlockedRegions == nil &&
+		out.BlockedReferers == nil &&
+		out.FailClosedRegion == nil {
+		return nil
+	}
+	return out
+}
+
+func EffectiveSettings(base Settings, override *PolicyOverride) Settings {
+	out := base
+	out.BlockedRegions = append([]string{}, base.BlockedRegions...)
+	out.BlockedReferers = append([]string{}, base.BlockedReferers...)
+	if override == nil {
+		return out
+	}
+	if override.InviteDefaultReview != nil {
+		out.InviteDefaultReview = *override.InviteDefaultReview
+	}
+	if override.StickyReview != nil {
+		out.StickyReview = *override.StickyReview
+	}
+	if override.ReviewTTLHours != nil && *override.ReviewTTLHours > 0 {
+		out.ReviewTTLHours = *override.ReviewTTLHours
+	}
+	if override.ClosedCookieEnabled != nil {
+		out.ClosedCookieEnabled = *override.ClosedCookieEnabled
+	}
+	if override.ClosedCookieDays != nil && *override.ClosedCookieDays > 0 {
+		out.ClosedCookieDays = min(*override.ClosedCookieDays, 400)
+	}
+	if override.BlockCookieTTLHours != nil && *override.BlockCookieTTLHours > 0 {
+		out.BlockCookieTTLHours = *override.BlockCookieTTLHours
+	}
+	if override.DynamicLinks != nil {
+		out.DynamicLinks = *override.DynamicLinks
+	}
+	if override.DynamicLinkTTLHours != nil && *override.DynamicLinkTTLHours > 0 {
+		out.DynamicLinkTTLHours = *override.DynamicLinkTTLHours
+	}
+	if override.BlockedRegions != nil {
+		out.BlockedRegions = normalizeList(*override.BlockedRegions)
+	}
+	if override.BlockedReferers != nil {
+		out.BlockedReferers = parseReferers(*override.BlockedReferers)
+	}
+	if override.FailClosedRegion != nil {
+		out.FailClosedRegion = *override.FailClosedRegion
+	}
+	return out
 }
 
 func normalizeList(values []string) []string {
@@ -118,47 +349,146 @@ func (s *Store) Snapshot() State {
 	return out
 }
 
-func (s *Store) Invite(code string) (Invite, bool) {
+func (s *Store) App(id string) (App, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	invite, ok := s.state.Invites[normalizeCode(code)]
+	app, ok := s.state.Apps[normalizeAppID(id)]
+	return app, ok
+}
+
+func (s *Store) EffectiveSettingsForApp(id string) Settings {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	app, ok := s.state.Apps[normalizeAppID(id)]
+	if !ok {
+		return EffectiveSettings(s.state.Settings, nil)
+	}
+	return EffectiveSettings(s.state.Settings, app.Policy)
+}
+
+func (s *Store) SaveApp(id, name, umamiSite string) (App, error) {
+	appID := normalizeAppID(id)
+	if strings.TrimSpace(id) == "" {
+		return App{}, errors.New("app id is required")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now().UTC()
+	app, exists := s.state.Apps[appID]
+	if !exists {
+		app = App{ID: appID, CreatedAt: now}
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		if appID == DefaultAppID {
+			name = "默认应用"
+		} else {
+			name = appID
+		}
+	}
+	app.Name = name
+	app.UmamiSite = strings.TrimSpace(umamiSite)
+	app.UpdatedAt = now
+	s.state.Apps[appID] = app
+	return app, s.saveLocked()
+}
+
+func (s *Store) UpdateAppPolicy(id string, policy *PolicyOverride) (App, error) {
+	appID := normalizeAppID(id)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	app, ok := s.state.Apps[appID]
+	if !ok {
+		return App{}, ErrAppNotFound
+	}
+	app.Policy = normalizePolicyOverride(policy)
+	app.UpdatedAt = time.Now().UTC()
+	s.state.Apps[appID] = app
+	return app, s.saveLocked()
+}
+
+func (s *Store) DeleteApp(id string) error {
+	appID := normalizeAppID(id)
+	if appID == DefaultAppID {
+		return ErrAppProtected
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.state.Apps[appID]; !ok {
+		return ErrAppNotFound
+	}
+	delete(s.state.Apps, appID)
+	for k, inv := range s.state.Invites {
+		if normalizeAppID(inv.AppID) == appID {
+			delete(s.state.Invites, k)
+		}
+	}
+	return s.saveLocked()
+}
+
+func (s *Store) Invite(code string) (Invite, bool) {
+	return s.InviteInApp(DefaultAppID, code)
+}
+
+func (s *Store) InviteInApp(appID, code string) (Invite, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	invite, ok := s.state.Invites[inviteKey(appID, code)]
 	return invite, ok
 }
 
 func (s *Store) SaveInvite(code string, enabled, live bool) (Invite, error) {
-	return s.SaveInviteWithNote(code, enabled, live, nil)
+	return s.SaveInviteInApp(DefaultAppID, code, enabled, live, nil, nil)
 }
 
 func (s *Store) SaveInviteWithNote(code string, enabled, live bool, note *string) (Invite, error) {
+	return s.SaveInviteInApp(DefaultAppID, code, enabled, live, note, nil)
+}
+
+func (s *Store) SaveInviteInApp(appID, code string, enabled, live bool, note *string, params *map[string]string) (Invite, error) {
+	appID = normalizeAppID(appID)
 	code = normalizeCode(code)
 	if code == "" {
 		return Invite{}, errors.New("invite code is required")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	now := time.Now().UTC()
-	invite, exists := s.state.Invites[code]
-	if !exists {
-		invite = Invite{Code: code, CreatedAt: now}
+	if _, ok := s.state.Apps[appID]; !ok {
+		return Invite{}, ErrAppNotFound
 	}
+	now := time.Now().UTC()
+	key := inviteKey(appID, code)
+	invite, exists := s.state.Invites[key]
+	if !exists {
+		invite = Invite{AppID: appID, Code: code, CreatedAt: now}
+	}
+	invite.AppID = appID
+	invite.Code = code
 	invite.Enabled = enabled
 	invite.Live = live
 	if note != nil {
 		invite.Note = strings.TrimSpace(*note)
 	}
+	if params != nil {
+		invite.Params = normalizeParams(*params)
+	}
 	invite.UpdatedAt = now
-	s.state.Invites[code] = invite
+	s.state.Invites[key] = invite
 	return invite, s.saveLocked()
 }
 
 func (s *Store) DeleteInvite(code string) error {
-	code = normalizeCode(code)
+	return s.DeleteInviteInApp(DefaultAppID, code)
+}
+
+func (s *Store) DeleteInviteInApp(appID, code string) error {
+	key := inviteKey(appID, code)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.state.Invites[code]; !ok {
+	if _, ok := s.state.Invites[key]; !ok {
 		return ErrInviteNotFound
 	}
-	delete(s.state.Invites, code)
+	delete(s.state.Invites, key)
 	return s.saveLocked()
 }
 
@@ -263,11 +593,26 @@ func (s *Store) UpdateSettings(update SettingsUpdate) (Settings, error) {
 }
 
 func (s *Store) AddBlockedReferer(rule string) ([]string, error) {
+	return s.AddBlockedRefererForApp(DefaultAppID, rule)
+}
+
+func (s *Store) AddBlockedRefererForApp(appID, rule string) ([]string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rule = normalizeRefererRule(rule)
 	if rule == "" {
 		return nil, errors.New("referer rule is required")
+	}
+	id := normalizeAppID(appID)
+	if id != DefaultAppID {
+		if app, ok := s.state.Apps[id]; ok && app.Policy != nil && app.Policy.BlockedReferers != nil {
+			values := append(append([]string{}, (*app.Policy.BlockedReferers)...), rule)
+			cleaned := parseReferers(values)
+			app.Policy.BlockedReferers = &cleaned
+			app.UpdatedAt = time.Now().UTC()
+			s.state.Apps[id] = app
+			return cleaned, s.saveLocked()
+		}
 	}
 	values := append(append([]string{}, s.state.Settings.BlockedReferers...), rule)
 	s.state.Settings.BlockedReferers = parseReferers(values)

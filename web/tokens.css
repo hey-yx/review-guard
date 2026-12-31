@@ -73,6 +73,14 @@ code, pre, .mono { font-family: var(--zen-mono); }
 .tabular { font-variant-numeric: tabular-nums; }
 .muted { color: var(--zen-fg-muted); }
 
+/* 细滚动条与光标（浏览器表面同源） */
+input, textarea { caret-color: var(--zen-primary); }
+* { scrollbar-width: thin; scrollbar-color: var(--zen-border) transparent; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--zen-border); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: var(--zen-border-strong); }
+
 :focus-visible { outline: 2px solid var(--zen-primary); outline-offset: 2px; }
 
 /* 控件 */
