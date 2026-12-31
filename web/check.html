@@ -46,6 +46,7 @@
       width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
       display: inline-flex; align-items: center; justify-content: center;
       background: var(--zen-surface-sunken); color: var(--zen-fg-muted);
+      transition: background-color 220ms var(--zen-ease), color 220ms var(--zen-ease);
     }
     .outcome.is-pass .outcome-icon { background: var(--zen-success-bg); color: var(--zen-success-fg); }
     .outcome.is-block .outcome-icon { background: var(--zen-error-bg); color: var(--zen-error-fg); }
@@ -260,8 +261,12 @@
 
   function renderMethod() {
     const meta = methodMeta(activeMethod);
+    const codeEl = $("methodCode");
     $("methodNote").textContent = meta.note;
-    $("methodCode").textContent = meta.code;
+    codeEl.textContent = meta.code;
+    codeEl.classList.remove("anim-view-in");
+    void codeEl.offsetWidth;
+    codeEl.classList.add("anim-view-in");
     document.querySelectorAll(".tab-btn").forEach(b => b.setAttribute("aria-selected", String(b.dataset.method === activeMethod)));
     moveIndicator();
   }
@@ -287,7 +292,16 @@
     $("metaCode").textContent = res.code || "—";
     $("tokenBox").hidden = !res.linkToken;
     if (res.linkToken) $("tokenUrl").textContent = location.href;
-    if (!isPass) { card.classList.remove("anim-shake"); void card.offsetWidth; card.classList.add("anim-shake"); }
+    const body = card.querySelector(".outcome-head");
+    body.classList.remove("anim-view-in");
+    void body.offsetWidth;
+    body.classList.add("anim-view-in");
+    const iconEl = $("outcomeIcon");
+    if (!isPass && hardBlock) {
+      iconEl.classList.remove("anim-shake");
+      void iconEl.offsetWidth;
+      iconEl.classList.add("anim-shake");
+    }
   }
 
   async function runGuardCheck() {
@@ -306,7 +320,9 @@
     if (ref) nextUrl.set("ref", ref); else nextUrl.delete("ref");
     history.replaceState(null, "", location.pathname + "?" + nextUrl.toString());
     renderMethod();
-    $("checkBtn").disabled = true;
+    const checkBtn = $("checkBtn");
+    checkBtn.disabled = true;
+    checkBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>检测中</span>`;
     try {
       await ReviewGuard.guard(invite, {
         ref,
@@ -321,7 +337,8 @@
       $("outcomeMeta").hidden = true;
       $("tokenBox").hidden = true;
     } finally {
-      $("checkBtn").disabled = false;
+      checkBtn.disabled = false;
+      checkBtn.textContent = "检测";
     }
   }
 

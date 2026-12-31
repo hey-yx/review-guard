@@ -665,7 +665,16 @@
       else btn.removeAttribute("aria-current");
     });
     if (!adminState) return;
-    TABS.forEach(t => { $("view-" + t).hidden = t !== tab; });
+    TABS.forEach(t => {
+      const el = $("view-" + t);
+      const show = t === tab;
+      el.hidden = !show;
+      if (show) {
+        el.classList.remove("anim-view-in");
+        void el.offsetWidth;
+        el.classList.add("anim-view-in");
+      }
+    });
   }
 
   function showAuth(errorMsg = "") {

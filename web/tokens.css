@@ -148,7 +148,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .data-table td {
   padding: 12px; border-bottom: 1px solid var(--zen-border-muted); vertical-align: middle;
+  transition: background-color 140ms var(--zen-ease);
 }
+.data-table tbody tr:hover td { background: var(--zen-surface-raised); }
 .data-table th:first-child, .data-table td:first-child { padding-left: 0; }
 .data-table th:last-child, .data-table td:last-child { padding-right: 0; }
 .data-table tr:last-child td { border-bottom: 0; }
@@ -156,7 +158,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .data-table .nowrap { white-space: nowrap; }
 
 /* 语义状态点 */
-.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--zen-fg-disabled); }
+.dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  background: var(--zen-fg-disabled); transition: background-color 200ms var(--zen-ease);
+}
 .dot-ok { background: var(--zen-success); }
 .dot-warn { background: var(--zen-warning); }
 .dot-err { background: var(--zen-error); }
@@ -225,6 +230,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .icon-swap .icon-done { opacity: 0; transform: scale(0.45); color: var(--zen-success); }
 .icon-swap.is-copied .icon-copy { opacity: 0; transform: scale(0.45); }
 .icon-swap.is-copied .icon-done { opacity: 1; transform: scale(1); }
+
+@keyframes rg-view-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.anim-view-in { animation: rg-view-in 210ms var(--zen-ease) both; }
+
+@keyframes rg-spin {
+  to { transform: rotate(360deg); }
+}
+.btn-spinner {
+  display: inline-block; width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: currentColor;
+  animation: rg-spin 650ms linear infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
