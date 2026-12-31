@@ -637,6 +637,10 @@
       </button>
     </nav>
     <div class="sidebar-foot">
+      <button type="button" class="nav-item" data-tab="global">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        全局设置
+      </button>
       <a class="sidebar-link" href="../">
         <span>测试页</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
@@ -678,6 +682,7 @@
       <button type="button" class="nav-item" data-tab="fields">扩展字段</button>
       <button type="button" class="nav-item" data-tab="policy">拦截策略</button>
       <button type="button" class="nav-item" data-tab="umami">Umami 来源</button>
+      <button type="button" class="nav-item" data-tab="global">全局设置</button>
       <button type="button" class="nav-item" data-tab="guide">使用指南</button>
       <button type="button" class="nav-item" id="mobileTokenBtn" hidden>切换令牌</button>
     </nav>
@@ -757,12 +762,12 @@
     <!-- 拦截策略 -->
     <section id="view-policy" hidden>
       <div class="view-head">
-        <h1>拦截策略</h1>
+        <h1 id="policyViewTitle">拦截策略</h1>
       </div>
       <div id="policyAppBanner" class="policy-app-banner" hidden>
         <span id="policyAppBannerText"></span>
         <div class="toolbar" style="gap:6px;flex-wrap:nowrap">
-          <button type="button" class="btn btn-sm" id="goGlobalPolicyBtn">去配置全局默认</button>
+          <button type="button" class="btn btn-sm" id="goGlobalPolicyBtn">全局设置</button>
           <button type="button" class="btn btn-ghost btn-sm" id="resetAppPolicyBtn">恢复全部继承</button>
         </div>
       </div>
@@ -972,10 +977,10 @@
         <div class="policy-group">
           <h2 class="group-title">1. 全局默认策略在哪里配置？</h2>
           <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
-            左侧顶部应用选择器中，<strong><code>default</code> 应用（当前名为 BuddySpace）的「拦截策略」就是全局默认</strong>。在这里配置的动态后缀、Cookie 时长、屏蔽来源与地区、IP 定位 Key 和 Umami 服务凭据，会自动被其他所有应用继承。
+            点击左侧边栏底部的<strong>「全局设置」</strong>即可统一配置全局默认策略（动态后缀、Cookie 时长、屏蔽来源与地区、IP 定位 Key 和 Umami 服务凭据），所有业务应用未覆盖的规则都会自动继承这里。
           </p>
           <div style="margin-top:8px">
-            <button type="button" class="btn btn-sm" id="guideGoGlobalBtn">打开全局默认策略</button>
+            <button type="button" class="btn btn-sm" id="guideGoGlobalBtn">打开全局设置</button>
           </div>
         </div>
 
@@ -1124,7 +1129,11 @@
   const TAB_KEY = "rg_admin_tab";
   const APP_KEY = "rg_admin_app";
   const THEME_KEY = "rg_theme";
-  const TABS = ["invites", "fields", "policy", "umami", "guide"];
+  const TABS = ["invites", "fields", "policy", "umami", "global", "guide"];
+
+  function isGlobalPolicyMode() {
+    return activeTab === "global" || activeAppId === "default";
+  }
 
   let token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || sessionStorage.getItem("gate_admin_token") || "";
   let adminState = null;
@@ -1269,9 +1278,10 @@
       else btn.removeAttribute("aria-current");
     });
     if (!adminState) return;
-    TABS.forEach(t => {
+    ["invites", "fields", "policy", "umami", "guide"].forEach(t => {
       const el = $("view-" + t);
-      const show = t === tab;
+      if (!el) return;
+      const show = t === tab || (t === "policy" && tab === "global");
       el.hidden = !show;
       if (show) {
         el.classList.remove("anim-view-in");
@@ -1279,12 +1289,15 @@
         el.classList.add("anim-view-in");
       }
     });
+    if (tab === "policy" || tab === "global") {
+      fillPolicy(adminState.settings);
+    }
   }
 
   function showAuth(errorMsg = "") {
     adminState = null;
     $("authView").hidden = false;
-    TABS.forEach(t => { $("view-" + t).hidden = true; });
+    ["invites", "fields", "policy", "umami", "guide"].forEach(t => { const el = $("view-" + t); if (el) el.hidden = true; });
     $("tokenBtn").hidden = true;
     $("mobileTokenBtn").hidden = true;
     $("sidebarAppSwitcher").hidden = true;
@@ -1309,16 +1322,19 @@
     switchTab(activeTab, false);
   }
 
+  function getVisibleApps() {
+    const all = getApps();
+    const real = all.filter(a => a.id !== "default");
+    return real.length ? real : all;
+  }
+
   function renderAppSelectors() {
-    const apps = getApps();
+    const apps = getVisibleApps();
     if (!apps.some(a => a.id === activeAppId)) {
-      activeAppId = "default";
+      activeAppId = apps[0].id;
       localStorage.setItem(APP_KEY, activeAppId);
     }
-    const opts = apps.map(a => {
-      const label = a.id === "default" ? `${a.name || "默认应用"}（全局默认）` : (a.name || a.id);
-      return `<option value="${esc(a.id)}">${esc(label)}</option>`;
-    }).join("");
+    const opts = apps.map(a => `<option value="${esc(a.id)}">${esc(a.name || a.id)}</option>`).join("");
     [$("appSelect"), $("mobileAppSelect")].forEach(sel => {
       if (!sel) return;
       sel.innerHTML = opts;
@@ -1329,7 +1345,7 @@
   function renderAppsModalList() {
     const list = $("appsList");
     if (!list) return;
-    const apps = getApps();
+    const apps = getVisibleApps();
     const invites = Object.values((adminState && adminState.invites) || {});
     list.innerHTML = apps.map(a => {
       const cnt = invites.filter(i => (i.app_id || "default") === a.id).length;
@@ -1471,18 +1487,19 @@
 
   function fillPolicy(s) {
     const app = getCurrentApp();
-    const isAppMode = activeAppId !== "default";
+    const isAppMode = !isGlobalPolicyMode();
     const ovr = (isAppMode && app && app.policy) || {};
+    $("policyViewTitle").textContent = isAppMode ? "拦截策略" : "全局设置";
     $("policyAppBanner").hidden = false;
     $("goGlobalPolicyBtn").hidden = !isAppMode;
     $("resetAppPolicyBtn").hidden = !isAppMode;
     if (isAppMode) {
-      $("policyAppBannerText").innerHTML = `当前应用：<strong>${esc(app.name || app.id)}</strong> · 未勾选「覆盖」的规则自动继承全局默认`;
+      $("policyAppBannerText").innerHTML = `当前应用：<strong>${esc(app.name || app.id)}</strong> · 未勾选「覆盖」的规则自动继承全局设置`;
     } else {
-      $("policyAppBannerText").innerHTML = `正在编辑：<strong>全局默认策略</strong>（同时作用于 ${esc(app.name || "默认应用")}）· 其他应用未覆盖的项会自动继承这里`;
+      $("policyAppBannerText").innerHTML = `全局默认策略与共享 Key（IP 定位 / Umami）· 所有应用未覆盖的规则自动继承这里`;
     }
     $("geoKeysSection").hidden = isAppMode;
-    $("savePolicyBtn").textContent = isAppMode ? "保存应用覆盖策略" : "保存策略";
+    $("savePolicyBtn").textContent = isAppMode ? "保存应用覆盖策略" : "保存全局设置";
 
     const has = k => Object.prototype.hasOwnProperty.call(ovr, k) && ovr[k] !== null && ovr[k] !== undefined;
     const ovrDefault = has("invite_default_review");
@@ -1789,7 +1806,7 @@
   }
 
   async function saveSettings(refreshUmami) {
-    if (!refreshUmami && activeAppId !== "default") {
+    if (!refreshUmami && !isGlobalPolicyMode()) {
       return saveAppPolicyOverride();
     }
     const statusEl = refreshUmami ? $("umamiCfgStatus") : $("policyStatus");
@@ -2001,12 +2018,10 @@
     });
   });
   $("goGlobalPolicyBtn").addEventListener("click", () => {
-    switchApp("default");
-    switchTab("policy");
+    switchTab("global");
   });
   $("guideGoGlobalBtn").addEventListener("click", () => {
-    switchApp("default");
-    switchTab("policy");
+    switchTab("global");
   });
   $("resetAppPolicyBtn").addEventListener("click", async () => {
     const app = getCurrentApp();
