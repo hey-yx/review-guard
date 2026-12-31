@@ -14,7 +14,7 @@
 | `GET /v1/decide` | 公开判定接口 |
 | `GET /healthz` | 健康检查 |
 
-> 公开演示：[https://hey-yx.com/review-guard/](https://hey-yx.com/review-guard/)
+> 公开演示：[测试页](https://hey-yx.com/review-guard/) · [管理台只读预览（免密码）](https://hey-yx.com/review-guard/admin/?preview=1)
 
 ## 界面预览
 
