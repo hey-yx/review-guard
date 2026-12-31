@@ -99,6 +99,17 @@
       margin-bottom: 6px;
     }
     .override-block-head .field-label { margin-bottom: 0; }
+    .param-cell-input {
+      width: 100%; min-width: 72px; max-width: 160px; height: 30px; padding: 0 7px; margin-left: -7px;
+      border: 1px solid transparent; border-radius: 6px; background: transparent;
+      color: var(--zen-fg); font-family: var(--zen-mono); font-size: 12.5px;
+      text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
+      transition: background-color 140ms var(--zen-ease), border-color 140ms var(--zen-ease);
+    }
+    .param-cell-input::placeholder { color: var(--zen-fg-disabled); }
+    .param-cell-input:hover { background: var(--zen-interactive-bg); }
+    .param-cell-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-primary); box-shadow: 0 0 0 3px rgba(48, 128, 255, 0.14); }
+    .param-th { font-family: var(--zen-mono); font-size: 12px; min-width: 84px; }
     .param-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
     .param-chip {
       display: inline-flex;
@@ -677,7 +688,7 @@
       </div>
       <div class="table-wrap">
         <table class="data-table">
-          <thead>
+          <thead id="invitesHead">
             <tr>
               <th style="width:140px">邀请码</th>
               <th>备注</th>
@@ -1404,14 +1415,36 @@
   }
 
   function renderInvites() {
+    const thead = $("invitesHead");
     const tbody = $("invitesBody");
     const rows = Object.values((adminState && adminState.invites) || {})
       .filter(i => (i.app_id || "default") === activeAppId)
       .sort((a, b) => a.code.localeCompare(b.code));
+    // Collect distinct extensible param keys across current app's invites
+    const paramKeySet = new Set();
+    rows.forEach(i => {
+      Object.keys(i.params || {}).forEach(k => {
+        if (k && k.trim()) paramKeySet.add(k.trim());
+      });
+    });
+    const paramCols = [...paramKeySet].sort((a, b) => a.localeCompare(b));
+    if (thead) {
+      const paramThs = paramCols.map(k => `<th class="param-th">${esc(k)}</th>`).join("");
+      thead.innerHTML = `<tr>
+        <th style="width:140px">邀请码</th>
+        <th>备注</th>
+        ${paramThs}
+        <th style="width:128px">放行 / 拦截</th>
+        <th style="width:64px">启用</th>
+        <th class="nowrap" style="width:112px">更新时间</th>
+        <th style="text-align:right;width:1%">操作</th>
+      </tr>`;
+    }
+    const totalCols = 6 + paramCols.length;
     const ratioEl = $("inviteRatio");
     if (!rows.length) {
       ratioEl.hidden = true;
-      tbody.innerHTML = `<tr><td colspan="6" class="empty-state">当前应用暂无邀请码，点击右上角「新建邀请」添加。</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${totalCols}" class="empty-state">当前应用暂无邀请码，点击右上角「新建邀请」添加。</td></tr>`;
       return;
     }
     const liveCount = rows.filter(i => i.enabled && i.live).length;
@@ -1428,10 +1461,12 @@
       const statusDot = !i.enabled ? "dot" : i.live ? "dot dot-ok" : "dot dot-warn";
       const statusLabel = !i.enabled ? "已停用" : i.live ? "放行中" : "拦截中";
       const testUrl = inviteTestUrl(i.code);
-      const paramEntries = Object.entries(i.params || {});
-      const paramHtml = paramEntries.length
-        ? `<div class="param-chips">${paramEntries.map(([k, v]) => `<span class="param-chip" title="${esc(`${k}=${v}`)}"><strong>${esc(k)}</strong>${esc(v)}</span>`).join("")}</div>`
-        : "";
+      const paramTds = paramCols.map(k => {
+        const val = (i.params && i.params[k]) || "";
+        return `<td data-label="${esc(k)}">
+          <input class="param-cell-input" type="text" value="${esc(val)}" title="${esc(val || `点击设置 ${k}`)}" data-param-code="${esc(i.code)}" data-param-key="${esc(k)}" data-orig-val="${esc(val)}" placeholder="—" aria-label="${esc(`${i.code} ${k}`)}">
+        </td>`;
+      }).join("");
       const delay = idx < 10 ? ` style="animation-delay:${idx * 24}ms"` : "";
       return `<tr${idx < 10 ? ' class="row-enter"' : ""}${delay}>
         <td data-label="邀请码">
@@ -1441,8 +1476,8 @@
         </td>
         <td data-label="备注">
           <input class="note-input" type="text" value="${esc(i.note || "")}" title="${esc(i.note || "点击添加备注")}" data-note-code="${esc(i.code)}" data-orig-note="${esc(i.note || "")}" placeholder="添加备注" aria-label="${esc(i.code)} 备注">
-          ${paramHtml}
         </td>
+        ${paramTds}
         <td data-label="放行 / 拦截">
           <label class="live-toggle${!i.enabled ? " is-disabled" : ""}" title="${!i.enabled ? "已停用，启用后可切换" : "点击切换放行 / 拦截"}">
             <span class="switch switch-live">
@@ -1896,8 +1931,26 @@
   $("invitesBody").addEventListener("keydown", e => {
     const noteEl = e.target.closest("[data-note-code]");
     if (noteEl && e.key === "Enter") { e.preventDefault(); noteEl.blur(); }
+    const paramEl = e.target.closest("[data-param-code]");
+    if (paramEl && e.key === "Enter") { e.preventDefault(); paramEl.blur(); }
   });
   $("invitesBody").addEventListener("focusout", async e => {
+    const paramEl = e.target.closest("[data-param-code]");
+    if (paramEl) {
+      const nextVal = paramEl.value.trim();
+      const origVal = paramEl.dataset.origVal || "";
+      if (nextVal === origVal) return;
+      const inv = findInvite(paramEl.dataset.paramCode);
+      if (!inv) return;
+      const nextParams = Object.assign({}, inv.params || {});
+      const key = paramEl.dataset.paramKey;
+      if (nextVal) nextParams[key] = nextVal;
+      else delete nextParams[key];
+      const ok = await saveInvite(inv.code, !!inv.enabled, !!inv.live, undefined, nextParams);
+      if (ok) paramEl.dataset.origVal = nextVal;
+      else paramEl.value = origVal;
+      return;
+    }
     const noteEl = e.target.closest("[data-note-code]");
     if (!noteEl) return;
     const nextNote = noteEl.value.trim();
