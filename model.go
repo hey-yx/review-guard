@@ -40,6 +40,7 @@ type AppField struct {
 type App struct {
 	ID        string          `json:"id"`
 	Name      string          `json:"name"`
+	BaseURL   string          `json:"base_url,omitempty"`
 	UmamiSite string          `json:"umami_site,omitempty"`
 	Fields    []AppField      `json:"fields,omitempty"`
 	Policy    *PolicyOverride `json:"policy,omitempty"`

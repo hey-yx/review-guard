@@ -89,6 +89,7 @@ func NewStore(path string) (*Store, error) {
 				app.Name = id
 			}
 		}
+		app.BaseURL = strings.TrimRight(strings.TrimSpace(app.BaseURL), "/")
 		app.UmamiSite = strings.TrimSpace(app.UmamiSite)
 		app.Fields = normalizeAppFields(app.Fields)
 		app.Policy = normalizePolicyOverride(app.Policy)
@@ -368,6 +369,10 @@ func (s *Store) EffectiveSettingsForApp(id string) Settings {
 }
 
 func (s *Store) SaveApp(id, name, umamiSite string) (App, error) {
+	return s.SaveAppWithBaseURL(id, name, "", umamiSite)
+}
+
+func (s *Store) SaveAppWithBaseURL(id, name, baseURL, umamiSite string) (App, error) {
 	appID := normalizeAppID(id)
 	if strings.TrimSpace(id) == "" {
 		return App{}, errors.New("app id is required")
@@ -388,6 +393,7 @@ func (s *Store) SaveApp(id, name, umamiSite string) (App, error) {
 		}
 	}
 	app.Name = name
+	app.BaseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")
 	app.UmamiSite = strings.TrimSpace(umamiSite)
 	app.UpdatedAt = now
 	s.state.Apps[appID] = app

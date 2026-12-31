@@ -270,13 +270,14 @@ func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request
 	var body struct {
 		ID        string `json:"id"`
 		Name      string `json:"name"`
+		BaseURL   string `json:"base_url"`
 		UmamiSite string `json:"umami_site"`
 	}
 	if err := decodeBody(request, &body); err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
 	}
-	app, err := s.store.SaveApp(body.ID, body.Name, body.UmamiSite)
+	app, err := s.store.SaveAppWithBaseURL(body.ID, body.Name, body.BaseURL, body.UmamiSite)
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return

@@ -1019,6 +1019,10 @@
         </div>
       </div>
       <div style="margin-top:10px">
+        <label class="field-label" for="appBaseUrlInput">业务入口域名（可选，用于复制真实邀请链接）</label>
+        <input class="input mono" id="appBaseUrlInput" autocomplete="off" placeholder="如 https://llmprices.cn">
+      </div>
+      <div style="margin-top:10px">
         <label class="field-label" for="appUmamiSiteInput">绑定 Umami 站点（可选）</label>
         <select class="select" id="appUmamiSiteInput">
           <option value="">不绑定（手动筛选）</option>
@@ -1103,6 +1107,12 @@
     return map[inviteStorageKey(activeAppId, code)] || map[String(code || "").toUpperCase()] || null;
   }
   function inviteTestUrl(code) {
+    const app = getCurrentApp();
+    const base = String((app && app.base_url) || "").trim().replace(/\/+$/, "");
+    if (base) {
+      const sep = base.includes("?") ? "&" : "/?";
+      return `${base}${sep}invite=${encodeURIComponent(code)}`;
+    }
     const q = new URLSearchParams();
     if (activeAppId && activeAppId !== "default") q.set("app", activeAppId);
     q.set("invite", code);
@@ -1267,7 +1277,7 @@
     const invites = Object.values((adminState && adminState.invites) || {});
     list.innerHTML = apps.map(a => {
       const cnt = invites.filter(i => (i.app_id || "default") === a.id).length;
-      const meta = [a.id, a.umami_site ? `Umami: ${a.umami_site}` : "", `${cnt} 个邀请`].filter(Boolean).join(" · ");
+      const meta = [a.id, a.base_url || "", a.umami_site ? `Umami: ${a.umami_site}` : "", `${cnt} 个邀请`].filter(Boolean).join(" · ");
       return `<div class="app-list-item">
         <div class="app-list-meta">
           <div class="app-list-name">${esc(a.name || a.id)}</div>
@@ -1860,6 +1870,7 @@
   function openAppsModal() {
     $("appIdInput").value = "";
     $("appNameInput").value = "";
+    $("appBaseUrlInput").value = "";
     $("appUmamiSiteInput").value = "";
     $("appIdInput").disabled = false;
     renderAppsModalList();
@@ -1876,6 +1887,7 @@
       $("appIdInput").value = app.id;
       $("appIdInput").disabled = true;
       $("appNameInput").value = app.name || app.id;
+      $("appBaseUrlInput").value = app.base_url || "";
       $("appUmamiSiteInput").value = app.umami_site || "";
       $("appNameInput").focus();
       return;
@@ -1903,16 +1915,18 @@
     e.preventDefault();
     const id = $("appIdInput").value.trim();
     const name = $("appNameInput").value.trim();
+    const base_url = $("appBaseUrlInput").value.trim();
     const umami_site = $("appUmamiSiteInput").value.trim();
     if (!id) { toast("请输入应用 ID", true); $("appIdInput").focus(); return; }
     const btn = $("saveAppBtn");
     btn.disabled = true;
     try {
-      const res = await api("/api/admin/apps", { method: "POST", body: { id, name: name || id, umami_site } });
+      const res = await api("/api/admin/apps", { method: "POST", body: { id, name: name || id, base_url, umami_site } });
       const savedId = (res.app && res.app.id) || id;
       $("appIdInput").value = "";
       $("appIdInput").disabled = false;
       $("appNameInput").value = "";
+      $("appBaseUrlInput").value = "";
       $("appUmamiSiteInput").value = "";
       toast(`已保存应用 ${savedId}`);
       activeAppId = savedId;
