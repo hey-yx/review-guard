@@ -757,10 +757,7 @@
     <!-- 拦截策略 -->
     <section id="view-policy" hidden>
       <div class="view-head">
-        <h1 style="display:inline-flex;align-items:center;gap:8px">
-          <span>拦截策略</span>
-          <button type="button" class="help-btn" data-help="采用「全局默认 + 应用覆盖」模型：默认应用修改全局规则；切换到其他应用后，仅勾选「覆盖」的项会独立生效，其余自动继承全局。Cookie 由本服务生成，建议通过业务后端原样透传 Set-Cookie 以获得第一方粘性。" aria-label="拦截策略说明" aria-expanded="false">?</button>
-        </h1>
+        <h1>拦截策略</h1>
       </div>
       <div id="policyAppBanner" class="policy-app-banner" hidden>
         <span id="policyAppBannerText"></span>
@@ -915,10 +912,7 @@
     <!-- Umami 来源 -->
     <section id="view-umami" hidden>
       <div class="view-head">
-        <h1 style="display:inline-flex;align-items:center;gap:8px">
-          <span>Umami 来源</span>
-          <button type="button" class="help-btn" data-help="配置一次 Umami 服务地址与凭据后，可按站点查看近期来源域名。点击行内「屏蔽」会直接写入当前应用的屏蔽规则（若未覆盖则写入全局）。" aria-label="Umami 来源说明" aria-expanded="false">?</button>
-        </h1>
+        <h1>Umami 来源</h1>
         <div class="toolbar">
           <select class="select" id="umamiSiteFilter" aria-label="筛选站点" style="width:auto;min-width:128px;height:36px">
             <option value="all">全部站点</option>
@@ -1032,10 +1026,7 @@
       </div>
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-          <span class="field-label-row" style="margin-bottom:0">
-            <label class="field-label" style="margin:0">可扩展参数（可选）</label>
-            <button type="button" class="help-btn" data-help="非必要配置。用于给每条渠道链接挂业务参数（如 points=2000），随判定接口的 values 字段返回给业务端使用，无需在业务后台重复维护。" aria-label="可扩展参数说明" aria-expanded="false">?</button>
-          </span>
+          <label class="field-label" style="margin:0">可扩展参数（可选）</label>
           <button type="button" class="btn btn-sm" id="addInviteParamBtn" style="height:24px;padding:0 8px;font-size:12px">+ 添加参数</button>
         </div>
         <div class="params-list" id="inviteParamsList"></div>
@@ -1065,10 +1056,7 @@
     <form id="appForm" style="border-top:1px solid var(--zen-border-muted);padding-top:12px">
       <div class="field-grid" style="grid-template-columns:1fr 1fr;gap:10px">
         <div>
-          <div class="field-label-row">
-            <label class="field-label" for="appIdInput">应用 ID（英文/数字）</label>
-            <button type="button" class="help-btn" data-help="业务端调用 /v1/decide 时通过 ?app=ID 区分应用（default 可省略）。不同应用下允许使用同名链接码。" aria-label="应用 ID 说明" aria-expanded="false">?</button>
-          </div>
+          <label class="field-label" for="appIdInput">应用 ID（英文/数字）</label>
           <input class="input mono" id="appIdInput" autocomplete="off" placeholder="如 buddy">
         </div>
         <div>
@@ -1078,17 +1066,11 @@
       </div>
       <div class="field-grid" style="grid-template-columns:1.5fr 1fr;gap:10px;margin-top:10px">
         <div>
-          <div class="field-label-row">
-            <label class="field-label" for="appBaseUrlInput">业务入口域名（可选）</label>
-            <button type="button" class="help-btn" data-help="配置后，点击表格里的「复制」或「测试」会直接生成真实业务链接，访客全程只看到你的业务域名。" aria-label="业务入口域名说明" aria-expanded="false">?</button>
-          </div>
+          <label class="field-label" for="appBaseUrlInput">业务入口域名（可选）</label>
           <input class="input mono" id="appBaseUrlInput" autocomplete="off" placeholder="如 https://llmprices.cn">
         </div>
         <div>
-          <div class="field-label-row">
-            <label class="field-label" for="appLinkParamInput">链接参数名</label>
-            <button type="button" class="help-btn" data-help="默认 invite。可改为 i、c、ch 等中性短参数名用于伪装，后端 /v1/decide 与前端 SDK 自动兼容。" aria-label="链接参数名说明" aria-expanded="false">?</button>
-          </div>
+          <label class="field-label" for="appLinkParamInput">链接参数名（默认 invite）</label>
           <input class="input mono" id="appLinkParamInput" autocomplete="off" placeholder="默认 invite">
         </div>
       </div>
