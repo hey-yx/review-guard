@@ -192,10 +192,20 @@ func (s *Server) withAdmin(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+func (s *Server) redactSettings(settings Settings) Settings {
+	amap, tencent := effectiveGeoKeys(s.config, settings)
+	settings.AmapIPAPIKey = ""
+	settings.TencentIPAPIKey = ""
+	settings.AmapIPKeySet = amap != ""
+	settings.TencentIPKeySet = tencent != ""
+	settings.Umami.APIToken = ""
+	settings.Umami.Password = ""
+	return settings
+}
+
 func (s *Server) handleAdminState(writer http.ResponseWriter, _ *http.Request) {
 	state := s.store.Snapshot()
-	state.Settings.Umami.APIToken = ""
-	state.Settings.Umami.Password = ""
+	state.Settings = s.redactSettings(state.Settings)
 	writeJSON(writer, http.StatusOK, state)
 }
 
@@ -206,6 +216,14 @@ func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.R
 		return
 	}
 	current := s.store.Snapshot().Settings
+	if update.AmapIPAPIKey != nil && strings.TrimSpace(*update.AmapIPAPIKey) == "" {
+		existing := current.AmapIPAPIKey
+		update.AmapIPAPIKey = &existing
+	}
+	if update.TencentIPAPIKey != nil && strings.TrimSpace(*update.TencentIPAPIKey) == "" {
+		existing := current.TencentIPAPIKey
+		update.TencentIPAPIKey = &existing
+	}
 	if update.Umami != nil {
 		if strings.TrimSpace(update.Umami.APIToken) == "" {
 			update.Umami.APIToken = current.Umami.APIToken
@@ -219,8 +237,11 @@ func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.R
 		writeError(writer, http.StatusInternalServerError, err.Error())
 		return
 	}
-	settings.Umami.APIToken = ""
-	settings.Umami.Password = ""
+	if resolver, ok := s.gate.geo.(*GeoResolver); ok {
+		amap, tencent := effectiveGeoKeys(s.config, settings)
+		resolver.SetAPIKeys(amap, tencent)
+	}
+	settings = s.redactSettings(settings)
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "settings": settings})
 }
 

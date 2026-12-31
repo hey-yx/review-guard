@@ -17,7 +17,7 @@ type Gate struct {
 	secret     []byte
 	cookieName string
 	secure     bool
-	geo        *XDBReader
+	geo        GeoLookup
 }
 
 type cookiePayload struct {
@@ -45,7 +45,7 @@ type CheckResult struct {
 	LinkToken string
 }
 
-func NewGate(store *Store, secret, cookieName string, secure bool, geo *XDBReader) *Gate {
+func NewGate(store *Store, secret, cookieName string, secure bool, geo GeoLookup) *Gate {
 	if strings.TrimSpace(secret) == "" {
 		secret = "development-cookie-secret"
 	}

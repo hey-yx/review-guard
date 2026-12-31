@@ -20,6 +20,10 @@ type Settings struct {
 	BlockedRegions      []string    `json:"blocked_regions"`
 	BlockedReferers     []string    `json:"blocked_referers"`
 	FailClosedRegion    bool        `json:"fail_closed_region"`
+	AmapIPAPIKey        string      `json:"amap_ip_api_key,omitempty"`
+	TencentIPAPIKey     string      `json:"tencent_ip_api_key,omitempty"`
+	AmapIPKeySet        bool        `json:"amap_ip_key_set,omitempty"`
+	TencentIPKeySet     bool        `json:"tencent_ip_key_set,omitempty"`
 	Umami               UmamiConfig `json:"umami"`
 }
 
@@ -63,6 +67,8 @@ type BootstrapConfig struct {
 	TrustProxyHeaders bool     `json:"trust_proxy_headers"`
 	AllowedOrigins    []string `json:"allowed_origins"`
 	XDBPath           string   `json:"xdb_path"`
+	AmapIPAPIKey      string   `json:"amap_ip_api_key,omitempty"`
+	TencentIPAPIKey   string   `json:"tencent_ip_api_key,omitempty"`
 }
 
 type Decision struct {

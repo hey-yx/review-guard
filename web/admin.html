@@ -460,6 +460,16 @@
               <textarea class="textarea" id="blockedRegions" placeholder="北京&#10;杭州"></textarea>
             </div>
           </div>
+          <div class="textarea-grid">
+            <div>
+              <label class="field-label" for="amapKey">高德 IP API Key（可选兜底）</label>
+              <input class="input mono" id="amapKey" type="password" autocomplete="new-password" placeholder="未配置（仅离线库）">
+            </div>
+            <div>
+              <label class="field-label" for="tencentKey">腾讯 IP API Key（可选次选）</label>
+              <input class="input mono" id="tencentKey" type="password" autocomplete="new-password" placeholder="未配置（仅离线库）">
+            </div>
+          </div>
         </div>
 
         <div class="form-foot">
@@ -708,6 +718,10 @@
     $("failClosed").checked = !!s.fail_closed_region;
     $("blockedReferers").value = (s.blocked_referers || []).join("\n");
     $("blockedRegions").value = (s.blocked_regions || []).join("\n");
+    $("amapKey").value = "";
+    $("amapKey").placeholder = s.amap_ip_key_set ? "已配置，留空保持不变" : "未配置（仅离线库）";
+    $("tencentKey").value = "";
+    $("tencentKey").placeholder = s.tencent_ip_key_set ? "已配置，留空保持不变" : "未配置（仅离线库）";
 
     const u = s.umami || {};
     $("umamiBase").value = u.base_url || "";
@@ -808,6 +822,8 @@
         blocked_regions: $("blockedRegions").value.split(/\n/).map(x => x.trim()).filter(Boolean),
         blocked_referers: $("blockedReferers").value.split(/\n/).map(x => x.trim()).filter(Boolean),
         fail_closed_region: $("failClosed").checked,
+        amap_ip_api_key: $("amapKey").value.trim(),
+        tencent_ip_api_key: $("tencentKey").value.trim(),
         umami: {
           base_url: $("umamiBase").value,
           api_token: $("umamiToken").value,

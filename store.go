@@ -202,6 +202,8 @@ type SettingsUpdate struct {
 	BlockedRegions      *[]string    `json:"blocked_regions"`
 	BlockedReferers     *[]string    `json:"blocked_referers"`
 	FailClosedRegion    *bool        `json:"fail_closed_region"`
+	AmapIPAPIKey        *string      `json:"amap_ip_api_key"`
+	TencentIPAPIKey     *string      `json:"tencent_ip_api_key"`
 	Umami               *UmamiConfig `json:"umami"`
 }
 
@@ -240,6 +242,12 @@ func (s *Store) UpdateSettings(update SettingsUpdate) (Settings, error) {
 	}
 	if update.FailClosedRegion != nil {
 		s.state.Settings.FailClosedRegion = *update.FailClosedRegion
+	}
+	if update.AmapIPAPIKey != nil {
+		s.state.Settings.AmapIPAPIKey = strings.TrimSpace(*update.AmapIPAPIKey)
+	}
+	if update.TencentIPAPIKey != nil {
+		s.state.Settings.TencentIPAPIKey = strings.TrimSpace(*update.TencentIPAPIKey)
 	}
 	if update.Umami != nil {
 		s.state.Settings.Umami = normalizeUmami(*update.Umami)

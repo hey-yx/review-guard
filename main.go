@@ -63,6 +63,12 @@ func loadBootstrap(path string) (BootstrapConfig, error) {
 	if value := envFirst("REVIEW_GUARD_XDB_PATH", "LINK_GATE_XDB_PATH", "REVIEW_BLOCK_XDB_PATH"); value != "" {
 		cfg.XDBPath = value
 	}
+	if value := envFirst("REVIEW_GUARD_AMAP_IP_API_KEY", "LINK_GATE_AMAP_IP_API_KEY", "REVIEW_BLOCK_AMAP_IP_API_KEY"); value != "" {
+		cfg.AmapIPAPIKey = value
+	}
+	if value := envFirst("REVIEW_GUARD_TENCENT_IP_API_KEY", "LINK_GATE_TENCENT_IP_API_KEY", "REVIEW_BLOCK_TENCENT_IP_API_KEY"); value != "" {
+		cfg.TencentIPAPIKey = value
+	}
 	if value := envFirst("REVIEW_GUARD_COOKIE_NAME", "LINK_GATE_COOKIE_NAME", "REVIEW_BLOCK_COOKIE_NAME"); value != "" {
 		cfg.CookieName = value
 	}
@@ -108,13 +114,16 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	geo, err := OpenXDB(cfg.XDBPath)
+	xdb, err := OpenXDB(cfg.XDBPath)
 	if err != nil {
-		log.Printf("geo database unavailable, region checks will use unknown state: %v", err)
+		log.Printf("geo database unavailable, will rely on optional online providers: %v", err)
 	}
-	if geo != nil {
-		defer geo.Close()
+	if xdb != nil {
+		defer xdb.Close()
 	}
+	initial := store.Snapshot().Settings
+	amapKey, tencentKey := effectiveGeoKeys(cfg, initial)
+	geo := NewGeoResolver(xdb, amapKey, tencentKey)
 	gate := NewGate(store, cfg.CookieSecret, cfg.CookieName, cfg.SecureCookies, geo)
 	app := NewServer(cfg, store, gate)
 	server := &http.Server{
