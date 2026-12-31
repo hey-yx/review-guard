@@ -79,6 +79,32 @@ docker compose up -d --build
 
 > 兼容旧前缀 `LINK_GATE_*` 与 `REVIEW_BLOCK_*`。
 
+## 扩展字段使用说明（可选）
+
+扩展字段是**非必要**的，纯粹看业务端需要什么：用不到的应用（如小浣熊）可以一个字段都不建；需要挂附加配置的应用（如 `BuddySpace` 挂 `points` 积分门槛）在「扩展字段」页面定义后，「渠道链接」表格会自动出现对应列并按类型渲染控件。
+
+两种调用方式：
+
+1. **业务端自行读取（推荐，如 `account-oauth-hub`）**
+   - 调 `GET /v1/decide?invite=CODE`（**不传**字段查询参数）。
+   - 直接读响应里强类型的 `values`（例如 `res.values.points` 为数字 `2000`，未单独填写时自动返回默认值 `495`），在业务侧自行判断并组装提示语。
+   - 少一次网络请求，且登录后才拿到的信息（如用户真实积分）不会混进登录前防审核流程。
+
+2. **由 ReviewGuard 代为判断**
+   - 仅当**服务端**已经拿到真实值时，再调用 `GET /v1/decide?invite=CODE&points=800`；不满足规则时返回 `pass: false`、`code: "condition_failed"`。
+   - **不要**让前端浏览器从 URL 传条件参数给 Guard 判定（访客可自行篡改参数绕过）。
+
+## 粘性 Cookie 是谁下发的？
+
+**Cookie 由 ReviewGuard 生成并签名，是否能稳稳落到浏览器，取决于接入方式：**
+
+- **服务端透传（推荐，`account-oauth-hub` 已实现）**：
+  - 访客处于拦截态 / 来源屏蔽 / 无效动态后缀时，ReviewGuard 在 HTTP 响应头返回 `Set-Cookie: _ga=GA1.2...`。
+  - 业务端收到后**原样把这条 `Set-Cookie` 转发给浏览器**，浏览器收到的是**第一方 Cookie**（域名为业务站本身，不会被 Safari/Chrome 第三方 Cookie 策略拦截）。
+  - 后续同一浏览器再访问时，业务端把浏览器带的 `Cookie` 头透传给 ReviewGuard 即可保持粘性。
+- **前端直连 SDK（`<script src=".../sdk.js">`）**：
+  - 由 ReviewGuard 直接下发 Cookie，适合静态页或同域部署；跨域场景受浏览器第三方 Cookie 限制，强粘性需求建议走服务端透传。
+
 ## 判定规则与返回码
 
 判定顺序：邀请存在 → 来源（Referer / URL 参数 / 来源 Cookie）→ 地区（IPv4 `ip2region_v4.xdb`）→ 阶段开关（放行 / 拦截）→ **扩展字段条件校验** → 动态后缀 `s` / 粘性 Cookie → 放行。
