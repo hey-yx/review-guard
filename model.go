@@ -23,10 +23,25 @@ type PolicyOverride struct {
 	FailClosedRegion    *bool     `json:"fail_closed_region,omitempty"`
 }
 
+const (
+	FieldNumber = "number"
+	FieldString = "string"
+	FieldBool   = "bool"
+)
+
+type AppField struct {
+	Key     string `json:"key"`
+	Label   string `json:"label,omitempty"`
+	Type    string `json:"type"`
+	Op      string `json:"op,omitempty"`
+	Default string `json:"default,omitempty"`
+}
+
 type App struct {
 	ID        string          `json:"id"`
 	Name      string          `json:"name"`
 	UmamiSite string          `json:"umami_site,omitempty"`
+	Fields    []AppField      `json:"fields,omitempty"`
 	Policy    *PolicyOverride `json:"policy,omitempty"`
 	CreatedAt time.Time       `json:"created_at"`
 	UpdatedAt time.Time       `json:"updated_at"`
@@ -121,6 +136,7 @@ type PublicDecision struct {
 	App       string            `json:"app,omitempty"`
 	LinkToken string            `json:"link_token,omitempty"`
 	Params    map[string]string `json:"params,omitempty"`
+	Values    map[string]any    `json:"values,omitempty"`
 	Allow     struct {
 		OAuth        bool `json:"oauth"`
 		Form         bool `json:"form"`

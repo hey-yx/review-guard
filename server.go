@@ -47,6 +47,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/state", s.withAdmin(s.handleAdminState))
 	mux.HandleFunc("PUT /api/admin/settings", s.withAdmin(s.handleAdminSettings))
 	mux.HandleFunc("POST /api/admin/apps", s.withAdmin(s.handleSaveApp))
+	mux.HandleFunc("PUT /api/admin/apps/fields", s.withAdmin(s.handleAppFields))
 	mux.HandleFunc("PUT /api/admin/apps/policy", s.withAdmin(s.handleAppPolicy))
 	mux.HandleFunc("DELETE /api/admin/apps", s.withAdmin(s.handleDeleteApp))
 	mux.HandleFunc("POST /api/admin/invites", s.withAdmin(s.handleSaveInvite))
@@ -94,6 +95,12 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 	if forwarded := strings.TrimSpace(request.Header.Get("X-Forwarded-Host")); forwarded != "" {
 		ownHost = strings.Split(forwarded, ",")[0]
 	}
+	queryParams := map[string]string{}
+	for k, vals := range request.URL.Query() {
+		if len(vals) > 0 && strings.TrimSpace(vals[0]) != "" {
+			queryParams[k] = strings.TrimSpace(vals[0])
+		}
+	}
 	result := s.gate.Check(CheckInput{
 		AppID:      appID,
 		InviteCode: inviteCode,
@@ -107,6 +114,7 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 		ClientIP:    s.clientIP(request),
 		CookieValue: cookieValue,
 		LinkToken:   strings.TrimSpace(request.URL.Query().Get("s")),
+		QueryParams: queryParams,
 	})
 	if result.SetCookie != nil {
 		http.SetCookie(writer, result.SetCookie)
@@ -117,6 +125,7 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 		App:       result.AppID,
 		LinkToken: result.LinkToken,
 		Params:    result.Params,
+		Values:    result.Values,
 	}
 	response.Allow.OAuth = result.Decision.AllowOAuth
 	response.Allow.Form = true
@@ -145,6 +154,8 @@ func publicReasonCode(reason string) string {
 		return "token_invalid"
 	case "dynamic_form", "sticky_form":
 		return "session_locked"
+	case "condition_failed":
+		return "condition_failed"
 	default:
 		return "restricted"
 	}
@@ -268,6 +279,27 @@ func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request
 	app, err := s.store.SaveApp(body.ID, body.Name, body.UmamiSite)
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "app": app})
+}
+
+func (s *Server) handleAppFields(writer http.ResponseWriter, request *http.Request) {
+	var body struct {
+		ID     string     `json:"id"`
+		Fields []AppField `json:"fields"`
+	}
+	if err := decodeBody(request, &body); err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	app, err := s.store.UpdateAppFields(body.ID, body.Fields)
+	if err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, ErrAppNotFound) {
+			status = http.StatusNotFound
+		}
+		writeError(writer, status, err.Error())
 		return
 	}
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "app": app})

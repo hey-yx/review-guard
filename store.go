@@ -90,6 +90,7 @@ func NewStore(path string) (*Store, error) {
 			}
 		}
 		app.UmamiSite = strings.TrimSpace(app.UmamiSite)
+		app.Fields = normalizeAppFields(app.Fields)
 		app.Policy = normalizePolicyOverride(app.Policy)
 		normalizedApps[id] = app
 	}
@@ -402,6 +403,71 @@ func (s *Store) UpdateAppPolicy(id string, policy *PolicyOverride) (App, error) 
 		return App{}, ErrAppNotFound
 	}
 	app.Policy = normalizePolicyOverride(policy)
+	app.UpdatedAt = time.Now().UTC()
+	s.state.Apps[appID] = app
+	return app, s.saveLocked()
+}
+
+func normalizeAppFields(raw []AppField) []AppField {
+	if len(raw) == 0 {
+		return nil
+	}
+	seen := map[string]bool{}
+	out := make([]AppField, 0, len(raw))
+	for _, f := range raw {
+		key := strings.TrimSpace(f.Key)
+		if key == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		ft := strings.ToLower(strings.TrimSpace(f.Type))
+		switch ft {
+		case FieldNumber, FieldBool, FieldString:
+		default:
+			ft = FieldString
+		}
+		op := strings.TrimSpace(f.Op)
+		switch ft {
+		case FieldNumber:
+			switch op {
+			case ">=", ">", "<=", "<", "==", "!=":
+			default:
+				op = ""
+			}
+		case FieldBool:
+			if op != "==" {
+				op = ""
+			}
+		default:
+			switch op {
+			case "==", "!=", "contains":
+			default:
+				op = ""
+			}
+		}
+		out = append(out, AppField{
+			Key:     key,
+			Label:   strings.TrimSpace(f.Label),
+			Type:    ft,
+			Op:      op,
+			Default: strings.TrimSpace(f.Default),
+		})
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func (s *Store) UpdateAppFields(id string, fields []AppField) (App, error) {
+	appID := normalizeAppID(id)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	app, ok := s.state.Apps[appID]
+	if !ok {
+		return App{}, ErrAppNotFound
+	}
+	app.Fields = normalizeAppFields(fields)
 	app.UpdatedAt = time.Now().UTC()
 	s.state.Apps[appID] = app
 	return app, s.saveLocked()

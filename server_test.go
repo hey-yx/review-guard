@@ -303,3 +303,68 @@ func TestAdminAppAndInviteEndpoints(t *testing.T) {
 		t.Fatalf("expected VIP1 pass with reward=2000+, got %+v", resp)
 	}
 }
+
+func TestAppFieldsTypedValuesAndConditions(t *testing.T) {
+	store, _ := NewStore("")
+	_, err := store.UpdateAppFields(DefaultAppID, []AppField{
+		{Key: "points", Label: "积分", Type: FieldNumber, Op: ">="},
+		{Key: "vip", Label: "VIP", Type: FieldBool, Op: "=="},
+		{Key: "channel", Label: "渠道", Type: FieldString, Op: "=="},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	params := map[string]string{"points": "2000", "vip": "true", "channel": "pro"}
+	if _, err := store.SaveInviteInApp(DefaultAppID, "COND1", true, true, nil, &params); err != nil {
+		t.Fatal(err)
+	}
+	gate := NewGate(store, "secret", "_ga", false, nil)
+	server := NewServer(BootstrapConfig{AdminToken: "admin-secret", CookieName: "_ga"}, store, gate)
+
+	// No condition query params -> skips condition check, returns typed Values
+	r1 := httptest.NewRecorder()
+	server.Handler().ServeHTTP(r1, httptest.NewRequest(http.MethodGet, "/v1/decide?invite=COND1", nil))
+	var d1 PublicDecision
+	if err := json.Unmarshal(r1.Body.Bytes(), &d1); err != nil {
+		t.Fatal(err)
+	}
+	if !d1.Pass || d1.Values["points"] != float64(2000) || d1.Values["vip"] != true || d1.Values["channel"] != "pro" {
+		t.Fatalf("unexpected typed values: %+v", d1)
+	}
+
+	// Satisfying all conditions -> pass
+	r2 := httptest.NewRecorder()
+	server.Handler().ServeHTTP(r2, httptest.NewRequest(http.MethodGet, "/v1/decide?invite=COND1&points=2500&vip=true&channel=pro", nil))
+	var d2 PublicDecision
+	_ = json.Unmarshal(r2.Body.Bytes(), &d2)
+	if !d2.Pass || d2.Code != "allowed" {
+		t.Fatalf("expected condition pass, got %+v", d2)
+	}
+
+	// Failing numeric condition -> condition_failed
+	r3 := httptest.NewRecorder()
+	server.Handler().ServeHTTP(r3, httptest.NewRequest(http.MethodGet, "/v1/decide?invite=COND1&points=500", nil))
+	var d3 PublicDecision
+	_ = json.Unmarshal(r3.Body.Bytes(), &d3)
+	if d3.Pass || d3.Code != "condition_failed" {
+		t.Fatalf("expected condition_failed for points=500, got %+v", d3)
+	}
+
+	// Failing bool condition -> condition_failed
+	r4 := httptest.NewRecorder()
+	server.Handler().ServeHTTP(r4, httptest.NewRequest(http.MethodGet, "/v1/decide?invite=COND1&vip=false", nil))
+	var d4 PublicDecision
+	_ = json.Unmarshal(r4.Body.Bytes(), &d4)
+	if d4.Pass || d4.Code != "condition_failed" {
+		t.Fatalf("expected condition_failed for vip=false, got %+v", d4)
+	}
+
+	// Failing string condition -> condition_failed
+	r5 := httptest.NewRecorder()
+	server.Handler().ServeHTTP(r5, httptest.NewRequest(http.MethodGet, "/v1/decide?invite=COND1&channel=free", nil))
+	var d5 PublicDecision
+	_ = json.Unmarshal(r5.Body.Bytes(), &d5)
+	if d5.Pass || d5.Code != "condition_failed" {
+		t.Fatalf("expected condition_failed for channel=free, got %+v", d5)
+	}
+}

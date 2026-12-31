@@ -39,6 +39,7 @@ type CheckInput struct {
 	City        string
 	CookieValue string
 	LinkToken   string
+	QueryParams map[string]string
 }
 
 type CheckResult struct {
@@ -47,6 +48,7 @@ type CheckResult struct {
 	SetCookie *http.Cookie
 	LinkToken string
 	Params    map[string]string
+	Values    map[string]any
 }
 
 func NewGate(store *Store, secret, cookieName string, secure bool, geo GeoLookup) *Gate {
@@ -150,8 +152,142 @@ func (g *Gate) makeLinkToken(invite Invite, settings Settings, mode string) stri
 	return g.sign(payload)
 }
 
+func parseBoolLike(raw string) (bool, bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "true", "1", "yes", "on":
+		return true, true
+	case "false", "0", "no", "off":
+		return false, true
+	default:
+		return false, false
+	}
+}
+
+func buildTypedValues(fields []AppField, params map[string]string) map[string]any {
+	if len(fields) == 0 && len(params) == 0 {
+		return nil
+	}
+	if len(fields) == 0 {
+		return nil
+	}
+	out := make(map[string]any, len(fields))
+	for _, f := range fields {
+		raw, ok := params[f.Key]
+		if !ok || strings.TrimSpace(raw) == "" {
+			raw = f.Default
+		}
+		if strings.TrimSpace(raw) == "" {
+			continue
+		}
+		switch f.Type {
+		case FieldNumber:
+			if n, err := strconv.ParseFloat(strings.TrimSpace(raw), 64); err == nil {
+				out[f.Key] = n
+			} else {
+				out[f.Key] = raw
+			}
+		case FieldBool:
+			if b, ok := parseBoolLike(raw); ok {
+				out[f.Key] = b
+			} else {
+				out[f.Key] = raw
+			}
+		default:
+			out[f.Key] = raw
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func checkFieldConditions(fields []AppField, inviteParams, queryParams map[string]string) bool {
+	if len(fields) == 0 || len(queryParams) == 0 {
+		return true
+	}
+	for _, f := range fields {
+		if f.Op == "" {
+			continue
+		}
+		supplied, provided := queryParams[f.Key]
+		if !provided || strings.TrimSpace(supplied) == "" {
+			continue
+		}
+		target, ok := inviteParams[f.Key]
+		if !ok || strings.TrimSpace(target) == "" {
+			target = f.Default
+		}
+		if strings.TrimSpace(target) == "" {
+			continue
+		}
+		switch f.Type {
+		case FieldNumber:
+			actual, errA := strconv.ParseFloat(strings.TrimSpace(supplied), 64)
+			expected, errE := strconv.ParseFloat(strings.TrimSpace(target), 64)
+			if errA != nil || errE != nil {
+				return false
+			}
+			switch f.Op {
+			case ">=":
+				if !(actual >= expected) {
+					return false
+				}
+			case ">":
+				if !(actual > expected) {
+					return false
+				}
+			case "<=":
+				if !(actual <= expected) {
+					return false
+				}
+			case "<":
+				if !(actual < expected) {
+					return false
+				}
+			case "==":
+				if !(actual == expected) {
+					return false
+				}
+			case "!=":
+				if !(actual != expected) {
+					return false
+				}
+			}
+		case FieldBool:
+			actual, okA := parseBoolLike(supplied)
+			expected, okE := parseBoolLike(target)
+			if !okA || !okE {
+				return false
+			}
+			if f.Op == "==" && actual != expected {
+				return false
+			}
+		default:
+			actual := strings.TrimSpace(supplied)
+			expected := strings.TrimSpace(target)
+			switch f.Op {
+			case "==":
+				if actual != expected {
+					return false
+				}
+			case "!=":
+				if actual == expected {
+					return false
+				}
+			case "contains":
+				if !strings.Contains(strings.ToLower(actual), strings.ToLower(expected)) {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
 func (g *Gate) Check(input CheckInput) CheckResult {
 	appID := normalizeAppID(input.AppID)
+	app, _ := g.store.App(appID)
 	settings := g.store.EffectiveSettingsForApp(appID)
 	invite, exists := g.store.InviteInApp(appID, input.InviteCode)
 	if !exists {
@@ -165,11 +301,13 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 		}
 	}
 	params := cloneParams(invite.Params)
+	values := buildTypedValues(app.Fields, invite.Params)
 	closedTTL := time.Duration(settings.ClosedCookieDays) * 24 * time.Hour
 	if !invite.Enabled {
 		result := CheckResult{
 			AppID:  appID,
 			Params: params,
+			Values: values,
 			Decision: Decision{
 				Mode:       ModeForm,
 				Reason:     "invite_disabled",
@@ -196,6 +334,7 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 		result := CheckResult{
 			AppID:  appID,
 			Params: params,
+			Values: values,
 			Decision: Decision{
 				Mode:              ModeBlocked,
 				Reason:            "source_blocked",
@@ -219,6 +358,7 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 			return CheckResult{
 				AppID:  appID,
 				Params: params,
+				Values: values,
 				Decision: Decision{
 					Mode:              ModeBlocked,
 					Reason:            "region_blocked",
@@ -232,6 +372,7 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 			return CheckResult{
 				AppID:  appID,
 				Params: params,
+				Values: values,
 				Decision: Decision{
 					Mode:              ModeBlocked,
 					Reason:            "region_unknown",
@@ -247,6 +388,7 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 		result := CheckResult{
 			AppID:  appID,
 			Params: params,
+			Values: values,
 			Decision: Decision{
 				Mode:              ModeForm,
 				Reason:            "review_window",
@@ -261,11 +403,26 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 		return result
 	}
 
+	if !checkFieldConditions(app.Fields, invite.Params, input.QueryParams) {
+		return CheckResult{
+			AppID:  appID,
+			Params: params,
+			Values: values,
+			Decision: Decision{
+				Mode:              ModeForm,
+				Reason:            "condition_failed",
+				AllowOAuth:        false,
+				AllowRegistration: true,
+			},
+		}
+	}
+
 	reviewTTL := time.Duration(settings.ReviewTTLHours) * time.Hour
 	if tokenSupplied && !linkOK {
 		result := CheckResult{
 			AppID:  appID,
 			Params: params,
+			Values: values,
 			Decision: Decision{
 				Mode:              ModeForm,
 				Reason:            "dynamic_invalid",
@@ -283,6 +440,7 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 		result := CheckResult{
 			AppID:  appID,
 			Params: params,
+			Values: values,
 			Decision: Decision{
 				Mode:              ModeForm,
 				Reason:            "dynamic_form",
@@ -300,6 +458,7 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 		return CheckResult{
 			AppID:  appID,
 			Params: params,
+			Values: values,
 			Decision: Decision{
 				Mode:              ModeForm,
 				Reason:            "sticky_form",
@@ -312,6 +471,7 @@ func (g *Gate) Check(input CheckInput) CheckResult {
 	result := CheckResult{
 		AppID:  appID,
 		Params: params,
+		Values: values,
 		Decision: Decision{
 			Mode:              ModeOAuth,
 			Reason:            "live",
