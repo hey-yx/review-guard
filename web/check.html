@@ -1,427 +1,290 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ReviewGuard 探测台</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a0c' stroke='%23ffffff' stroke-opacity='.18'/%3E%3Cpath d='M16 25s6.5-3.2 6.5-8V10L16 7.5 9.5 10v7c0 4.8 6.5 8 6.5 8z' fill='none' stroke='%23fcfdff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Cpath d='M16 25s6.5-3.2 6.5-8V10L16 7.5 9.5 10v7c0 4.8 6.5 8 6.5 8z' fill='none' stroke='%23fafafa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/tokens.css">
   <style>
-    body {
-      min-height: 100vh;
-      background: var(--zen-canvas);
-      position: relative;
+    .shell {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 16px 64px;
       display: flex;
       flex-direction: column;
+      gap: 20px;
     }
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0 0 auto 0;
-      height: 360px;
-      pointer-events: none;
-      z-index: 0;
-      background: radial-gradient(760px 300px at 50% -110px, var(--zen-glow-neutral), transparent 72%);
-      transition: background 320ms var(--zen-ease);
-    }
-    body.state-pass::before {
-      background: radial-gradient(760px 300px at 50% -110px, var(--zen-glow-pass), transparent 72%);
-    }
-    body.state-block::before {
-      background: radial-gradient(760px 300px at 50% -110px, var(--zen-glow-err), transparent 72%);
-    }
-    body.state-restrict::before {
-      background: radial-gradient(760px 300px at 50% -110px, var(--zen-glow-warn), transparent 72%);
-    }
+    @media (min-width: 640px) { .shell { padding: 36px 24px 72px; } }
 
-    /* 极简工程顶栏（单发丝底线） */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      height: 54px;
+    /* Top utility strip (WorkBuddy Manager: Brand left, Entry -> State pills right) */
+    .top-utility {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 0 24px;
-      border-bottom: 1px solid var(--zen-border-muted);
-      background: color-mix(in srgb, var(--zen-canvas) 82%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      flex-wrap: wrap;
     }
     .brand {
       display: inline-flex;
       align-items: center;
       gap: 9px;
+      text-decoration: none;
       font-size: 14px;
       font-weight: 600;
-      letter-spacing: -0.02em;
-      text-decoration: none;
+      letter-spacing: -0.015em;
     }
     .brand-mark {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: var(--zen-primary);
-      color: var(--zen-primary-fg);
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--wb-primary);
+      color: var(--wb-primary-fg);
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    .brand-env {
-      font-family: var(--zen-mono);
-      font-size: 10px;
-      font-weight: 500;
-      letter-spacing: 0.06em;
-      color: var(--zen-fg-muted);
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: var(--zen-interactive-bg);
-    }
-    .topbar-actions { display: flex; align-items: center; gap: 6px; }
+    .utility-right { display: flex; align-items: center; gap: 8px; }
 
-    /* 中央工作舞台 */
-    .page {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 36px 24px 64px;
-      flex: 1;
-    }
-    .stage-head {
+    /* PageHeader */
+    .page-header {
       display: flex;
-      align-items: baseline;
+      align-items: flex-end;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 20px;
+      flex-wrap: wrap;
     }
-    .stage-title {
+    .page-header h1 {
       margin: 0;
-      font-size: clamp(22px, 3.2vw, 28px);
+      font-size: 20px;
       font-weight: 600;
-      letter-spacing: -0.03em;
-      line-height: 1.15;
+      letter-spacing: -0.02em;
     }
-    .stage-endpoint {
-      font-family: var(--zen-mono);
-      font-size: 12px;
-      color: var(--zen-fg-muted);
-      white-space: nowrap;
+    .page-header p {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--wb-ink-muted);
+    }
+    .endpoint-chip {
+      font-family: var(--wb-mono);
+      font-size: 11.5px;
+      color: var(--wb-ink-muted);
+      background: var(--wb-muted);
+      padding: 4px 10px;
+      border-radius: 9999px;
     }
 
-    /* 单一探测主面板（明度差 + 半透明描边环，无多层套盒） */
-    .panel {
-      background: var(--zen-surface);
-      box-shadow: var(--zen-ring-panel);
-      border-radius: var(--zen-radius-xl);
-      overflow: hidden;
-    }
-    .probe-bar {
+    /* LDC borderless 20px soft-gray probe bar */
+    .probe-card {
+      background: var(--wb-muted);
+      border-radius: var(--wb-radius-card);
+      padding: 14px 16px;
       display: grid;
       grid-template-columns: minmax(140px, 0.9fr) minmax(180px, 1.3fr) auto auto;
       gap: 8px;
       align-items: center;
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--zen-border-muted);
-      background: var(--zen-surface-sunken);
     }
+    .probe-card .input { background: var(--wb-surface); border-color: transparent; }
+    .probe-card .input:focus { border-color: var(--wb-ink); }
 
-    /* 判定结果区 */
-    .outcome {
-      padding: 30px 24px 26px;
-      border-bottom: 1px solid var(--zen-border-muted);
-      position: relative;
+    /* Outcome panel (16px bordered surface card) */
+    .panel {
+      border-radius: var(--wb-radius-xl);
+      border: 1px solid var(--wb-line);
+      background: var(--wb-surface);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
-    .outcome.is-pass { box-shadow: inset 3px 0 0 var(--zen-success); }
-    .outcome.is-block { box-shadow: inset 3px 0 0 var(--zen-error); }
-    .outcome.is-restrict { box-shadow: inset 3px 0 0 var(--zen-warning); }
-
-    .outcome-head { display: flex; align-items: flex-start; gap: 16px; }
+    .outcome-head { display: flex; align-items: flex-start; gap: 14px; }
     .outcome-icon {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: var(--zen-interactive-bg);
-      color: var(--zen-fg-muted);
-      transition: background-color 220ms var(--zen-ease), color 220ms var(--zen-ease), box-shadow 220ms var(--zen-ease);
+      background: var(--wb-muted);
+      color: var(--wb-ink-muted);
+      transition: background-color 200ms var(--wb-ease), color 200ms var(--wb-ease);
     }
-    .outcome.is-pass .outcome-icon {
-      background: var(--zen-success-bg);
-      color: var(--zen-success);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--zen-success) 32%, transparent);
-    }
-    .outcome.is-block .outcome-icon {
-      background: var(--zen-error-bg);
-      color: var(--zen-error);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--zen-error) 35%, transparent);
-    }
-    .outcome.is-restrict .outcome-icon {
-      background: var(--zen-warning-bg);
-      color: var(--zen-warning);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--zen-warning) 35%, transparent);
-    }
-    .outcome-title {
-      margin: 0;
-      font-size: clamp(20px, 3vw, 24px);
-      font-weight: 600;
-      letter-spacing: -0.025em;
-      line-height: 1.25;
-    }
-    .outcome-desc {
-      margin: 5px 0 0;
-      color: var(--zen-fg-muted);
-      font-size: 13.5px;
-    }
+    .panel.is-pass .outcome-icon { background: var(--wb-success-bg); color: var(--wb-success); }
+    .panel.is-block .outcome-icon { background: var(--wb-danger-bg); color: var(--wb-danger); }
+    .panel.is-restrict .outcome-icon { background: var(--wb-warning-bg); color: var(--wb-warning); }
+    .outcome-title { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+    .outcome-desc { margin: 4px 0 0; color: var(--wb-ink-muted); font-size: 13px; }
 
-    .outcome-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 32px;
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid var(--zen-border-muted);
-      font-size: 13px;
+    /* Dashed KV rows (WorkBuddy Manager runtime detail grammar) */
+    .kv-list { display: flex; flex-direction: column; border-top: 1px dashed var(--wb-line); padding-top: 6px; }
+    .kv-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 0; border-bottom: 1px dashed var(--wb-line); font-size: 13px;
     }
-    .meta-item { display: inline-flex; align-items: baseline; gap: 8px; }
-    .meta-label {
-      font-family: var(--zen-mono);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--zen-fg-muted);
-    }
-    .meta-val { font-family: var(--zen-mono); font-size: 13px; font-weight: 600; }
-    .meta-val.is-pass { color: var(--zen-success-fg); }
-    .meta-val.is-block { color: var(--zen-error-fg); }
-    .meta-val.is-restrict { color: var(--zen-warning-fg); }
+    .kv-row:last-child { border-bottom: 0; }
+    .kv-k { color: var(--wb-ink-muted); font-family: var(--wb-mono); font-size: 12px; }
+    .kv-v { font-family: var(--wb-mono); font-weight: 600; font-size: 12.5px; }
+    .kv-v.is-pass { color: var(--wb-success-fg); }
+    .kv-v.is-block { color: var(--wb-danger-fg); }
+    .kv-v.is-restrict { color: var(--wb-warning-fg); }
 
     .token-box {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 14px;
-      padding: 7px 8px 7px 12px;
-      border-radius: var(--zen-radius-lg);
-      background: var(--zen-code-bg);
-      color: var(--zen-code-fg);
-      font-family: var(--zen-mono);
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 8px 7px 14px;
+      border-radius: 12px;
+      background: var(--wb-muted);
+      font-family: var(--wb-mono);
       font-size: 12px;
     }
     .token-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .token-box .btn-ghost { color: var(--zen-code-muted); }
-    .token-box .btn-ghost:hover { color: var(--zen-code-fg); background: rgba(255, 255, 255, 0.08); }
 
-    /* macOS 窗口风格代码舞台 */
-    .code-zone { padding: 20px 24px 24px; }
-    .code-window {
-      border-radius: 10px;
-      background: var(--zen-code-bg);
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09);
-      overflow: hidden;
+    /* Sliding segmented control */
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .code-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 0 10px 0 14px;
-      height: 40px;
-      background: var(--zen-code-head);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    .segmented {
+      position: relative; display: inline-flex; padding: 3px;
+      border-radius: 9999px; background: var(--wb-muted); gap: 2px;
     }
-    .code-head-left {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      min-width: 0;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
+    .segmented-thumb {
+      position: absolute; top: 3px; bottom: 3px; left: 3px;
+      border-radius: 9999px; background: var(--wb-surface);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      transition: transform 240ms var(--wb-ease), width 240ms var(--wb-ease);
+      pointer-events: none;
     }
-    .code-head-left::-webkit-scrollbar { display: none; }
-    .win-dots { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .win-dot { width: 9px; height: 9px; border-radius: 50%; opacity: 0.85; }
-    .win-dot.r { background: #ff5f57; }
-    .win-dot.y { background: #febc2e; }
-    .win-dot.g { background: #28c840; }
-
-    .tabs { position: relative; display: flex; gap: 16px; height: 40px; align-items: stretch; }
     .tab-btn {
-      border: 0;
-      background: transparent;
-      padding: 0;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--zen-code-muted);
-      cursor: pointer;
-      white-space: nowrap;
-      transition: color 150ms var(--zen-ease);
+      position: relative; z-index: 1; border: 0; background: transparent;
+      color: var(--wb-ink-muted); font-size: 12.5px; font-weight: 500;
+      height: 26px; padding: 0 12px; border-radius: 9999px;
+      cursor: pointer; white-space: nowrap;
+      transition: color 160ms var(--wb-ease);
     }
-    .tab-btn:hover { color: var(--zen-code-fg); }
-    .tab-btn[aria-selected="true"] { color: var(--zen-code-fg); font-weight: 600; }
-    .tab-indicator {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      height: 2px;
-      background: #fcfdff;
-      transition: transform 220ms var(--zen-ease), width 220ms var(--zen-ease);
-    }
-    .code-copy-btn { color: var(--zen-code-muted); flex-shrink: 0; }
-    .code-copy-btn:hover { color: var(--zen-code-fg); background: rgba(255, 255, 255, 0.08); }
+    .tab-btn:hover { color: var(--wb-ink); }
+    .tab-btn[aria-selected="true"] { color: var(--wb-ink); font-weight: 600; }
 
-    .code-body { padding: 16px 18px; }
-    .code-body pre {
-      margin: 0;
-      color: var(--zen-code-fg);
-      font-size: 12.5px;
-      line-height: 1.65;
-      white-space: pre-wrap;
-      word-break: break-word;
+    .code-shell {
+      position: relative;
+      border-radius: 14px;
+      background: var(--wb-code-bg);
+      color: var(--wb-code-fg);
+      padding: 16px 46px 16px 18px;
       overflow-x: auto;
     }
-
+    .code-shell pre {
+      margin: 0; font-size: 12.5px; line-height: 1.65;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .code-copy-btn {
+      position: absolute; top: 10px; right: 10px;
+      color: var(--wb-code-muted); border-color: transparent; background: transparent;
+    }
+    .code-copy-btn:hover { color: var(--wb-code-fg); background: rgba(255, 255, 255, 0.1); }
     .run-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 12px;
-      flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
     .run-output {
-      margin: 12px 0 0;
-      padding: 14px 16px;
-      border-radius: var(--zen-radius-lg);
-      background: var(--zen-code-bg);
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-      color: var(--zen-code-fg);
-      font-family: var(--zen-mono);
-      font-size: 12px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-all;
+      margin: 0; padding: 14px 16px; border-radius: 12px;
+      background: var(--wb-muted); font-family: var(--wb-mono);
+      font-size: 12px; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-all;
     }
-    .run-output.is-err {
-      background: var(--zen-error-bg);
-      box-shadow: inset 2px 0 0 var(--zen-error);
-      border-radius: 0;
-      color: var(--zen-error-fg);
-    }
+    .run-output.is-err { background: var(--wb-danger-bg); color: var(--wb-danger-fg); }
 
     @media (max-width: 640px) {
-      .topbar { padding: 0 14px; }
-      .page { padding: 20px 14px 48px; }
-      .stage-head { flex-direction: column; gap: 4px; margin-bottom: 14px; }
-      .probe-bar { grid-template-columns: 1fr 1fr; padding: 14px; }
-      .probe-bar #inviteInput, .probe-bar #refInput { grid-column: 1 / -1; }
-      .outcome { padding: 22px 16px 20px; }
-      .code-zone { padding: 16px; }
-      .code-body { padding: 14px; }
+      .probe-card { grid-template-columns: 1fr 1fr; padding: 12px; }
+      .probe-card #inviteInput, .probe-card #refInput { grid-column: 1 / -1; }
+      .panel { padding: 16px; }
     }
   </style>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="./">
-    <span class="brand-mark" aria-hidden="true">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-    </span>
-    <span>ReviewGuard</span>
-    <span class="brand-env">PROBE</span>
-  </a>
-  <nav class="topbar-actions" aria-label="页面导航">
-    <a class="btn btn-sm" href="./admin/">管理台</a>
-    <button type="button" class="btn btn-icon-sm btn-ghost" id="themeBtn" aria-label="切换主题">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-    </button>
-  </nav>
-</header>
+<main class="shell">
+  <header class="top-utility">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </span>
+      <span>ReviewGuard</span>
+    </a>
+    <nav class="utility-right" aria-label="页面导航">
+      <a class="pill-btn" href="./admin/">管理台</a>
+      <button type="button" class="pill-btn" id="themeBtn" aria-label="切换主题">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span id="themeLabel">暗色</span>
+      </button>
+    </nav>
+  </header>
 
-<main class="page">
-  <div class="stage-head">
-    <h1 class="stage-title">链路判定探测</h1>
-    <span class="stage-endpoint">GET /v1/decide</span>
-  </div>
+  <section class="page-header">
+    <div>
+      <h1>链路判定探测</h1>
+      <p>模拟访客请求与来源头，实时核验邀请码放行或拦截策略</p>
+    </div>
+    <span class="endpoint-chip">GET /v1/decide</span>
+  </section>
 
-  <div class="panel">
-    <form class="probe-bar" id="probeForm">
-      <input class="input mono" id="inviteInput" autocomplete="off" placeholder="邀请码 / 站点码" aria-label="邀请码">
-      <input class="input" id="refInput" autocomplete="off" placeholder="模拟来源 Referer（可选）" aria-label="模拟来源">
-      <button type="submit" class="btn btn-primary" id="checkBtn">检测</button>
-      <button type="button" class="btn" id="resetBtn">重置</button>
-    </form>
+  <form class="probe-card" id="probeForm">
+    <input class="input mono" id="inviteInput" autocomplete="off" placeholder="邀请码 / 站点码" aria-label="邀请码">
+    <input class="input" id="refInput" autocomplete="off" placeholder="模拟来源 Referer（可选）" aria-label="模拟来源">
+    <button type="submit" class="btn btn-primary btn-pill" id="checkBtn">检测</button>
+    <button type="button" class="btn btn-pill" id="resetBtn">重置</button>
+  </form>
 
-    <section class="outcome" id="outcomeCard" aria-live="polite">
-      <div class="outcome-head">
-        <div class="outcome-icon" id="outcomeIcon">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        </div>
-        <div>
-          <h2 class="outcome-title" id="outcomeTitle">等待检测</h2>
-          <p class="outcome-desc" id="outcomeDesc">输入邀请码开始探测真实放行与拦截结果</p>
-        </div>
+  <section class="panel" id="outcomeCard" aria-live="polite">
+    <div class="outcome-head">
+      <div class="outcome-icon" id="outcomeIcon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </div>
-
-      <div class="outcome-meta" id="outcomeMeta" hidden>
-        <div class="meta-item"><span class="meta-label">invite</span><span class="meta-val" id="metaInvite">—</span></div>
-        <div class="meta-item"><span class="meta-label">pass</span><span class="meta-val" id="metaPass">—</span></div>
-        <div class="meta-item"><span class="meta-label">code</span><span class="meta-val" id="metaCode">—</span></div>
+      <div>
+        <h2 class="outcome-title" id="outcomeTitle">等待检测</h2>
+        <p class="outcome-desc" id="outcomeDesc">输入邀请码开始探测真实放行与拦截结果</p>
       </div>
+    </div>
 
-      <div class="token-box" id="tokenBox" hidden>
-        <span class="token-url" id="tokenUrl"></span>
-        <button type="button" class="btn btn-ghost btn-icon-sm" id="copyUrlBtn" aria-label="复制当前地址">
-          <span class="icon-swap" id="copyUrlSwap">
-            <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-          </span>
-        </button>
-      </div>
-    </section>
+    <div class="kv-list" id="outcomeMeta" hidden>
+      <div class="kv-row"><span class="kv-k">invite</span><span class="kv-v" id="metaInvite">—</span></div>
+      <div class="kv-row"><span class="kv-k">pass</span><span class="kv-v" id="metaPass">—</span></div>
+      <div class="kv-row"><span class="kv-k">code</span><span class="kv-v" id="metaCode">—</span></div>
+    </div>
 
-    <section class="code-zone" aria-label="接入调用方法">
-      <div class="code-window">
-        <div class="code-head">
-          <div class="code-head-left">
-            <span class="win-dots" aria-hidden="true">
-              <span class="win-dot r"></span>
-              <span class="win-dot y"></span>
-              <span class="win-dot g"></span>
-            </span>
-            <div class="tabs" role="tablist">
-              <button type="button" class="tab-btn" role="tab" data-method="sdk" aria-selected="true">前端 SDK</button>
-              <button type="button" class="tab-btn" role="tab" data-method="server" aria-selected="false">后端透传</button>
-              <button type="button" class="tab-btn" role="tab" data-method="curl" aria-selected="false">cURL</button>
-              <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
-            </div>
-          </div>
-          <button type="button" class="btn btn-ghost btn-icon-sm code-copy-btn" id="copyCodeBtn" aria-label="复制代码">
-            <span class="icon-swap" id="copyCodeSwap">
-              <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-            </span>
-          </button>
-        </div>
-        <div class="code-body">
-          <pre><code id="methodCode"></code></pre>
-        </div>
-      </div>
+    <div class="token-box" id="tokenBox" hidden>
+      <span class="token-url" id="tokenUrl"></span>
+      <button type="button" class="btn btn-ghost btn-icon-sm" id="copyUrlBtn" aria-label="复制当前地址">
+        <span class="icon-swap" id="copyUrlSwap">
+          <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </span>
+      </button>
+    </div>
+  </section>
 
-      <div class="run-row">
-        <span class="muted" id="methodNote" style="font-size:12px"></span>
-        <button type="button" class="btn btn-sm" id="runMethodBtn">试跑一次</button>
+  <section class="panel" aria-label="接入调用方法">
+    <div class="panel-head">
+      <div class="segmented" role="tablist">
+        <span class="segmented-thumb" id="tabIndicator" aria-hidden="true"></span>
+        <button type="button" class="tab-btn" role="tab" data-method="sdk" aria-selected="true">前端 SDK</button>
+        <button type="button" class="tab-btn" role="tab" data-method="server" aria-selected="false">后端透传</button>
+        <button type="button" class="tab-btn" role="tab" data-method="curl" aria-selected="false">cURL</button>
       </div>
-      <pre class="run-output" id="runOutput" hidden></pre>
-    </section>
-  </div>
+      <button type="button" class="btn btn-sm btn-pill" id="runMethodBtn">试跑一次</button>
+    </div>
+    <div class="code-shell">
+      <pre><code id="methodCode"></code></pre>
+      <button type="button" class="btn btn-icon-sm code-copy-btn" id="copyCodeBtn" aria-label="复制代码">
+        <span class="icon-swap" id="copyCodeSwap">
+          <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </span>
+      </button>
+    </div>
+    <div class="run-row">
+      <span class="muted" id="methodNote" style="font-size:12px"></span>
+    </div>
+    <pre class="run-output" id="runOutput" hidden></pre>
+  </section>
 </main>
 
 <script src="./sdk.js"></script>
@@ -447,8 +310,12 @@
   };
 
   let activeMethod = "sdk";
-  const applyTheme = t => { document.documentElement.dataset.theme = t; localStorage.setItem(THEME_KEY, t); };
-  applyTheme(localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark");
+  const applyTheme = t => {
+    document.documentElement.dataset.theme = t;
+    localStorage.setItem(THEME_KEY, t);
+    $("themeLabel").textContent = t === "dark" ? "亮色" : "暗色";
+  };
+  applyTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
   $("themeBtn").addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 
   const currentInputs = () => ({ invite: $("inviteInput").value.trim(), ref: $("refInput").value.trim() });
@@ -482,7 +349,7 @@
     const active = document.querySelector(`.tab-btn[data-method="${activeMethod}"]`);
     if (!active) return;
     $("tabIndicator").style.width = active.offsetWidth + "px";
-    $("tabIndicator").style.transform = `translateX(${active.offsetLeft}px)`;
+    $("tabIndicator").style.transform = `translateX(${active.offsetLeft - 3}px)`;
   }
 
   function renderMethod() {
@@ -499,28 +366,22 @@
 
   function flashCopy(el) { el.classList.add("is-copied"); setTimeout(() => el.classList.remove("is-copied"), 1300); }
 
-  function setBodyGlow(state) {
-    document.body.classList.remove("state-pass", "state-block", "state-restrict");
-    if (state) document.body.classList.add("state-" + state);
-  }
-
   function renderOutcome(res, isPass) {
     const card = $("outcomeCard");
     const hardBlock = !res.ok;
     const state = isPass ? "pass" : hardBlock ? "block" : "restrict";
-    card.className = "outcome is-" + state;
-    setBodyGlow(state);
+    card.className = "panel is-" + state;
     $("outcomeIcon").innerHTML = isPass
-      ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="anim-check-circle"><path class="anim-check-path" d="M20 6L9 17l-5-5"/></svg>`
+      ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="anim-check-circle"><path class="anim-check-path" d="M20 6L9 17l-5-5"/></svg>`
       : hardBlock
-        ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>`
-        : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>`;
+        ? `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>`
+        : `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>`;
     $("outcomeTitle").textContent = isPass ? "已放行 · Success" : hardBlock ? "访问已拦截" : "访问未放行";
     $("outcomeDesc").textContent = REASON_MESSAGES[res.code] || (isPass ? REASON_MESSAGES.allowed : REASON_MESSAGES.restricted);
     const tone = "is-" + state;
     $("outcomeMeta").hidden = false;
     $("metaInvite").textContent = res.invite || "—";
-    $("metaPass").className = "meta-val " + tone;
+    $("metaPass").className = "kv-v " + tone;
     $("metaPass").textContent = String(res.pass);
     $("metaCode").textContent = res.code || "—";
     $("tokenBox").hidden = !res.linkToken;
@@ -541,8 +402,7 @@
     const { invite, ref } = currentInputs();
     if (!invite) {
       $("inviteInput").focus();
-      $("outcomeCard").className = "outcome";
-      setBodyGlow("");
+      $("outcomeCard").className = "panel";
       $("outcomeTitle").textContent = "等待检测";
       $("outcomeDesc").textContent = "请输入邀请码或站点码后再检测。";
       $("outcomeMeta").hidden = true;
@@ -565,8 +425,7 @@
         onBlock: r => renderOutcome(r, false)
       });
     } catch (err) {
-      $("outcomeCard").className = "outcome is-block";
-      setBodyGlow("block");
+      $("outcomeCard").className = "panel is-block";
       $("outcomeTitle").textContent = "检测请求失败";
       $("outcomeDesc").textContent = err.message || "无法连接判定服务。";
       $("outcomeMeta").hidden = true;
@@ -613,8 +472,7 @@
     renderMethod();
     if (invite) runGuardCheck();
     else {
-      $("outcomeCard").className = "outcome";
-      setBodyGlow("");
+      $("outcomeCard").className = "panel";
       $("outcomeTitle").textContent = "等待检测";
       $("outcomeDesc").textContent = "输入邀请码开始探测真实放行与拦截结果";
       $("outcomeMeta").hidden = true;
