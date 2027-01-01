@@ -1,32 +1,32 @@
 # ReviewGuard
 
-轻量级**多应用**活邀请链接访问控制服务（Go，零外部运行时依赖）。
+轻量级**多应用**动态渠道链接访问控制服务（Go，零外部运行时依赖）。
 
-按**应用（App）**隔离管理邀请链接、业务入口域名（`base_url`）、**强类型扩展字段与条件判定**、**策略继承与按应用覆盖**、**Referer / IPv4 地区拦截**、**粘性 Cookie** 与 **Umami 来源查看**。
+按**应用（App）**隔离管理渠道链接、业务入口域名（`base_url`）、**强类型扩展字段与条件判定**、**策略继承与按应用覆盖**、**Referer / IPv4 地区拦截**、**粘性 Cookie** 与 **Umami 来源查看**。
 
 ## 核心能力
 
-- **多应用切换**：单管理员令牌管理多个站点/应用，不同应用下允许**同名邀请码**（存储键 `app_id:code`），粘性 Cookie 与动态后缀 `s` 按应用隔离。
-- **业务入口域名（`base_url`）**：每个应用可配置默认入口地址（如 `https://llmprices.cn`、`https://hey-yx.com/xinyuan`），管理台「复制链接 / 测试」直接生成真实业务邀请链接。
+- **多应用切换**：单管理员令牌管理多个站点/应用，不同应用下允许**同名渠道码**（存储键 `app_id:code`，接口参数兼容 `invite`），粘性 Cookie 与动态后缀 `s` 按应用隔离。
+- **业务入口域名（`base_url`）**：每个应用可配置默认入口地址（如 `https://llmprices.cn`、`https://hey-yx.com/xinyuan`），管理台「复制链接 / 测试」直接生成真实业务渠道链接。
 - **策略继承 + 按应用覆盖**：IP 定位 Key 与 Umami 凭据全局共享；各应用可针对动态后缀、Cookie 时长、屏蔽来源、屏蔽地区等逐项勾选「覆盖」，未勾选自动继承全局默认。
-- **可扩展字段与条件判定**：按应用定义 `number` / `string` / `bool` 字段、默认值与可选判断条件（`>=`、`>`、`<=`、`<`、`==`、`!=`、`contains`）。邀请列表自动生成对应列并按类型渲染控件（数字框 / 文本框 / 开关），支持行内编辑；判定接口返回强类型 `values` 并保留兼容字符串 `params`。
-- **作为业务端唯一真源**：`account-oauth-hub` 收到 `?invite=CODE` 后直接向 ReviewGuard 查询（本地无记录也能即时生效），旧邀请管理页已收起，统一在 ReviewGuard 管理台维护。
+- **可扩展字段与条件判定**：按应用定义 `number` / `string` / `bool` 字段、默认值与可选判断条件（`>=`、`>`、`<=`、`<`、`==`、`!=`、`contains`）。渠道列表自动生成对应列并按类型渲染控件（数字框 / 文本框 / 开关），支持行内编辑；判定接口返回强类型 `values` 并保留兼容字符串 `params`。
+- **作为业务端唯一真源**：`account-oauth-hub` 收到 `?invite=CODE`（或应用自定义 `link_param`）后直接向 ReviewGuard 查询（本地无记录也能即时生效），旧渠道管理页已收起，统一在 ReviewGuard 管理台维护。
 
 ## 入口
 
 | 路径 | 说明 |
 | --- | --- |
 | `/` | 测试页（显示放行 / 拦截结果与接入代码） |
-| `/admin/` | 管理台（邀请放行 / 扩展字段 / 拦截策略 / Umami 来源） |
+| `/admin/` | 管理台（渠道链接 / 扩展字段 / 拦截策略 / Umami 来源） |
 | `/sdk.js` | 前端检测 SDK（`window.ReviewGuard`） |
 | `GET /v1/decide` | 公开判定接口 |
 | `GET /healthz` | 健康检查 |
 
 ## 界面预览
 
-| 测试页（拦截态 + 动态后缀 `s` + 接入代码） | 管理台 · 邀请放行（比例条 + 行内一键切换） |
+| 测试页（拦截态 + 动态后缀 `s` + 接入代码） | 管理台 · 渠道链接（比例条 + 行内一键切换） |
 | :---: | :---: |
-| ![测试页](docs/check-demo.png) | ![管理台邀请放行](docs/admin-invites.png) |
+| ![测试页](docs/check-demo.png) | ![管理台渠道链接](docs/admin-invites.png) |
 
 | 管理台 · 拦截策略（黑点掩码 + 问号 Popover） | 管理台 · Umami 来源（占比微条） |
 | :---: | :---: |
@@ -107,7 +107,11 @@ docker compose up -d --build
 
 ## 判定规则与返回码
 
-判定顺序：邀请存在 → 来源（Referer / URL 参数 / 来源 Cookie）→ 地区（IPv4 `ip2region_v4.xdb`）→ 阶段开关（放行 / 拦截）→ **扩展字段条件校验** → 动态后缀 `s` / 粘性 Cookie → 放行。
+> 完整流程图、返回码全量字段（含 `device_locked` / `permanent_lock`）及「有 App 的网页下载页」场景分析见 [docs/decision-flow.md](docs/decision-flow.md)。
+
+![ReviewGuard 判定流程图](docs/decision-flow.svg)
+
+判定顺序：设备永久锁（仅 `type=app` 且带 `deviceId`）→ 渠道码存在 → 启用开关 → 来源（Referer / URL 参数 / 来源 Cookie / UA 关键词）→ 地区（IPv4 `ip2region_v4.xdb`，兜底高德 → 腾讯）→ 阶段开关（放行 / 拦截）→ **扩展字段条件校验** → 动态后缀 `s` / 粘性 Cookie → 放行。
 
 ```http
 GET /v1/decide?app=default&invite=CODE&s=可选短值&ref=可选来源&points=800
@@ -137,9 +141,9 @@ GET /v1/decide?app=default&invite=CODE&s=可选短值&ref=可选来源&points=80
 | `source_blocked` | `false` | `false` | 命中来源拦截规则或来源 Cookie |
 | `region_blocked` | `false` | `false` | 命中屏蔽省/市 |
 | `region_unknown` | `false` | `false` | IP 地区未知且开启“未知地区默认拦截” |
-| `access_restricted` | `true` | `false` | 邀请处于限制期（未开放） |
-| `invite_disabled` | `true` | `false` | 邀请已停用（兼容旧数据） |
-| `invite_not_found` | `true` | `false` | 邀请不存在 |
+| `access_restricted` | `true` | `false` | 渠道处于限制期（未开放） |
+| `invite_disabled` | `true` | `false` | 渠道已停用（兼容旧数据） |
+| `invite_not_found` | `true` | `false` | 渠道码不存在 |
 | `token_invalid` | `true` | `false` | 动态后缀 `s` 无效或已过期 |
 | `session_locked` | `true` | `false` | 当前浏览器已有限制态粘性 Cookie |
 
@@ -149,14 +153,14 @@ GET /v1/decide?app=default&invite=CODE&s=可选短值&ref=可选来源&points=80
 
 | 方法与路径 | 说明 |
 | --- | --- |
-| `GET /api/admin/state` | 读取全局设置（密钥已脱敏）、所有应用与邀请 |
+| `GET /api/admin/state` | 读取全局设置（密钥已脱敏）、所有应用与渠道链接 |
 | `PUT /api/admin/settings` | 更新全局默认策略、IP 定位 Key 与 Umami 配置 |
 | `POST /api/admin/apps` | 新建/更新应用（`id`、`name`、`base_url`、`umami_site`） |
 | `PUT /api/admin/apps/fields` | 更新应用扩展字段 Schema（`key`、`label`、`type`、`op`、`default`） |
 | `PUT /api/admin/apps/policy` | 更新应用策略覆盖（传 `null` 恢复全部继承） |
-| `DELETE /api/admin/apps?id=APP` | 删除非默认应用及其邀请 |
-| `POST /api/admin/invites` | 新建/更新邀请（`app_id`、`code`、`note`、`live`、`params`） |
-| `DELETE /api/admin/invites?app=APP&code=CODE` | 删除指定应用下的邀请 |
+| `DELETE /api/admin/apps?id=APP` | 删除非默认应用及其渠道链接 |
+| `POST /api/admin/invites` | 新建/更新渠道链接（`app_id`、`code`、`note`、`live`、`params`） |
+| `DELETE /api/admin/invites?app=APP&code=CODE` | 删除指定应用下的渠道链接 |
 | `GET /api/admin/umami/referers` | 拉取 Umami 来源（支持 `site`、`range`、`limit`、`force=1`） |
 | `POST /api/admin/referers/block` | 将来源加入全局或当前应用覆盖的屏蔽规则 |
 

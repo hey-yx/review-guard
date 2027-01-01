@@ -860,7 +860,7 @@
       <div class="view-head">
         <div class="view-head-titles">
           <h1>渠道链接</h1>
-          <p class="view-desc" data-app-crumb>当前应用下的邀请码、放行状态与专属包入口</p>
+          <p class="view-desc" data-app-crumb>当前应用下的渠道码、放行状态与专属包入口</p>
         </div>
         <div class="toolbar">
           <div class="search-box" id="inviteSearchBox">
@@ -992,7 +992,7 @@
             <div class="setting-ctrl">
               <label class="ovr-toggle" hidden><input type="checkbox" class="wb-check" data-ovr-field="invite_default_review"><span>覆盖</span></label>
               <div class="setting-ctrl-inner">
-                <label class="switch"><input id="inviteDefaultReview" type="checkbox" aria-label="新邀请默认拦截"><span class="switch-track"></span></label>
+                <label class="switch"><input id="inviteDefaultReview" type="checkbox" aria-label="新渠道默认拦截"><span class="switch-track"></span></label>
               </div>
             </div>
           </div>
@@ -1017,7 +1017,7 @@
           <div class="setting-row" data-ovr-row="closed_cookie">
             <div class="setting-name">
               <span>关闭期写入普通页 Cookie</span>
-              <button type="button" class="help-btn" data-help="当邀请处于停用或未开放（拦截中）时，给访客浏览器写入一个长期 Cookie（默认 365 天）。后续即使你把该邀请切为放行，这个浏览器仍会继续看到普通页。" aria-label="关闭期写入普通页 Cookie 说明" aria-expanded="false">?</button>
+              <button type="button" class="help-btn" data-help="当渠道处于停用或未开放（拦截中）时，给访客浏览器写入一个长期 Cookie（默认 365 天）。后续即使你把该渠道切为放行，这个浏览器仍会继续看到普通页。" aria-label="关闭期写入普通页 Cookie 说明" aria-expanded="false">?</button>
             </div>
             <div class="setting-ctrl">
               <label class="ovr-toggle" hidden><input type="checkbox" class="wb-check" data-ovr-field="closed_cookie"><span>覆盖</span></label>
@@ -1332,7 +1332,7 @@
   </div>
 </div>
 
-<!-- 新建/编辑邀请弹窗 -->
+<!-- 新建/编辑渠道链接弹窗 -->
 <div id="inviteModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
   <form id="inviteForm" class="modal-panel">
     <div class="modal-head">
@@ -1422,7 +1422,7 @@
       </div>
       <div class="field-grid" style="grid-template-columns:1.4fr 1fr;gap:10px;margin-top:10px">
         <div>
-          <label class="field-label" for="appWebhookUrlInput">邀请变更 Webhook（可选，最多重试 1 次）</label>
+          <label class="field-label" for="appWebhookUrlInput">渠道变更 Webhook（可选，最多重试 1 次）</label>
           <input class="input mono" id="appWebhookUrlInput" autocomplete="off" placeholder="如 http://account-oauth-hub:8799/internal/rg-hook">
         </div>
         <div>
@@ -2166,7 +2166,7 @@
         </td>
         <td data-label="操作">
           <div class="row-actions">
-            ${isApkApp ? `<a class="btn btn-ghost btn-sm apk-action ico-down" href="${esc(apkDownloadUrl)}" target="_blank" rel="noopener" title="下载该邀请链接专属 APK（首次点击自动打包）"><span>APK</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></a>` : ""}
+            ${isApkApp ? `<a class="btn btn-ghost btn-sm apk-action ico-down" href="${esc(apkDownloadUrl)}" target="_blank" rel="noopener" title="下载该渠道链接专属 APK（首次点击自动打包）"><span>APK</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></a>` : ""}
             <button type="button" class="btn btn-ghost btn-sm" data-edit-code="${esc(i.code)}">编辑</button>
             <a class="btn btn-ghost btn-sm ico-ext" href="${esc(testUrl)}" target="_blank" rel="noopener"><span>测试</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg></a>
             <button type="button" class="btn btn-ghost btn-sm row-del-btn" data-del-code="${esc(i.code)}">删除</button>
@@ -2726,7 +2726,7 @@
     const delBtn = e.target.closest("[data-del-app]");
     if (delBtn) {
       const id = delBtn.dataset.delApp;
-      const ok = await askConfirm("删除应用", `确定删除应用「${id}」及其下的所有邀请码？`);
+      const ok = await askConfirm("删除应用", `确定删除应用「${id}」及其下的所有渠道码？`);
       if (!ok) return;
       try {
         await api("/api/admin/apps?id=" + encodeURIComponent(id), { method: "DELETE" });
@@ -2948,7 +2948,7 @@
   $("inviteForm").addEventListener("submit", async e => {
     e.preventDefault();
     const code = (editingInviteCode || $("inviteCode").value).trim();
-    if (!code) { toast("请输入邀请码", true); $("inviteCode").focus(); return; }
+    if (!code) { toast("请输入渠道码", true); $("inviteCode").focus(); return; }
     const params = {};
     inviteParamsDraft.forEach(r => {
       const k = (r.key || "").trim();

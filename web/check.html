@@ -231,13 +231,13 @@
   <section class="page-header">
     <div>
       <h1>链路判定探测</h1>
-      <p>模拟访客请求与来源头，实时核验邀请码放行或拦截策略</p>
+      <p>模拟访客请求与来源头，实时核验渠道码放行或拦截策略</p>
     </div>
     <span class="endpoint-chip">GET /v1/decide</span>
   </section>
 
   <form class="probe-card" id="probeForm">
-    <input class="input mono" id="inviteInput" autocomplete="off" placeholder="邀请码 / 站点码" aria-label="邀请码">
+    <input class="input mono" id="inviteInput" autocomplete="off" placeholder="渠道码 / 站点码" aria-label="渠道码">
     <input class="input" id="refInput" autocomplete="off" placeholder="模拟来源 Referer（可选）" aria-label="模拟来源">
     <button type="submit" class="btn btn-primary btn-pill" id="checkBtn">检测</button>
     <button type="button" class="btn btn-pill" id="resetBtn">重置</button>
@@ -250,7 +250,7 @@
       </div>
       <div>
         <h2 class="outcome-title" id="outcomeTitle">等待检测</h2>
-        <p class="outcome-desc" id="outcomeDesc">输入邀请码开始探测真实放行与拦截结果</p>
+        <p class="outcome-desc" id="outcomeDesc">输入渠道码开始探测真实放行与拦截结果</p>
       </div>
     </div>
 
@@ -310,8 +310,8 @@
     source_blocked: "命中来源 Referer 屏蔽规则，已拦截。",
     region_blocked: "当前 IP 地区命中屏蔽规则，已拦截。",
     region_unknown: "无法识别访问地区（已开启未知地区拦截）。",
-    invite_not_found: "未找到该邀请码 / 站点码。",
-    invite_disabled: "该邀请码已停用。",
+    invite_not_found: "未找到该渠道码 / 站点码。",
+    invite_disabled: "该渠道码已停用。",
     access_restricted: "当前处于拦截期，暂未开放放行。",
     token_invalid: "动态参数 s 无效或已过期。",
     session_locked: "当前会话已锁定为受限状态。",
@@ -414,7 +414,7 @@
       $("inviteInput").focus();
       $("outcomeCard").className = "panel";
       $("outcomeTitle").textContent = "等待检测";
-      $("outcomeDesc").textContent = "请输入邀请码或站点码后再检测。";
+      $("outcomeDesc").textContent = "请输入渠道码或站点码后再检测。";
       $("outcomeMeta").hidden = true;
       $("tokenBox").hidden = true;
       return;
@@ -451,7 +451,7 @@
     const out = $("runOutput");
     out.hidden = false;
     out.className = "run-output";
-    if (!invite) { out.classList.add("is-err"); out.textContent = "请先输入邀请码 / 站点码"; return; }
+    if (!invite) { out.classList.add("is-err"); out.textContent = "请先输入渠道码 / 站点码"; return; }
     $("runMethodBtn").disabled = true;
     try {
       const data = await ReviewGuard.decide(invite, { ref, syncFromUrl: false });
@@ -484,7 +484,7 @@
     else {
       $("outcomeCard").className = "panel";
       $("outcomeTitle").textContent = "等待检测";
-      $("outcomeDesc").textContent = "输入邀请码开始探测真实放行与拦截结果";
+      $("outcomeDesc").textContent = "输入渠道码开始探测真实放行与拦截结果";
       $("outcomeMeta").hidden = true;
       $("tokenBox").hidden = true;
     }
