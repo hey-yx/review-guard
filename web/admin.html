@@ -1042,15 +1042,6 @@
               </div>
             </div>
           </div>
-          <div class="setting-row" id="decoyRow">
-            <div class="setting-name">
-              <span>App 门面模式</span>
-              <button type="button" class="help-btn" data-help="开启后，所有未通过网关校验的 App 访问一律返回普通注册面（配合 App 内置门面页），不暴露邀请拦截逻辑；已登录会话不受影响。此为全局开关，不参与应用覆盖。" aria-label="App 门面模式说明" aria-expanded="false">?</button>
-            </div>
-            <div class="setting-ctrl">
-              <label class="switch"><input id="appDecoy" type="checkbox" aria-label="App 门面模式"><span class="switch-track"></span></label>
-            </div>
-          </div>
           <div class="setting-row" data-ovr-row="block_cookie_ttl_hours">
             <div class="setting-name">
               <span>来源拦截时长</span>
@@ -1410,13 +1401,22 @@
           <input class="input mono" id="appLinkParamInput" autocomplete="off" placeholder="默认 invite">
         </div>
       </div>
-      <div style="margin-top:10px">
-        <label class="field-label" for="appUmamiSiteInput">绑定 Umami 站点（可选）</label>
-        <select class="select" id="appUmamiSiteInput">
-          <option value="">不绑定（手动筛选）</option>
-        </select>
+      <div class="field-grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        <div>
+          <label class="field-label" for="appTypeInput">应用类型</label>
+          <select class="select" id="appTypeInput">
+            <option value="web">网站（Web · 不采集/锁定设备）</option>
+            <option value="app">App 客户端（启用设备锁）</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="appUmamiSiteInput">绑定 Umami 站点（可选）</label>
+          <select class="select" id="appUmamiSiteInput">
+            <option value="">不绑定（手动筛选）</option>
+          </select>
+        </div>
       </div>
-      <div style="margin-top:10px;border-top:1px solid var(--zen-border-muted);padding-top:10px">
+      <div id="appArtifactWrap" style="margin-top:10px;border-top:1px solid var(--zen-border-muted);padding-top:10px" hidden>
         <label class="field-label" for="appArtifactUrlInput">制品/APK 下载地址模板（可选，支持 {app} 与 {code}）</label>
         <input class="input mono" id="appArtifactUrlInput" autocomplete="off" placeholder="留空不显示；如 https://.../apk?app={app}&code={code}">
       </div>
@@ -1755,6 +1755,19 @@
     });
   }
 
+  function getEffectiveAppType(app) {
+    const raw = String((app && app.type) || "").trim().toLowerCase();
+    if (raw === "app" || raw === "web") return raw;
+    if (app && (app.artifact_url_template || app.id === "starisle" || app.id === "xinyuan")) return "app";
+    return "web";
+  }
+
+  function syncAppTypeFields() {
+    const sel = $("appTypeInput");
+    const wrap = $("appArtifactWrap");
+    if (sel && wrap) wrap.hidden = sel.value !== "app";
+  }
+
   function renderAppsModalList() {
     const list = $("appsList");
     if (!list) return;
@@ -1762,8 +1775,10 @@
     const invites = Object.values((adminState && adminState.invites) || {});
     list.innerHTML = apps.map(a => {
       const cnt = invites.filter(i => (i.app_id || "default") === a.id).length;
+      const appType = getEffectiveAppType(a);
+      const typeLabel = appType === "app" ? "APP" : "网站";
       const paramTag = a.link_param && a.link_param !== "invite" ? `?${a.link_param}=` : "";
-      const meta = [a.id, a.base_url || "", paramTag, a.umami_site ? `Umami: ${a.umami_site}` : "", `${cnt} 条链接`].filter(Boolean).join(" · ");
+      const meta = [typeLabel, a.id, a.base_url || "", paramTag, a.umami_site ? `Umami: ${a.umami_site}` : "", `${cnt} 条链接`].filter(Boolean).join(" · ");
       return `<div class="app-list-item">
         <div class="app-list-meta">
           <div class="app-list-name">${esc(a.name || a.id)}</div>
@@ -1946,8 +1961,6 @@
     $("closedTTLDays").value = has("closed_cookie_days") ? ovr.closed_cookie_days : (s.closed_cookie_days || 365);
     $("stickyReview").checked = has("sticky_review") ? !!ovr.sticky_review : !!s.sticky_review;
     $("reviewTTL").value = has("review_ttl_hours") ? ovr.review_ttl_hours : (s.review_ttl_hours || 24);
-    $("appDecoy").checked = !!s.app_decoy_enabled;
-    $("decoyRow").hidden = isAppMode;
     $("blockTTL").value = ovrBlockTTL ? ovr.block_cookie_ttl_hours : (s.block_cookie_ttl_hours || 24);
     $("failClosed").checked = ovrFailClosed ? !!ovr.fail_closed_region : !!s.fail_closed_region;
 
@@ -2393,7 +2406,6 @@
       const payload = {
         invite_default_review: $("inviteDefaultReview").checked,
         sticky_review: $("stickyReview").checked,
-        app_decoy_enabled: $("decoyRow").hidden ? undefined : $("appDecoy").checked,
         review_ttl_hours: Number($("reviewTTL").value) || 24,
         closed_cookie_enabled: $("closedCookie").checked,
         closed_cookie_days: Number($("closedTTLDays").value) || 365,
@@ -2669,17 +2681,23 @@
   function openAppsModal() {
     $("appIdInput").value = "";
     $("appNameInput").value = "";
+    if ($("appTypeInput")) {
+      $("appTypeInput").value = "web";
+      syncWbSelectTrigger($("appTypeInput"));
+    }
     $("appBaseUrlInput").value = "";
     $("appLinkParamInput").value = "";
     $("appUmamiSiteInput").value = "";
     syncWbSelectTrigger($("appUmamiSiteInput"));
     if ($("appArtifactUrlInput")) $("appArtifactUrlInput").value = "";
+    syncAppTypeFields();
     if ($("appWebhookUrlInput")) $("appWebhookUrlInput").value = "";
     if ($("appWebhookSecretInput")) $("appWebhookSecretInput").value = "";
     $("appIdInput").disabled = false;
     renderAppsModalList();
     openModal($("appsModal"));
   }
+  if ($("appTypeInput")) $("appTypeInput").addEventListener("change", syncAppTypeFields);
   $("manageAppsBtn").addEventListener("click", openAppsModal);
   $("appsModalClose").addEventListener("click", () => closeModal($("appsModal")));
   $("appsList").addEventListener("click", async e => {
@@ -2690,11 +2708,16 @@
       $("appIdInput").value = app.id;
       $("appIdInput").disabled = true;
       $("appNameInput").value = app.name || app.id;
+      if ($("appTypeInput")) {
+        $("appTypeInput").value = getEffectiveAppType(app);
+        syncWbSelectTrigger($("appTypeInput"));
+      }
       $("appBaseUrlInput").value = app.base_url || "";
       $("appLinkParamInput").value = app.link_param || "";
       $("appUmamiSiteInput").value = app.umami_site || "";
       syncWbSelectTrigger($("appUmamiSiteInput"));
       if ($("appArtifactUrlInput")) $("appArtifactUrlInput").value = app.artifact_url_template || "";
+      syncAppTypeFields();
       if ($("appWebhookUrlInput")) $("appWebhookUrlInput").value = app.webhook_url || "";
       if ($("appWebhookSecretInput")) $("appWebhookSecretInput").value = "";
       $("appNameInput").focus();
@@ -2723,28 +2746,34 @@
     e.preventDefault();
     const id = $("appIdInput").value.trim();
     const name = $("appNameInput").value.trim();
+    const type = $("appTypeInput") ? $("appTypeInput").value : "web";
     const base_url = $("appBaseUrlInput").value.trim();
     const link_param = $("appLinkParamInput").value.trim();
     const umami_site = $("appUmamiSiteInput").value.trim();
-    const artifact_url_template = $("appArtifactUrlInput") ? $("appArtifactUrlInput").value.trim() : "";
+    const artifact_url_template = (type === "app" && $("appArtifactUrlInput")) ? $("appArtifactUrlInput").value.trim() : "";
     const webhook_url = $("appWebhookUrlInput") ? $("appWebhookUrlInput").value.trim() : "";
     const webhook_secret = $("appWebhookSecretInput") ? $("appWebhookSecretInput").value.trim() : "";
     if (!id) { toast("请输入应用 ID", true); $("appIdInput").focus(); return; }
     const btn = $("saveAppBtn");
     btn.disabled = true;
     try {
-      const payload = { id, name: name || id, base_url, link_param, umami_site, artifact_url_template, webhook_url };
+      const payload = { id, name: name || id, type, base_url, link_param, umami_site, artifact_url_template, webhook_url };
       if (webhook_secret) payload.webhook_secret = webhook_secret;
       const res = await api("/api/admin/apps", { method: "POST", body: payload });
       const savedId = (res.app && res.app.id) || id;
       $("appIdInput").value = "";
       $("appIdInput").disabled = false;
       $("appNameInput").value = "";
+      if ($("appTypeInput")) {
+        $("appTypeInput").value = "web";
+        syncWbSelectTrigger($("appTypeInput"));
+      }
       $("appBaseUrlInput").value = "";
       $("appLinkParamInput").value = "";
       $("appUmamiSiteInput").value = "";
-    syncWbSelectTrigger($("appUmamiSiteInput"));
+      syncWbSelectTrigger($("appUmamiSiteInput"));
       if ($("appArtifactUrlInput")) $("appArtifactUrlInput").value = "";
+      syncAppTypeFields();
       if ($("appWebhookUrlInput")) $("appWebhookUrlInput").value = "";
       if ($("appWebhookSecretInput")) $("appWebhookSecretInput").value = "";
       toast(`已保存应用 ${savedId}`);

@@ -124,10 +124,15 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 	localLocked := localLockedRaw == "1" || localLockedRaw == "true" || localLockedRaw == "yes"
 	clientIP := s.clientIP(request)
 	normApp := normalizeAppID(appID)
-	if localLocked && deviceID != "" {
+	appCfg, _ := s.store.App(normApp)
+	if appCfg.ID == "" {
+		appCfg.ID = normApp
+	}
+	isAppClient := effectiveAppType(appCfg) == AppTypeApp
+	if isAppClient && localLocked && deviceID != "" {
 		_, _ = s.store.RecordDeviceLock(normApp, deviceID, inviteCode, "local_locked", clientIP)
 	}
-	if deviceID != "" {
+	if isAppClient && deviceID != "" {
 		if _, locked := s.store.GetDeviceLock(normApp, deviceID, true); locked {
 			resp := PublicDecision{
 				OK:            true,
@@ -176,16 +181,8 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 	if result.SetCookie != nil {
 		http.SetCookie(writer, result.SetCookie)
 	}
-	decoy := s.store.Snapshot().Settings.AppDecoyEnabled
-	if decoy {
-		// App 门面模式：未通过网关的访问一律走普通表单面，不暴露邀请拦截细节。
-		result.Decision.AllowOAuth = false
-		result.Decision.AllowRegistration = false
-		result.Decision.Mode = ModeForm
-		result.Decision.Reason = "app_decoy"
-	}
 	code := publicReasonCode(result.Decision.Reason)
-	permanentLock := !decoy && isPermanentLockCode(code)
+	permanentLock := isAppClient && isPermanentLockCode(code)
 	if permanentLock && deviceID != "" {
 		_, _ = s.store.RecordDeviceLock(result.AppID, deviceID, inviteCode, code, clientIP)
 	}
@@ -201,7 +198,6 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 	response.Allow.OAuth = result.Decision.AllowOAuth
 	response.Allow.Form = true
 	response.Allow.Registration = result.Decision.AllowRegistration
-	response.Decoy = decoy
 	response.Pass = response.OK && response.Allow.OAuth
 	writeJSON(writer, http.StatusOK, response)
 }
@@ -238,8 +234,6 @@ func publicReasonCode(reason string) string {
 		return "session_locked"
 	case "condition_failed":
 		return "condition_failed"
-	case "app_decoy":
-		return "app_decoy"
 	default:
 		return "restricted"
 	}
@@ -400,6 +394,7 @@ func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request
 	var body struct {
 		ID                  string  `json:"id"`
 		Name                string  `json:"name"`
+		Type                *string `json:"type"`
 		BaseURL             string  `json:"base_url"`
 		LinkParam           string  `json:"link_param"`
 		UmamiSite           string  `json:"umami_site"`
@@ -409,6 +404,10 @@ func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request
 	}
 	if err := decodeBody(request, &body); err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	if body.Type != nil && strings.TrimSpace(*body.Type) != "" && normalizeAppType(*body.Type) == "" {
+		writeError(writer, http.StatusBadRequest, "type must be web or app")
 		return
 	}
 	if body.WebhookURL != nil {
@@ -422,6 +421,11 @@ func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
+	}
+	if body.Type != nil && strings.TrimSpace(*body.Type) != "" {
+		if updated, terr := s.store.UpdateAppType(app.ID, *body.Type); terr == nil {
+			app = updated
+		}
 	}
 	if body.ArtifactURLTemplate != nil || body.WebhookURL != nil || body.WebhookSecret != nil {
 		art := app.ArtifactURLTemplate

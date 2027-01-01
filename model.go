@@ -37,9 +37,15 @@ type AppField struct {
 	Default string `json:"default,omitempty"`
 }
 
+const (
+	AppTypeWeb = "web"
+	AppTypeApp = "app"
+)
+
 type App struct {
 	ID                  string          `json:"id"`
 	Name                string          `json:"name"`
+	Type                string          `json:"type,omitempty"`
 	BaseURL             string          `json:"base_url,omitempty"`
 	LinkParam           string          `json:"link_param,omitempty"`
 	UmamiSite           string          `json:"umami_site,omitempty"`
@@ -55,7 +61,6 @@ type App struct {
 type Settings struct {
 	InviteDefaultReview bool              `json:"invite_default_review"`
 	StickyReview        bool              `json:"sticky_review"`
-	AppDecoyEnabled     bool              `json:"app_decoy_enabled"`
 	ReviewTTLHours      int               `json:"review_ttl_hours"`
 	ClosedCookieEnabled bool              `json:"closed_cookie_enabled"`
 	ClosedCookieDays    int               `json:"closed_cookie_days"`
@@ -161,6 +166,5 @@ type PublicDecision struct {
 		Form         bool `json:"form"`
 		Registration bool `json:"registration"`
 	} `json:"allow"`
-	Decoy         bool `json:"decoy,omitempty"`
 	PermanentLock bool `json:"permanent_lock,omitempty"`
 }

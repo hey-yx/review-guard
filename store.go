@@ -37,7 +37,6 @@ func defaultState() State {
 		Settings: Settings{
 			InviteDefaultReview: true,
 			StickyReview:        true,
-			AppDecoyEnabled:     false,
 			ReviewTTLHours:      24,
 			ClosedCookieEnabled: true,
 			ClosedCookieDays:    365,
@@ -431,6 +430,50 @@ func (s *Store) SaveAppFull(id, name, baseURL, linkParam, umamiSite string) (App
 	return app, s.saveLocked()
 }
 
+func normalizeAppType(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "web", "website", "site", "h5":
+		return AppTypeWeb
+	case "app", "android", "ios", "mobile", "client":
+		return AppTypeApp
+	default:
+		return ""
+	}
+}
+
+func effectiveAppType(app App) string {
+	if t := normalizeAppType(app.Type); t != "" {
+		return t
+	}
+	if strings.TrimSpace(app.ArtifactURLTemplate) != "" {
+		return AppTypeApp
+	}
+	switch normalizeAppID(app.ID) {
+	case "starisle", "xinyuan":
+		return AppTypeApp
+	default:
+		return AppTypeWeb
+	}
+}
+
+func (s *Store) UpdateAppType(id, appType string) (App, error) {
+	appID := normalizeAppID(id)
+	norm := normalizeAppType(appType)
+	if norm == "" {
+		return App{}, errors.New("app type must be web or app")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	app, ok := s.state.Apps[appID]
+	if !ok {
+		return App{}, ErrAppNotFound
+	}
+	app.Type = norm
+	app.UpdatedAt = time.Now().UTC()
+	s.state.Apps[appID] = app
+	return app, s.saveLocked()
+}
+
 func (s *Store) UpdateAppIntegrations(id, artifactURLTemplate, webhookURL, webhookSecret string, secretProvided bool) (App, error) {
 	appID := normalizeAppID(id)
 	s.mu.Lock()
@@ -793,7 +836,6 @@ func (s *Store) ListDeviceLocks(appID string) []DeviceLock {
 type SettingsUpdate struct {
 	InviteDefaultReview *bool              `json:"invite_default_review"`
 	StickyReview        *bool              `json:"sticky_review"`
-	AppDecoyEnabled     *bool              `json:"app_decoy_enabled"`
 	ReviewTTLHours      *int               `json:"review_ttl_hours"`
 	ClosedCookieEnabled *bool              `json:"closed_cookie_enabled"`
 	ClosedCookieDays    *int               `json:"closed_cookie_days"`
@@ -817,9 +859,6 @@ func (s *Store) UpdateSettings(update SettingsUpdate) (Settings, error) {
 	}
 	if update.StickyReview != nil {
 		s.state.Settings.StickyReview = *update.StickyReview
-	}
-	if update.AppDecoyEnabled != nil {
-		s.state.Settings.AppDecoyEnabled = *update.AppDecoyEnabled
 	}
 	if update.ReviewTTLHours != nil && *update.ReviewTTLHours > 0 {
 		s.state.Settings.ReviewTTLHours = *update.ReviewTTLHours

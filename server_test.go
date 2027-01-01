@@ -386,7 +386,7 @@ func TestAppFieldsTypedValuesAndConditions(t *testing.T) {
 	}
 }
 
-func TestDeviceLockDecoyAndWebhookValidation(t *testing.T) {
+func TestDeviceLockAndWebhookValidation(t *testing.T) {
 	store, err := NewStore(filepath.Join(t.TempDir(), "state.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -437,18 +437,7 @@ func TestDeviceLockDecoyAndWebhookValidation(t *testing.T) {
 		t.Fatalf("expected device_locked on subsequent open invite, got %+v", d2)
 	}
 
-	// 3. Global decoy switch does NOT permanently lock another device
-	req(http.MethodPut, "/api/admin/settings", `{"app_decoy_enabled":true}`)
-	r3 := httptest.NewRecorder()
-	h.ServeHTTP(r3, httptest.NewRequest(http.MethodGet, "/v1/decide?app=starisle&invite=OPEN1&deviceId=aid_decoy", nil))
-	var d3 PublicDecision
-	_ = json.Unmarshal(r3.Body.Bytes(), &d3)
-	if d3.PermanentLock || d3.Code != "app_decoy" {
-		t.Fatalf("expected non-permanent app_decoy, got %+v", d3)
-	}
-	req(http.MethodPut, "/api/admin/settings", `{"app_decoy_enabled":false}`)
-
-	// 4. Unlock restores access immediately
+	// 3. Unlock restores access immediately
 	if un := req(http.MethodPost, "/api/admin/device-locks/unlock", `{"app_id":"starisle","device_id":"aid_abc"}`); un.Code != http.StatusOK {
 		t.Fatalf("expected 200 on unlock, got %d", un.Code)
 	}
@@ -458,5 +447,30 @@ func TestDeviceLockDecoyAndWebhookValidation(t *testing.T) {
 	_ = json.Unmarshal(r4.Body.Bytes(), &d4)
 	if !d4.Pass || d4.PermanentLock {
 		t.Fatalf("expected access restored after unlock, got %+v", d4)
+	}
+
+	// 5. Web-type app skips device lock recording and checks entirely
+	if recWeb := req(http.MethodPost, "/api/admin/apps", `{"id":"mysite","name":"MySite","type":"web"}`); recWeb.Code != http.StatusOK {
+		t.Fatalf("expected 200 creating web app, got %d %s", recWeb.Code, recWeb.Body.String())
+	}
+	req(http.MethodPost, "/api/admin/invites", `{"app_id":"mysite","code":"WEBCLOSED","enabled":true,"live":false}`)
+	req(http.MethodPost, "/api/admin/invites", `{"app_id":"mysite","code":"WEBOPEN","enabled":true,"live":true}`)
+
+	rw1 := httptest.NewRecorder()
+	h.ServeHTTP(rw1, httptest.NewRequest(http.MethodGet, "/v1/decide?app=mysite&invite=WEBCLOSED&deviceId=browser_fp_1&localLocked=1", nil))
+	var dw1 PublicDecision
+	_ = json.Unmarshal(rw1.Body.Bytes(), &dw1)
+	if dw1.PermanentLock || dw1.Pass {
+		t.Fatalf("expected web app to skip permanent lock, got %+v", dw1)
+	}
+	if _, locked := store.GetDeviceLock("mysite", "browser_fp_1", false); locked {
+		t.Fatalf("expected web app not to persist device lock")
+	}
+	rw2 := httptest.NewRecorder()
+	h.ServeHTTP(rw2, httptest.NewRequest(http.MethodGet, "/v1/decide?app=mysite&invite=WEBOPEN&deviceId=browser_fp_1", nil))
+	var dw2 PublicDecision
+	_ = json.Unmarshal(rw2.Body.Bytes(), &dw2)
+	if !dw2.Pass {
+		t.Fatalf("expected web app open invite to stay accessible, got %+v", dw2)
 	}
 }
