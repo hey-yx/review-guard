@@ -368,3 +368,78 @@ func TestAppFieldsTypedValuesAndConditions(t *testing.T) {
 		t.Fatalf("expected condition_failed for channel=free, got %+v", d5)
 	}
 }
+
+func TestDeviceLockDecoyAndWebhookValidation(t *testing.T) {
+	store, err := NewStore(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := NewServer(BootstrapConfig{
+		AdminToken:    "tok",
+		CookieSecret:  "sec",
+		CookieName:    "_vs",
+		AllowedOrigins: []string{"*"},
+	}, store, NewGate(store, "sec", "_vs", false, nil))
+	h := server.Handler()
+	req := func(method, target, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, target, strings.NewReader(body))
+		r.Header.Set("Authorization", "Bearer tok")
+		r.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		return rec
+	}
+
+	// 1. Invalid webhook_url rejected
+	if rec := req(http.MethodPost, "/api/admin/apps", `{"id":"starisle","name":"StarIsle","webhook_url":"ftp://bad"}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid webhook_url, got %d", rec.Code)
+	}
+	// Valid app masks webhook_secret
+	recApp := req(http.MethodPost, "/api/admin/apps", `{"id":"starisle","name":"StarIsle","webhook_url":"http://127.0.0.1:9/hook","webhook_secret":"top-secret"}`)
+	if recApp.Code != http.StatusOK || strings.Contains(recApp.Body.String(), "top-secret") {
+		t.Fatalf("expected secret masked, got %d %s", recApp.Code, recApp.Body.String())
+	}
+
+	// 2. Closed invite permanently locks device; open invite stays locked
+	req(http.MethodPost, "/api/admin/invites", `{"app_id":"starisle","code":"CLOSED1","enabled":true,"live":false}`)
+	req(http.MethodPost, "/api/admin/invites", `{"app_id":"starisle","code":"OPEN1","enabled":true,"live":true}`)
+
+	r1 := httptest.NewRecorder()
+	h.ServeHTTP(r1, httptest.NewRequest(http.MethodGet, "/v1/decide?app=starisle&invite=CLOSED1&deviceId=aid_abc", nil))
+	var d1 PublicDecision
+	_ = json.Unmarshal(r1.Body.Bytes(), &d1)
+	if !d1.PermanentLock || d1.Pass {
+		t.Fatalf("expected permanent lock on closed invite, got %+v", d1)
+	}
+
+	r2 := httptest.NewRecorder()
+	h.ServeHTTP(r2, httptest.NewRequest(http.MethodGet, "/v1/decide?app=starisle&invite=OPEN1&deviceId=aid_abc", nil))
+	var d2 PublicDecision
+	_ = json.Unmarshal(r2.Body.Bytes(), &d2)
+	if !d2.PermanentLock || d2.Code != "device_locked" || d2.Pass {
+		t.Fatalf("expected device_locked on subsequent open invite, got %+v", d2)
+	}
+
+	// 3. Global decoy switch does NOT permanently lock another device
+	req(http.MethodPut, "/api/admin/settings", `{"app_decoy_enabled":true}`)
+	r3 := httptest.NewRecorder()
+	h.ServeHTTP(r3, httptest.NewRequest(http.MethodGet, "/v1/decide?app=starisle&invite=OPEN1&deviceId=aid_decoy", nil))
+	var d3 PublicDecision
+	_ = json.Unmarshal(r3.Body.Bytes(), &d3)
+	if d3.PermanentLock || d3.Code != "app_decoy" {
+		t.Fatalf("expected non-permanent app_decoy, got %+v", d3)
+	}
+	req(http.MethodPut, "/api/admin/settings", `{"app_decoy_enabled":false}`)
+
+	// 4. Unlock restores access immediately
+	if un := req(http.MethodPost, "/api/admin/device-locks/unlock", `{"app_id":"starisle","device_id":"aid_abc"}`); un.Code != http.StatusOK {
+		t.Fatalf("expected 200 on unlock, got %d", un.Code)
+	}
+	r4 := httptest.NewRecorder()
+	h.ServeHTTP(r4, httptest.NewRequest(http.MethodGet, "/v1/decide?app=starisle&invite=OPEN1&deviceId=aid_abc", nil))
+	var d4 PublicDecision
+	_ = json.Unmarshal(r4.Body.Bytes(), &d4)
+	if !d4.Pass || d4.PermanentLock {
+		t.Fatalf("expected access restored after unlock, got %+v", d4)
+	}
+}

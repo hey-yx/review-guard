@@ -109,7 +109,7 @@
     }
     .param-cell-input::placeholder { color: var(--zen-fg-disabled); }
     .param-cell-input:hover { background: var(--zen-interactive-bg); }
-    .param-cell-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-primary); box-shadow: 0 0 0 3px rgba(48, 128, 255, 0.14); }
+    .param-cell-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-fg); box-shadow: 0 0 0 2px var(--zen-interactive-bg-hover); }
     .param-th { font-size: 12px; min-width: 84px; }
     .param-th-op { font-family: var(--zen-mono); font-size: 11px; color: var(--zen-fg-muted); font-weight: 500; margin-left: 3px; }
     .fields-list { display: flex; flex-direction: column; gap: 10px; max-width: 860px; }
@@ -253,7 +253,7 @@
     }
     .note-input::placeholder { color: var(--zen-fg-disabled); }
     .note-input:hover { background: var(--zen-interactive-bg); }
-    .note-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-primary); box-shadow: 0 0 0 3px rgba(48, 128, 255, 0.14); }
+    .note-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-fg); box-shadow: 0 0 0 2px var(--zen-interactive-bg-hover); }
     .inline-toggle {
       display: inline-flex;
       align-items: center;
@@ -365,7 +365,7 @@
     }
     .region-trigger:hover { border-color: var(--zen-border-strong); color: var(--zen-fg); }
     .region-trigger.has-value { color: var(--zen-fg); }
-    .region-trigger[aria-expanded="true"] { border-color: var(--zen-primary); box-shadow: 0 0 0 3px rgba(48, 128, 255, 0.16); }
+    .region-trigger[aria-expanded="true"] { border-color: var(--zen-fg); box-shadow: 0 0 0 2px var(--zen-interactive-bg-hover); }
     .region-trigger-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .region-popover {
       position: fixed; z-index: 10002; width: min(500px, calc(100vw - 24px));
@@ -417,7 +417,7 @@
       .region-cols { grid-template-columns: 104px 1fr; height: 260px; }
     }
 
-    /* 问号提示按钮与反相 Popover（Umami Zen） */
+    /* 问号提示按钮与反相 Popover（Resend 极简风格） */
     .help-btn {
       display: inline-flex; align-items: center; justify-content: center;
       width: 15px; height: 15px; padding: 0; border-radius: 50%;
@@ -639,6 +639,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3"/><path d="M12 11v7"/><path d="M17 7v11"/></svg>
         Umami 来源
       </button>
+      <button type="button" class="nav-item" data-tab="locks">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        设备锁
+      </button>
       <button type="button" class="nav-item" data-tab="guide">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         使用指南
@@ -690,6 +694,7 @@
       <button type="button" class="nav-item" data-tab="fields">扩展字段</button>
       <button type="button" class="nav-item" data-tab="policy">拦截策略</button>
       <button type="button" class="nav-item" data-tab="umami">Umami 来源</button>
+      <button type="button" class="nav-item" data-tab="locks">设备锁</button>
       <button type="button" class="nav-item" data-tab="global">全局设置</button>
       <button type="button" class="nav-item" data-tab="guide">使用指南</button>
       <button type="button" class="nav-item" id="mobileTokenBtn" hidden>切换令牌</button>
@@ -837,6 +842,15 @@
               </div>
             </div>
           </div>
+          <div class="setting-row" id="decoyRow">
+            <div class="setting-name">
+              <span>App 门面模式</span>
+              <button type="button" class="help-btn" data-help="开启后，所有未通过网关校验的 App 访问一律返回普通注册面（配合 App 内置门面页），不暴露邀请拦截逻辑；已登录会话不受影响。此为全局开关，不参与应用覆盖。" aria-label="App 门面模式说明" aria-expanded="false">?</button>
+            </div>
+            <div class="setting-ctrl">
+              <label class="switch"><input id="appDecoy" type="checkbox" aria-label="App 门面模式"><span class="switch-track"></span></label>
+            </div>
+          </div>
           <div class="setting-row" data-ovr-row="block_cookie_ttl_hours">
             <div class="setting-name">
               <span>来源拦截时长</span>
@@ -976,6 +990,36 @@
       </div>
     </section>
 
+    <!-- 设备锁 -->
+    <section id="view-locks" hidden>
+      <div class="view-head">
+        <h1>设备锁</h1>
+        <div class="toolbar">
+          <input class="input" id="locksSearch" type="search" placeholder="搜索设备 ID / 链接码 / IP" style="width:220px" aria-label="搜索设备锁">
+          <button type="button" class="btn btn-sm" id="locksRefreshBtn">刷新</button>
+        </div>
+      </div>
+      <p class="setting-hint" style="margin-bottom:14px;font-size:13px;color:var(--zen-fg-muted)">
+        客户端命中关闭、审核拦截或来源/地区屏蔽链接后，会在此处永久锁定该设备（同一签名卸载重装或换新链接仍只展示普通页）；自测后可在此一键解锁。
+      </p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>设备 ID</th>
+              <th style="width:120px">触发链接</th>
+              <th style="width:130px">原因</th>
+              <th style="width:130px">IP</th>
+              <th class="num" style="width:72px">命中</th>
+              <th class="nowrap" style="width:120px">最近访问</th>
+              <th style="text-align:right;width:88px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="locksBody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- 使用指南 -->
     <section id="view-guide" hidden>
       <div class="view-head">
@@ -1002,7 +1046,7 @@
         <div class="policy-group">
           <h2 class="group-title">3. 按应用覆盖拦截策略</h2>
           <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
-            切换到非默认应用（如 <code>htlabs</code>、<code>xinyuan</code>）后进入「拦截策略」，每项规则旁会出现<strong>「覆盖」勾选框</strong>。未勾选表示自动继承全局默认；勾选后仅对该应用单独生效。
+            切换到非默认应用（如 <code>buddy</code>、<code>xinyuan</code>）后进入「拦截策略」，每项规则旁会出现<strong>「覆盖」勾选框</strong>。未勾选表示自动继承全局默认；勾选后仅对该应用单独生效。
           </p>
         </div>
 
@@ -1093,6 +1137,20 @@
           <option value="">不绑定（手动筛选）</option>
         </select>
       </div>
+      <div style="margin-top:10px;border-top:1px solid var(--zen-border-muted);padding-top:10px">
+        <label class="field-label" for="appArtifactUrlInput">制品/APK 下载地址模板（可选，支持 {app} 与 {code}）</label>
+        <input class="input mono" id="appArtifactUrlInput" autocomplete="off" placeholder="留空不显示；如 https://.../apk?app={app}&code={code}">
+      </div>
+      <div class="field-grid" style="grid-template-columns:1.4fr 1fr;gap:10px;margin-top:10px">
+        <div>
+          <label class="field-label" for="appWebhookUrlInput">邀请变更 Webhook（可选，最多重试 1 次）</label>
+          <input class="input mono" id="appWebhookUrlInput" autocomplete="off" placeholder="如 http://account-oauth-hub:8799/internal/rg-hook">
+        </div>
+        <div>
+          <label class="field-label" for="appWebhookSecretInput">Webhook 密钥（可选）</label>
+          <input class="input mono" id="appWebhookSecretInput" type="password" autocomplete="off" placeholder="留空不修改">
+        </div>
+      </div>
       <div class="modal-actions" style="margin-top:14px">
         <button type="button" class="btn" id="appsModalClose" style="margin-right:auto">关闭</button>
         <button type="submit" class="btn btn-primary" id="saveAppBtn">保存应用</button>
@@ -1137,7 +1195,7 @@
   const TAB_KEY = "rg_admin_tab";
   const APP_KEY = "rg_admin_app";
   const THEME_KEY = "rg_theme";
-  const TABS = ["invites", "fields", "policy", "umami", "global", "guide"];
+  const TABS = ["invites", "fields", "policy", "umami", "locks", "global", "guide"];
 
   function isGlobalPolicyMode() {
     return activeTab === "global" || activeAppId === "default";
@@ -1286,7 +1344,7 @@
       else btn.removeAttribute("aria-current");
     });
     if (!adminState) return;
-    ["invites", "fields", "policy", "umami", "guide"].forEach(t => {
+    ["invites", "fields", "policy", "umami", "locks", "guide"].forEach(t => {
       const el = $("view-" + t);
       if (!el) return;
       const show = t === tab || (t === "policy" && tab === "global");
@@ -1300,12 +1358,15 @@
     if (tab === "policy" || tab === "global") {
       fillPolicy(adminState.settings);
     }
+    if (tab === "locks") {
+      renderDeviceLocks();
+    }
   }
 
   function showAuth(errorMsg = "") {
     adminState = null;
     $("authView").hidden = false;
-    ["invites", "fields", "policy", "umami", "guide"].forEach(t => { const el = $("view-" + t); if (el) el.hidden = true; });
+    ["invites", "fields", "policy", "umami", "locks", "guide"].forEach(t => { const el = $("view-" + t); if (el) el.hidden = true; });
     $("tokenBtn").hidden = true;
     $("mobileTokenBtn").hidden = true;
     $("sidebarAppSwitcher").hidden = true;
@@ -1396,6 +1457,7 @@
       if ([...sel.options].some(o => o.value === app.umami_site)) sel.value = app.umami_site;
     }
     renderReferers(umamiItems);
+    renderDeviceLocks();
   }
 
   async function loadState(fromForm = false) {
@@ -1417,6 +1479,7 @@
         $("umamiSiteFilter").value = app.umami_site;
       }
       renderReferers(umamiItems);
+      renderDeviceLocks();
       showWorkspace();
       if (fromForm) toast("已连接管理台");
     } catch (err) {
@@ -1526,6 +1589,8 @@
     $("closedTTLDays").value = has("closed_cookie_days") ? ovr.closed_cookie_days : (s.closed_cookie_days || 365);
     $("stickyReview").checked = has("sticky_review") ? !!ovr.sticky_review : !!s.sticky_review;
     $("reviewTTL").value = has("review_ttl_hours") ? ovr.review_ttl_hours : (s.review_ttl_hours || 24);
+    $("appDecoy").checked = !!s.app_decoy_enabled;
+    $("decoyRow").hidden = isAppMode;
     $("blockTTL").value = ovrBlockTTL ? ovr.block_cookie_ttl_hours : (s.block_cookie_ttl_hours || 24);
     $("failClosed").checked = ovrFailClosed ? !!ovr.fail_closed_region : !!s.fail_closed_region;
 
@@ -1672,6 +1737,11 @@
     }
     tbody.innerHTML = rows.map((i, idx) => {
       const testUrl = inviteTestUrl(i.code);
+      const artTpl = String((app && app.artifact_url_template) || "").trim();
+      const apkDownloadUrl = artTpl
+        ? artTpl.replace(/\{app\}/g, encodeURIComponent(activeAppId)).replace(/\{code\}/g, encodeURIComponent(i.code))
+        : "";
+      const isApkApp = Boolean(apkDownloadUrl);
       const paramTds = paramCols.map(f => {
         const raw = (i.params && i.params[f.key]) || "";
         const title = f.label || f.key;
@@ -1713,6 +1783,7 @@
         </td>
         <td data-label="操作">
           <div class="row-actions">
+            ${isApkApp ? `<a class="btn btn-ghost btn-sm" href="${esc(apkDownloadUrl)}" target="_blank" rel="noopener" title="下载该邀请链接专属 APK（首次点击自动打包）">APK</a>` : ""}
             <button type="button" class="btn btn-ghost btn-sm" data-edit-code="${esc(i.code)}">编辑</button>
             <a class="btn btn-ghost btn-sm" href="${esc(testUrl)}" target="_blank" rel="noopener">测试</a>
             <button type="button" class="btn btn-ghost btn-sm" style="color:var(--zen-error-fg)" data-del-code="${esc(i.code)}">删除</button>
@@ -1726,6 +1797,62 @@
     const list = getEffectiveBlockedReferers().map(x => String(x).toLowerCase());
     const r = String(referer || "").toLowerCase();
     return list.some(rule => rule && (r === rule || r.includes(rule)));
+  }
+
+  function renderDeviceLocks() {
+    const tbody = $("locksBody");
+    if (!tbody || !adminState) return;
+    const kw = ($("locksSearch") ? $("locksSearch").value : "").trim().toLowerCase();
+    const rawMap = adminState.device_locks || {};
+    const rows = Object.values(rawMap)
+      .filter(r => {
+        if (!r) return false;
+        if (activeAppId && activeAppId !== "default" && (r.app_id || "default") !== activeAppId) return false;
+        if (!kw) return true;
+        return [r.device_id, r.invite_code, r.reason, r.client_ip, r.app_id]
+          .some(v => String(v || "").toLowerCase().includes(kw));
+      })
+      .sort((a, b) => new Date(b.last_seen_at || 0) - new Date(a.last_seen_at || 0));
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-state">${kw ? "没有匹配的锁定设备。" : "当前应用暂无已锁定设备。"}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `<tr>
+      <td data-label="设备 ID" class="mono" style="word-break:break-all">${esc(r.device_id || "")}</td>
+      <td data-label="触发链接" class="mono">${esc(r.invite_code || "—")}</td>
+      <td data-label="原因">${esc(r.reason || "—")}</td>
+      <td data-label="IP" class="mono">${esc(r.client_ip || "—")}</td>
+      <td data-label="命中" class="num tabular">${Number(r.hit_count || 1)}</td>
+      <td data-label="最近访问" class="nowrap muted tabular">${formatTime(r.last_seen_at)}</td>
+      <td data-label="操作" style="text-align:right">
+        <button type="button" class="btn btn-ghost btn-sm" data-unlock-app="${esc(r.app_id || "default")}" data-unlock-dev="${esc(r.device_id || "")}">解锁</button>
+      </td>
+    </tr>`).join("");
+  }
+
+  if ($("locksSearch")) {
+    $("locksSearch").addEventListener("input", () => renderDeviceLocks());
+  }
+  if ($("locksRefreshBtn")) {
+    $("locksRefreshBtn").addEventListener("click", () => loadState());
+  }
+  if ($("locksBody")) {
+    $("locksBody").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-unlock-dev]");
+      if (!btn) return;
+      const app_id = btn.dataset.unlockApp || "default";
+      const device_id = btn.dataset.unlockDev || "";
+      if (!device_id) return;
+      btn.disabled = true;
+      try {
+        await api("/api/admin/device-locks/unlock", { method: "POST", body: { app_id, device_id } });
+        toast("已解锁设备");
+        await loadState();
+      } catch (err) {
+        toast(err.message || "解锁失败", true);
+        btn.disabled = false;
+      }
+    });
   }
 
   function renderReferers(items) {
@@ -1829,6 +1956,7 @@
       const payload = {
         invite_default_review: $("inviteDefaultReview").checked,
         sticky_review: $("stickyReview").checked,
+        app_decoy_enabled: $("decoyRow").hidden ? undefined : $("appDecoy").checked,
         review_ttl_hours: Number($("reviewTTL").value) || 24,
         closed_cookie_enabled: $("closedCookie").checked,
         closed_cookie_days: Number($("closedTTLDays").value) || 365,
@@ -1950,6 +2078,9 @@
     $("appBaseUrlInput").value = "";
     $("appLinkParamInput").value = "";
     $("appUmamiSiteInput").value = "";
+    if ($("appArtifactUrlInput")) $("appArtifactUrlInput").value = "";
+    if ($("appWebhookUrlInput")) $("appWebhookUrlInput").value = "";
+    if ($("appWebhookSecretInput")) $("appWebhookSecretInput").value = "";
     $("appIdInput").disabled = false;
     renderAppsModalList();
     openModal($("appsModal"));
@@ -1968,6 +2099,9 @@
       $("appBaseUrlInput").value = app.base_url || "";
       $("appLinkParamInput").value = app.link_param || "";
       $("appUmamiSiteInput").value = app.umami_site || "";
+      if ($("appArtifactUrlInput")) $("appArtifactUrlInput").value = app.artifact_url_template || "";
+      if ($("appWebhookUrlInput")) $("appWebhookUrlInput").value = app.webhook_url || "";
+      if ($("appWebhookSecretInput")) $("appWebhookSecretInput").value = "";
       $("appNameInput").focus();
       return;
     }
@@ -1997,11 +2131,16 @@
     const base_url = $("appBaseUrlInput").value.trim();
     const link_param = $("appLinkParamInput").value.trim();
     const umami_site = $("appUmamiSiteInput").value.trim();
+    const artifact_url_template = $("appArtifactUrlInput") ? $("appArtifactUrlInput").value.trim() : "";
+    const webhook_url = $("appWebhookUrlInput") ? $("appWebhookUrlInput").value.trim() : "";
+    const webhook_secret = $("appWebhookSecretInput") ? $("appWebhookSecretInput").value.trim() : "";
     if (!id) { toast("请输入应用 ID", true); $("appIdInput").focus(); return; }
     const btn = $("saveAppBtn");
     btn.disabled = true;
     try {
-      const res = await api("/api/admin/apps", { method: "POST", body: { id, name: name || id, base_url, link_param, umami_site } });
+      const payload = { id, name: name || id, base_url, link_param, umami_site, artifact_url_template, webhook_url };
+      if (webhook_secret) payload.webhook_secret = webhook_secret;
+      const res = await api("/api/admin/apps", { method: "POST", body: payload });
       const savedId = (res.app && res.app.id) || id;
       $("appIdInput").value = "";
       $("appIdInput").disabled = false;
@@ -2009,6 +2148,9 @@
       $("appBaseUrlInput").value = "";
       $("appLinkParamInput").value = "";
       $("appUmamiSiteInput").value = "";
+      if ($("appArtifactUrlInput")) $("appArtifactUrlInput").value = "";
+      if ($("appWebhookUrlInput")) $("appWebhookUrlInput").value = "";
+      if ($("appWebhookSecretInput")) $("appWebhookSecretInput").value = "";
       toast(`已保存应用 ${savedId}`);
       activeAppId = savedId;
       localStorage.setItem(APP_KEY, activeAppId);

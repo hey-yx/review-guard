@@ -37,6 +37,7 @@ func defaultState() State {
 		Settings: Settings{
 			InviteDefaultReview: true,
 			StickyReview:        true,
+			AppDecoyEnabled:     false,
 			ReviewTTLHours:      24,
 			ClosedCookieEnabled: true,
 			ClosedCookieDays:    365,
@@ -50,8 +51,9 @@ func defaultState() State {
 		Apps: map[string]App{
 			DefaultAppID: defaultApp(now),
 		},
-		Invites:  map[string]Invite{},
-		Sessions: map[string]BrowserSession{},
+		Invites:     map[string]Invite{},
+		Sessions:    map[string]BrowserSession{},
+		DeviceLocks: map[string]DeviceLock{},
 	}
 }
 
@@ -91,6 +93,9 @@ func NewStore(path string) (*Store, error) {
 		}
 		app.BaseURL = strings.TrimRight(strings.TrimSpace(app.BaseURL), "/")
 		app.UmamiSite = strings.TrimSpace(app.UmamiSite)
+		app.ArtifactURLTemplate = strings.TrimSpace(app.ArtifactURLTemplate)
+		app.WebhookURL = strings.TrimSpace(app.WebhookURL)
+		app.WebhookSecret = strings.TrimSpace(app.WebhookSecret)
 		app.Fields = normalizeAppFields(app.Fields)
 		app.Policy = normalizePolicyOverride(app.Policy)
 		normalizedApps[id] = app
@@ -158,6 +163,12 @@ func NewStore(path string) (*Store, error) {
 	store.state.Settings.BlockedRegions = normalizeList(store.state.Settings.BlockedRegions)
 	store.state.Settings.BlockedReferers = parseReferers(store.state.Settings.BlockedReferers)
 	store.state.Settings.BlockedRefererNotes = normalizeNotes(store.state.Settings.BlockedRefererNotes)
+	if store.state.Sessions == nil {
+		store.state.Sessions = map[string]BrowserSession{}
+	}
+	if store.state.DeviceLocks == nil {
+		store.state.DeviceLocks = map[string]DeviceLock{}
+	}
 	return store, nil
 }
 
@@ -420,6 +431,24 @@ func (s *Store) SaveAppFull(id, name, baseURL, linkParam, umamiSite string) (App
 	return app, s.saveLocked()
 }
 
+func (s *Store) UpdateAppIntegrations(id, artifactURLTemplate, webhookURL, webhookSecret string, secretProvided bool) (App, error) {
+	appID := normalizeAppID(id)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	app, ok := s.state.Apps[appID]
+	if !ok {
+		return App{}, ErrAppNotFound
+	}
+	app.ArtifactURLTemplate = strings.TrimSpace(artifactURLTemplate)
+	app.WebhookURL = strings.TrimSpace(webhookURL)
+	if secretProvided {
+		app.WebhookSecret = strings.TrimSpace(webhookSecret)
+	}
+	app.UpdatedAt = time.Now().UTC()
+	s.state.Apps[appID] = app
+	return app, s.saveLocked()
+}
+
 func (s *Store) UpdateAppPolicy(id string, policy *PolicyOverride) (App, error) {
 	appID := normalizeAppID(id)
 	s.mu.Lock()
@@ -619,22 +648,165 @@ func (s *Store) SaveSession(id string, session BrowserSession) error {
 	return s.saveLocked()
 }
 
+const maxDeviceLocks = 5000
+
+func deviceLockKey(appID, deviceID string) string {
+	return normalizeAppID(appID) + ":" + strings.TrimSpace(deviceID)
+}
+
+func (s *Store) GetDeviceLock(appID, deviceID string, recordHit bool) (DeviceLock, bool) {
+	dev := strings.TrimSpace(deviceID)
+	if dev == "" {
+		return DeviceLock{}, false
+	}
+	key := deviceLockKey(appID, dev)
+	if !recordHit {
+		s.mu.RLock()
+		lock, ok := s.state.DeviceLocks[key]
+		s.mu.RUnlock()
+		return lock, ok
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lock, ok := s.state.DeviceLocks[key]
+	if !ok {
+		return DeviceLock{}, false
+	}
+	now := time.Now().UTC()
+	shouldPersist := now.Sub(lock.LastSeenAt) >= 30*time.Second
+	lock.HitCount++
+	lock.LastSeenAt = now
+	s.state.DeviceLocks[key] = lock
+	if shouldPersist {
+		_ = s.saveLocked()
+	}
+	return lock, true
+}
+
+func (s *Store) RecordDeviceLock(appID, deviceID, inviteCode, reason, clientIP string) (DeviceLock, error) {
+	dev := strings.TrimSpace(deviceID)
+	if dev == "" {
+		return DeviceLock{}, nil
+	}
+	if len(dev) > 128 {
+		dev = dev[:128]
+	}
+	app := normalizeAppID(appID)
+	key := deviceLockKey(app, dev)
+	now := time.Now().UTC()
+	inv := normalizeCode(inviteCode)
+	rsn := strings.TrimSpace(reason)
+	if rsn == "" {
+		rsn = "closed_link"
+	}
+	ip := strings.TrimSpace(clientIP)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.state.DeviceLocks == nil {
+		s.state.DeviceLocks = map[string]DeviceLock{}
+	}
+	lock, exists := s.state.DeviceLocks[key]
+	if exists {
+		lock.HitCount++
+		lock.LastSeenAt = now
+		if lock.InviteCode == "" && inv != "" {
+			lock.InviteCode = inv
+		}
+		if lock.Reason == "" {
+			lock.Reason = rsn
+		}
+		if ip != "" {
+			lock.ClientIP = ip
+		}
+	} else {
+		// 容量上限保护：避免异常流量无限膨胀 state.json
+		if len(s.state.DeviceLocks) >= maxDeviceLocks {
+			var oldestKey string
+			var oldestTime time.Time
+			for k, item := range s.state.DeviceLocks {
+				if oldestKey == "" || item.LastSeenAt.Before(oldestTime) {
+					oldestKey = k
+					oldestTime = item.LastSeenAt
+				}
+			}
+			if oldestKey != "" {
+				delete(s.state.DeviceLocks, oldestKey)
+			}
+		}
+		lock = DeviceLock{
+			AppID:       app,
+			DeviceID:    dev,
+			InviteCode:  inv,
+			Reason:      rsn,
+			ClientIP:    ip,
+			HitCount:    1,
+			FirstSeenAt: now,
+			LastSeenAt:  now,
+		}
+	}
+	s.state.DeviceLocks[key] = lock
+	return lock, s.saveLocked()
+}
+
+func (s *Store) UnlockDeviceLock(appID, deviceID string) (bool, error) {
+	dev := strings.TrimSpace(deviceID)
+	if dev == "" {
+		return false, nil
+	}
+	key := deviceLockKey(appID, dev)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.state.DeviceLocks[key]; !ok {
+		return false, nil
+	}
+	delete(s.state.DeviceLocks, key)
+	return true, s.saveLocked()
+}
+
+func (s *Store) ListDeviceLocks(appID string) []DeviceLock {
+	filter := strings.TrimSpace(appID)
+	if filter != "" {
+		filter = normalizeAppID(filter)
+	}
+	s.mu.RLock()
+	out := make([]DeviceLock, 0, len(s.state.DeviceLocks))
+	for _, lock := range s.state.DeviceLocks {
+		if filter != "" && normalizeAppID(lock.AppID) != filter {
+			continue
+		}
+		out = append(out, lock)
+	}
+	s.mu.RUnlock()
+	// 按最近命中时间倒序（插入排序避免额外包依赖，n<=5000 且通常很小）
+	for i := 1; i < len(out); i++ {
+		cur := out[i]
+		j := i - 1
+		for j >= 0 && out[j].LastSeenAt.Before(cur.LastSeenAt) {
+			out[j+1] = out[j]
+			j--
+		}
+		out[j+1] = cur
+	}
+	return out
+}
+
 type SettingsUpdate struct {
-	InviteDefaultReview *bool        `json:"invite_default_review"`
-	StickyReview        *bool        `json:"sticky_review"`
-	ReviewTTLHours      *int         `json:"review_ttl_hours"`
-	ClosedCookieEnabled *bool        `json:"closed_cookie_enabled"`
-	ClosedCookieDays    *int         `json:"closed_cookie_days"`
-	BlockCookieTTLHours *int         `json:"block_cookie_ttl_hours"`
-	DynamicLinks        *bool        `json:"dynamic_links"`
-	DynamicLinkTTLHours *int         `json:"dynamic_link_ttl_hours"`
+	InviteDefaultReview *bool              `json:"invite_default_review"`
+	StickyReview        *bool              `json:"sticky_review"`
+	AppDecoyEnabled     *bool              `json:"app_decoy_enabled"`
+	ReviewTTLHours      *int               `json:"review_ttl_hours"`
+	ClosedCookieEnabled *bool              `json:"closed_cookie_enabled"`
+	ClosedCookieDays    *int               `json:"closed_cookie_days"`
+	BlockCookieTTLHours *int               `json:"block_cookie_ttl_hours"`
+	DynamicLinks        *bool              `json:"dynamic_links"`
+	DynamicLinkTTLHours *int               `json:"dynamic_link_ttl_hours"`
 	BlockedRegions      *[]string          `json:"blocked_regions"`
 	BlockedReferers     *[]string          `json:"blocked_referers"`
 	BlockedRefererNotes *map[string]string `json:"blocked_referer_notes"`
 	FailClosedRegion    *bool              `json:"fail_closed_region"`
-	AmapIPAPIKey        *string      `json:"amap_ip_api_key"`
-	TencentIPAPIKey     *string      `json:"tencent_ip_api_key"`
-	Umami               *UmamiConfig `json:"umami"`
+	AmapIPAPIKey        *string            `json:"amap_ip_api_key"`
+	TencentIPAPIKey     *string            `json:"tencent_ip_api_key"`
+	Umami               *UmamiConfig       `json:"umami"`
 }
 
 func (s *Store) UpdateSettings(update SettingsUpdate) (Settings, error) {
@@ -645,6 +817,9 @@ func (s *Store) UpdateSettings(update SettingsUpdate) (Settings, error) {
 	}
 	if update.StickyReview != nil {
 		s.state.Settings.StickyReview = *update.StickyReview
+	}
+	if update.AppDecoyEnabled != nil {
+		s.state.Settings.AppDecoyEnabled = *update.AppDecoyEnabled
 	}
 	if update.ReviewTTLHours != nil && *update.ReviewTTLHours > 0 {
 		s.state.Settings.ReviewTTLHours = *update.ReviewTTLHours

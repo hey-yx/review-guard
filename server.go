@@ -1,16 +1,22 @@
 package main
 
 import (
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/subtle"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 //go:embed web/tokens.css web/admin.html web/check.html
@@ -54,6 +60,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/admin/invites", s.withAdmin(s.handleDeleteInvite))
 	mux.HandleFunc("GET /api/admin/umami/referers", s.withAdmin(s.handleUmamiReferers))
 	mux.HandleFunc("POST /api/admin/referers/block", s.withAdmin(s.handleBlockReferer))
+	mux.HandleFunc("GET /api/admin/device-locks", s.withAdmin(s.handleListDeviceLocks))
+	mux.HandleFunc("POST /api/admin/device-locks/unlock", s.withAdmin(s.handleUnlockDeviceLock))
 	return s.securityHeaders(mux)
 }
 
@@ -97,6 +105,39 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 		}
 	}
 	extraReferer := strings.TrimSpace(request.URL.Query().Get("ref"))
+	deviceID := strings.TrimSpace(q.Get("deviceId"))
+	if deviceID == "" {
+		deviceID = strings.TrimSpace(q.Get("device_id"))
+	}
+	if deviceID == "" {
+		deviceID = strings.TrimSpace(q.Get("androidId"))
+	}
+	if len(deviceID) > 128 {
+		deviceID = deviceID[:128]
+	}
+	localLockedRaw := strings.ToLower(strings.TrimSpace(q.Get("localLocked")))
+	localLocked := localLockedRaw == "1" || localLockedRaw == "true" || localLockedRaw == "yes"
+	clientIP := s.clientIP(request)
+	normApp := normalizeAppID(appID)
+	if localLocked && deviceID != "" {
+		_, _ = s.store.RecordDeviceLock(normApp, deviceID, inviteCode, "local_locked", clientIP)
+	}
+	if deviceID != "" {
+		if _, locked := s.store.GetDeviceLock(normApp, deviceID, true); locked {
+			resp := PublicDecision{
+				OK:            true,
+				Pass:          false,
+				Code:          "device_locked",
+				App:           normApp,
+				PermanentLock: true,
+			}
+			resp.Allow.OAuth = false
+			resp.Allow.Form = true
+			resp.Allow.Registration = false
+			writeJSON(writer, http.StatusOK, resp)
+			return
+		}
+	}
 	cookie, _ := request.Cookie(s.config.CookieName)
 	cookieValue := ""
 	if cookie != nil {
@@ -130,19 +171,44 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 	if result.SetCookie != nil {
 		http.SetCookie(writer, result.SetCookie)
 	}
+	decoy := s.store.Snapshot().Settings.AppDecoyEnabled
+	if decoy {
+		// App 门面模式：未通过网关的访问一律走普通表单面，不暴露邀请拦截细节。
+		result.Decision.AllowOAuth = false
+		result.Decision.AllowRegistration = false
+		result.Decision.Mode = ModeForm
+		result.Decision.Reason = "app_decoy"
+	}
+	code := publicReasonCode(result.Decision.Reason)
+	permanentLock := !decoy && isPermanentLockCode(code)
+	if permanentLock && deviceID != "" {
+		_, _ = s.store.RecordDeviceLock(result.AppID, deviceID, inviteCode, code, clientIP)
+	}
 	response := PublicDecision{
-		OK:        result.Decision.Mode != ModeBlocked,
-		Code:      publicReasonCode(result.Decision.Reason),
-		App:       result.AppID,
-		LinkToken: result.LinkToken,
-		Params:    result.Params,
-		Values:    result.Values,
+		OK:            result.Decision.Mode != ModeBlocked,
+		Code:          code,
+		App:           result.AppID,
+		LinkToken:     result.LinkToken,
+		Params:        result.Params,
+		Values:        result.Values,
+		PermanentLock: permanentLock,
 	}
 	response.Allow.OAuth = result.Decision.AllowOAuth
 	response.Allow.Form = true
 	response.Allow.Registration = result.Decision.AllowRegistration
+	response.Decoy = decoy
 	response.Pass = response.OK && response.Allow.OAuth
 	writeJSON(writer, http.StatusOK, response)
+}
+
+func isPermanentLockCode(code string) bool {
+	switch code {
+	case "invite_disabled", "access_restricted", "session_locked", "source_blocked",
+		"region_blocked", "region_unknown", "token_invalid", "condition_failed", "device_locked":
+		return true
+	default:
+		return false
+	}
 }
 
 func publicReasonCode(reason string) string {
@@ -167,6 +233,8 @@ func publicReasonCode(reason string) string {
 		return "session_locked"
 	case "condition_failed":
 		return "condition_failed"
+	case "app_decoy":
+		return "app_decoy"
 	default:
 		return "restricted"
 	}
@@ -238,7 +306,53 @@ func (s *Server) redactSettings(settings Settings) Settings {
 func (s *Server) handleAdminState(writer http.ResponseWriter, _ *http.Request) {
 	state := s.store.Snapshot()
 	state.Settings = s.redactSettings(state.Settings)
+	for id, app := range state.Apps {
+		if app.WebhookSecret != "" {
+			app.WebhookSecret = "********"
+			state.Apps[id] = app
+		}
+	}
 	writeJSON(writer, http.StatusOK, state)
+}
+
+func (s *Server) handleListDeviceLocks(writer http.ResponseWriter, request *http.Request) {
+	appID := strings.TrimSpace(request.URL.Query().Get("app"))
+	if appID == "" {
+		appID = strings.TrimSpace(request.URL.Query().Get("app_id"))
+	}
+	locks := s.store.ListDeviceLocks(appID)
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "locks": locks})
+}
+
+func (s *Server) handleUnlockDeviceLock(writer http.ResponseWriter, request *http.Request) {
+	var body struct {
+		AppID    string `json:"app_id"`
+		App      string `json:"app"`
+		DeviceID string `json:"device_id"`
+		Device   string `json:"deviceId"`
+	}
+	if err := decodeBody(request, &body); err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	appID := strings.TrimSpace(body.AppID)
+	if appID == "" {
+		appID = strings.TrimSpace(body.App)
+	}
+	deviceID := strings.TrimSpace(body.DeviceID)
+	if deviceID == "" {
+		deviceID = strings.TrimSpace(body.Device)
+	}
+	if appID == "" || deviceID == "" {
+		writeError(writer, http.StatusBadRequest, "app_id and device_id are required")
+		return
+	}
+	removed, err := s.store.UnlockDeviceLock(appID, deviceID)
+	if err != nil {
+		writeError(writer, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "removed": removed})
 }
 
 func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.Request) {
@@ -279,20 +393,55 @@ func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.R
 
 func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request) {
 	var body struct {
-		ID        string `json:"id"`
-		Name      string `json:"name"`
-		BaseURL   string `json:"base_url"`
-		LinkParam string `json:"link_param"`
-		UmamiSite string `json:"umami_site"`
+		ID                  string  `json:"id"`
+		Name                string  `json:"name"`
+		BaseURL             string  `json:"base_url"`
+		LinkParam           string  `json:"link_param"`
+		UmamiSite           string  `json:"umami_site"`
+		ArtifactURLTemplate *string `json:"artifact_url_template"`
+		WebhookURL          *string `json:"webhook_url"`
+		WebhookSecret       *string `json:"webhook_secret"`
 	}
 	if err := decodeBody(request, &body); err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
 	}
+	if body.WebhookURL != nil {
+		whCheck := strings.TrimSpace(*body.WebhookURL)
+		if whCheck != "" && !strings.HasPrefix(whCheck, "http://") && !strings.HasPrefix(whCheck, "https://") {
+			writeError(writer, http.StatusBadRequest, "webhook_url must start with http:// or https://")
+			return
+		}
+	}
 	app, err := s.store.SaveAppFull(body.ID, body.Name, body.BaseURL, body.LinkParam, body.UmamiSite)
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
+	}
+	if body.ArtifactURLTemplate != nil || body.WebhookURL != nil || body.WebhookSecret != nil {
+		art := app.ArtifactURLTemplate
+		if body.ArtifactURLTemplate != nil {
+			art = *body.ArtifactURLTemplate
+		}
+		wh := app.WebhookURL
+		if body.WebhookURL != nil {
+			wh = *body.WebhookURL
+		}
+		sec := ""
+		secProvided := false
+		if body.WebhookSecret != nil {
+			val := strings.TrimSpace(*body.WebhookSecret)
+			if val != "" && val != "********" {
+				sec = val
+				secProvided = true
+			}
+		}
+		if updated, uerr := s.store.UpdateAppIntegrations(app.ID, art, wh, sec, secProvided); uerr == nil {
+			app = updated
+		}
+	}
+	if app.WebhookSecret != "" {
+		app.WebhookSecret = "********"
 	}
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "app": app})
 }
@@ -380,7 +529,57 @@ func (s *Server) handleSaveInvite(writer http.ResponseWriter, request *http.Requ
 		writeError(writer, status, err.Error())
 		return
 	}
+	if app, ok := s.store.App(appID); ok && strings.TrimSpace(app.WebhookURL) != "" {
+		go dispatchInviteWebhook(app, "invite.saved", invite)
+	}
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "invite": invite})
+}
+
+func dispatchInviteWebhook(app App, event string, invite Invite) {
+	urlStr := strings.TrimSpace(app.WebhookURL)
+	if urlStr == "" {
+		return
+	}
+	payload, err := json.Marshal(map[string]any{
+		"event":  event,
+		"app_id": app.ID,
+		"code":   invite.Code,
+		"invite": invite,
+		"ts":     time.Now().UTC().Unix(),
+	})
+	if err != nil {
+		return
+	}
+	client := &http.Client{Timeout: 5 * time.Second}
+	// 严格最多尝试 2 次（初次 + 1 次重试），绝不无限重试
+	for attempt := 0; attempt < 2; attempt++ {
+		req, err := http.NewRequest(http.MethodPost, urlStr, bytes.NewReader(payload))
+		if err != nil {
+			return
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-RG-Event", event)
+		if app.WebhookSecret != "" {
+			mac := hmac.New(sha256.New, []byte(app.WebhookSecret))
+			_, _ = mac.Write(payload)
+			req.Header.Set("X-RG-Signature", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+		}
+		resp, err := client.Do(req)
+		if err == nil {
+			_, _ = io.Copy(io.Discard, resp.Body)
+			_ = resp.Body.Close()
+			if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+				return
+			}
+			if resp.StatusCode >= 400 && resp.StatusCode < 500 {
+				return
+			}
+		}
+		if attempt == 0 {
+			time.Sleep(1500 * time.Millisecond)
+		}
+	}
+	log.Printf("webhook dispatch failed app=%s code=%s url=%s", app.ID, invite.Code, urlStr)
 }
 
 func (s *Server) handleDeleteInvite(writer http.ResponseWriter, request *http.Request) {

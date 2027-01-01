@@ -38,35 +38,39 @@ type AppField struct {
 }
 
 type App struct {
-	ID        string          `json:"id"`
-	Name      string          `json:"name"`
-	BaseURL   string          `json:"base_url,omitempty"`
-	LinkParam string          `json:"link_param,omitempty"`
-	UmamiSite string          `json:"umami_site,omitempty"`
-	Fields    []AppField      `json:"fields,omitempty"`
-	Policy    *PolicyOverride `json:"policy,omitempty"`
-	CreatedAt time.Time       `json:"created_at"`
-	UpdatedAt time.Time       `json:"updated_at"`
+	ID                  string          `json:"id"`
+	Name                string          `json:"name"`
+	BaseURL             string          `json:"base_url,omitempty"`
+	LinkParam           string          `json:"link_param,omitempty"`
+	UmamiSite           string          `json:"umami_site,omitempty"`
+	ArtifactURLTemplate string          `json:"artifact_url_template,omitempty"`
+	WebhookURL          string          `json:"webhook_url,omitempty"`
+	WebhookSecret       string          `json:"webhook_secret,omitempty"`
+	Fields              []AppField      `json:"fields,omitempty"`
+	Policy              *PolicyOverride `json:"policy,omitempty"`
+	CreatedAt           time.Time       `json:"created_at"`
+	UpdatedAt           time.Time       `json:"updated_at"`
 }
 
 type Settings struct {
-	InviteDefaultReview bool        `json:"invite_default_review"`
-	StickyReview        bool        `json:"sticky_review"`
-	ReviewTTLHours      int         `json:"review_ttl_hours"`
-	ClosedCookieEnabled bool        `json:"closed_cookie_enabled"`
-	ClosedCookieDays    int         `json:"closed_cookie_days"`
-	BlockCookieTTLHours int         `json:"block_cookie_ttl_hours"`
-	DynamicLinks        bool        `json:"dynamic_links"`
-	DynamicLinkTTLHours int         `json:"dynamic_link_ttl_hours"`
+	InviteDefaultReview bool              `json:"invite_default_review"`
+	StickyReview        bool              `json:"sticky_review"`
+	AppDecoyEnabled     bool              `json:"app_decoy_enabled"`
+	ReviewTTLHours      int               `json:"review_ttl_hours"`
+	ClosedCookieEnabled bool              `json:"closed_cookie_enabled"`
+	ClosedCookieDays    int               `json:"closed_cookie_days"`
+	BlockCookieTTLHours int               `json:"block_cookie_ttl_hours"`
+	DynamicLinks        bool              `json:"dynamic_links"`
+	DynamicLinkTTLHours int               `json:"dynamic_link_ttl_hours"`
 	BlockedRegions      []string          `json:"blocked_regions"`
 	BlockedReferers     []string          `json:"blocked_referers"`
 	BlockedRefererNotes map[string]string `json:"blocked_referer_notes,omitempty"`
 	FailClosedRegion    bool              `json:"fail_closed_region"`
-	AmapIPAPIKey        string      `json:"amap_ip_api_key,omitempty"`
-	TencentIPAPIKey     string      `json:"tencent_ip_api_key,omitempty"`
-	AmapIPKeySet        bool        `json:"amap_ip_key_set,omitempty"`
-	TencentIPKeySet     bool        `json:"tencent_ip_key_set,omitempty"`
-	Umami               UmamiConfig `json:"umami"`
+	AmapIPAPIKey        string            `json:"amap_ip_api_key,omitempty"`
+	TencentIPAPIKey     string            `json:"tencent_ip_api_key,omitempty"`
+	AmapIPKeySet        bool              `json:"amap_ip_key_set,omitempty"`
+	TencentIPKeySet     bool              `json:"tencent_ip_key_set,omitempty"`
+	Umami               UmamiConfig       `json:"umami"`
 }
 
 type UmamiSite struct {
@@ -104,11 +108,23 @@ type BrowserSession struct {
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
+type DeviceLock struct {
+	AppID       string    `json:"app_id"`
+	DeviceID    string    `json:"device_id"`
+	InviteCode  string    `json:"invite_code,omitempty"`
+	Reason      string    `json:"reason,omitempty"`
+	ClientIP    string    `json:"client_ip,omitempty"`
+	HitCount    int       `json:"hit_count"`
+	FirstSeenAt time.Time `json:"first_seen_at"`
+	LastSeenAt  time.Time `json:"last_seen_at"`
+}
+
 type State struct {
-	Settings Settings                  `json:"settings"`
-	Apps     map[string]App            `json:"apps,omitempty"`
-	Invites  map[string]Invite         `json:"invites"`
-	Sessions map[string]BrowserSession `json:"browser_sessions,omitempty"`
+	Settings    Settings                  `json:"settings"`
+	Apps        map[string]App            `json:"apps,omitempty"`
+	Invites     map[string]Invite         `json:"invites"`
+	Sessions    map[string]BrowserSession `json:"browser_sessions,omitempty"`
+	DeviceLocks map[string]DeviceLock     `json:"device_locks,omitempty"`
 }
 
 type BootstrapConfig struct {
@@ -145,4 +161,6 @@ type PublicDecision struct {
 		Form         bool `json:"form"`
 		Registration bool `json:"registration"`
 	} `json:"allow"`
+	Decoy         bool `json:"decoy,omitempty"`
+	PermanentLock bool `json:"permanent_lock,omitempty"`
 }
