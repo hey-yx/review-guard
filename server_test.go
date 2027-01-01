@@ -162,6 +162,23 @@ func TestCheckAndAdminUseRelativeAssetPaths(t *testing.T) {
 	if redirect.Code != http.StatusTemporaryRedirect || redirect.Header().Get("Location") != "admin/" {
 		t.Fatalf("unexpected admin redirect: status=%d location=%q", redirect.Code, redirect.Header().Get("Location"))
 	}
+
+	for _, tc := range []struct {
+		path string
+		ct   string
+	}{
+		{"/assets/favicon.svg", "image/svg+xml"},
+		{"/favicon.svg", "image/svg+xml"},
+		{"/favicon.ico", "image/png"},
+		{"/assets/logo.png", "image/png"},
+		{"/assets/apple-touch-icon.png", "image/png"},
+	} {
+		rec := httptest.NewRecorder()
+		server.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), tc.ct) || rec.Body.Len() == 0 {
+			t.Fatalf("brand asset %s failed: status=%d ct=%q len=%d", tc.path, rec.Code, rec.Header().Get("Content-Type"), rec.Body.Len())
+		}
+	}
 }
 
 func TestMultiAppSameInviteCodeOverrideAndParams(t *testing.T) {

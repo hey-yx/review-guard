@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-//go:embed web/tokens.css web/admin.html web/check.html
+//go:embed web/tokens.css web/admin.html web/check.html web/favicon.svg web/favicon-32.png web/apple-touch-icon.png web/logo.png
 var webFiles embed.FS
 
 type Server struct {
@@ -47,6 +47,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("OPTIONS /v1/decide", s.handleOptions)
 	mux.HandleFunc("GET /sdk.js", s.handleSDK)
 	mux.HandleFunc("GET /assets/tokens.css", s.handleTokensCSS)
+	mux.HandleFunc("GET /assets/favicon.svg", s.handleStaticAsset("web/favicon.svg", "image/svg+xml"))
+	mux.HandleFunc("GET /favicon.svg", s.handleStaticAsset("web/favicon.svg", "image/svg+xml"))
+	mux.HandleFunc("GET /favicon.ico", s.handleStaticAsset("web/favicon-32.png", "image/png"))
+	mux.HandleFunc("GET /assets/logo.png", s.handleStaticAsset("web/logo.png", "image/png"))
+	mux.HandleFunc("GET /assets/apple-touch-icon.png", s.handleStaticAsset("web/apple-touch-icon.png", "image/png"))
 	mux.HandleFunc("GET /", s.handleCheck)
 	mux.HandleFunc("GET /admin", s.handleAdmin)
 	mux.HandleFunc("GET /admin/", s.handleAdmin)
@@ -672,6 +677,19 @@ func (s *Server) handleTokensCSS(writer http.ResponseWriter, _ *http.Request) {
 	}
 	writer.Header().Set("Content-Type", "text/css; charset=utf-8")
 	_, _ = writer.Write(raw)
+}
+
+func (s *Server) handleStaticAsset(filePath, contentType string) http.HandlerFunc {
+	return func(writer http.ResponseWriter, request *http.Request) {
+		raw, err := webFiles.ReadFile(filePath)
+		if err != nil {
+			http.NotFound(writer, request)
+			return
+		}
+		writer.Header().Set("Content-Type", contentType)
+		writer.Header().Set("Cache-Control", "public, max-age=86400")
+		_, _ = writer.Write(raw)
+	}
 }
 
 func (s *Server) handleSDK(writer http.ResponseWriter, _ *http.Request) {

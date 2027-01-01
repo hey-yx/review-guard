@@ -200,7 +200,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field-label { display: block; font-size: 12px; font-weight: 500; color: var(--wb-ink-muted); margin-bottom: 6px; }
 @media (max-width: 767px) { .input, .select, .textarea { font-size: 16px; } }
 
-/* Switch */
+/* Switch with tactile thumb stretch */
 .switch { position: relative; display: inline-flex; align-items: center; width: 34px; height: 20px; flex-shrink: 0; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .switch-track {
@@ -210,10 +210,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .switch-track::after {
   content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px;
-  border-radius: 50%; background: #ffffff;
+  border-radius: 999px; background: #ffffff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
-  transition: transform 200ms var(--wb-ease);
+  transition: transform 200ms var(--wb-ease), width 140ms var(--wb-ease);
 }
+.switch:active .switch-track::after { width: 17px; }
+.switch:active input:checked + .switch-track::after { transform: translateX(11px); }
 html[data-theme="dark"] .switch-track::after { background: #fafafa; }
 .switch input:checked + .switch-track { background: var(--wb-primary); }
 .switch input:checked + .switch-track::after { transform: translateX(14px); }
@@ -318,6 +320,82 @@ html[data-theme="dark"] .switch-live input:checked + .switch-track::after { back
   border: 2px solid rgba(128, 128, 128, 0.35); border-top-color: currentColor;
   animation: rg-spin 650ms linear infinite;
 }
+
+/* Kinetic Icon Micro-Animations */
+.theme-icon-swap {
+  position: relative; display: inline-flex; width: 14px; height: 14px; align-items: center; justify-content: center;
+}
+.theme-icon-swap svg {
+  position: absolute; inset: 0;
+  transition: transform 280ms var(--wb-ease), opacity 200ms var(--wb-ease);
+}
+.theme-icon-swap .ico-sun { opacity: 0; transform: rotate(90deg) scale(0.45); }
+.theme-icon-swap .ico-moon { opacity: 1; transform: rotate(0) scale(1); }
+html[data-theme="dark"] .theme-icon-swap .ico-sun { opacity: 1; transform: rotate(0) scale(1); }
+html[data-theme="dark"] .theme-icon-swap .ico-moon { opacity: 0; transform: rotate(-90deg) scale(0.45); }
+
+@keyframes rg-refresh-spin { to { transform: rotate(360deg); } }
+.is-spinning svg, svg.is-spinning { animation: rg-refresh-spin 560ms var(--wb-ease); }
+
+.ico-anim svg { overflow: visible; }
+.ico-link svg, .ico-grid svg, .ico-gear svg, .ico-book svg, .ico-pin svg, .ico-search svg {
+  transition: transform 220ms var(--wb-ease);
+}
+.ico-link:hover svg { transform: rotate(-10deg) scale(1.04); }
+.ico-grid:hover svg { transform: scale(1.08); }
+.ico-gear:hover svg { transform: rotate(45deg); }
+.ico-book:hover svg { transform: rotate(-6deg) translateY(-1px); }
+.ico-pin:hover svg { transform: rotate(-14deg) translateY(1px); }
+.ico-search:hover svg { transform: rotate(-10deg) scale(1.06); }
+
+/* Slider knobs slide gently along rails */
+.ico-sliders .s-knob { transition: transform 260ms var(--wb-ease); }
+.ico-sliders:hover .s-k1, .ico-sliders[aria-current="page"] .s-k1 { transform: translateX(3px); }
+.ico-sliders:hover .s-k2, .ico-sliders[aria-current="page"] .s-k2 { transform: translateX(-3px); }
+.ico-sliders:hover .s-k3, .ico-sliders[aria-current="page"] .s-k3 { transform: translateX(2px); }
+
+/* Bar chart grows from baseline */
+.ico-bars .b-bar { transform-box: fill-box; transform-origin: center bottom; transition: transform 260ms var(--wb-ease); }
+.ico-bars:hover .b-1 { transform: scaleY(1.45); }
+.ico-bars:hover .b-2 { transform: scaleY(0.72); transition-delay: 45ms; }
+.ico-bars:hover .b-3 { transform: scaleY(1.22); transition-delay: 90ms; }
+
+/* Lock shackle lifts subtly */
+.ico-lock .lock-shackle { transition: transform 220ms var(--wb-ease); }
+.ico-lock:hover .lock-shackle { transform: translateY(-2px); }
+
+/* Directional link & download arrows */
+.ico-down svg, .ico-ext svg { transition: transform 180ms var(--wb-ease); }
+.ico-down:hover svg { transform: translateY(1.5px); }
+.ico-ext:hover svg { transform: translate(1.5px, -1.5px); }
+
+/* Quiet row delete button: muted at rest, danger only on hover */
+.row-del-btn { color: var(--wb-ink-muted); }
+.row-del-btn:hover:not(:disabled) {
+  color: var(--wb-danger-fg);
+  background: var(--wb-danger-bg);
+}
+
+/* Mobile FAB Hamburger -> X morph */
+.fab-lines line {
+  transform-box: fill-box; transform-origin: center;
+  transition: transform 220ms var(--wb-ease), opacity 160ms var(--wb-ease);
+}
+.mobile-dock-fab.is-open .fab-l1 { transform: translateY(6px) rotate(45deg); }
+.mobile-dock-fab.is-open .fab-l2 { opacity: 0; transform: scaleX(0.3); }
+.mobile-dock-fab.is-open .fab-l3 { transform: translateY(-6px) rotate(-45deg); }
+
+/* Card stagger enter */
+@keyframes rg-card-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kpi-grid .stat-card {
+  animation: rg-card-enter 320ms var(--wb-ease) both;
+}
+.kpi-grid .stat-card:nth-child(2) { animation-delay: 45ms; }
+.kpi-grid .stat-card:nth-child(3) { animation-delay: 90ms; }
+.kpi-grid .stat-card:nth-child(4) { animation-delay: 135ms; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
