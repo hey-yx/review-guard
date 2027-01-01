@@ -1,79 +1,302 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ReviewGuard 管理台</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171717'/%3E%3Cpath d='M16 25s6.5-3.2 6.5-8V10L16 7.5 9.5 10v7c0 4.8 6.5 8 6.5 8z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a0c' stroke='%23ffffff' stroke-opacity='.18'/%3E%3Cpath d='M16 25s6.5-3.2 6.5-8V10L16 7.5 9.5 10v7c0 4.8 6.5 8 6.5 8z' fill='none' stroke='%23fcfdff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="../assets/tokens.css">
   <style>
+    /* Full-bleed Resend developer control plane shell */
+    body {
+      min-height: 100vh;
+      background: var(--zen-canvas);
+      color: var(--zen-fg);
+    }
     .shell {
       display: grid;
-      grid-template-columns: 220px minmax(0, 1fr);
-      gap: 12px;
+      grid-template-columns: 244px minmax(0, 1fr);
       min-height: 100vh;
-      padding: 12px;
-      max-width: 1280px;
-      margin: 0 auto;
+      width: 100%;
     }
+    body.is-auth .shell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      position: relative;
+    }
+    body.is-auth .shell::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 420px;
+      pointer-events: none;
+      background: radial-gradient(720px 320px at 50% -120px, var(--zen-glow-neutral), transparent 72%);
+    }
+    body.is-auth .sidebar,
+    body.is-auth .mobile-bar { display: none !important; }
+    body.is-auth .workspace {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0;
+      background: transparent;
+    }
+    body.is-auth .workspace::before { display: none; }
+
+    /* Left obsidian rail */
     .sidebar {
       display: flex;
       flex-direction: column;
-      background: var(--zen-surface);
-      border: 1px solid var(--zen-border-muted);
-      border-radius: var(--zen-radius-xl);
-      padding: 14px 10px;
-      height: calc(100vh - 24px);
+      background: var(--zen-rail);
+      border-right: 1px solid var(--zen-border-muted);
+      padding: 16px 12px 14px;
+      height: 100vh;
       position: sticky;
-      top: 12px;
+      top: 0;
+      overflow-y: auto;
+      z-index: 5;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 4px 10px 12px;
-      font-size: 15px;
-      font-weight: 700;
+      gap: 9px;
+      padding: 2px 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
       letter-spacing: -0.02em;
+    }
+    .brand-env {
+      margin-left: auto;
+      font-family: var(--zen-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: var(--zen-fg-muted);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--zen-interactive-bg);
+    }
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--zen-primary);
+      color: var(--zen-primary-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
     .app-switcher {
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 0 2px 12px;
-      margin-bottom: 8px;
+      gap: 6px;
+      padding: 0 2px 14px;
+      margin-bottom: 10px;
       border-bottom: 1px solid var(--zen-border-muted);
     }
     .app-switcher .select {
       flex: 1;
       min-width: 0;
       height: 32px;
-      font-size: 13px;
-      padding: 0 24px 0 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 0 26px 0 10px;
+      background-color: var(--zen-surface);
+      border-color: var(--zen-border);
     }
     .app-switcher .btn-icon-sm {
       width: 32px;
       height: 32px;
       flex-shrink: 0;
+      background: var(--zen-surface);
     }
+
+    .nav-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+    .nav-group { display: flex; flex-direction: column; gap: 2px; }
+    .nav-group-label {
+      padding: 0 10px 4px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--zen-fg-disabled);
+      user-select: none;
+    }
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--zen-radius);
+      border: 0;
+      background: transparent;
+      color: var(--zen-fg-muted);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--zen-ease), color 140ms var(--zen-ease);
+    }
+    .nav-item svg { flex-shrink: 0; opacity: 0.8; }
+    .nav-item:hover { background: var(--zen-interactive-bg); color: var(--zen-fg); }
+    .nav-item[aria-current="page"] {
+      background: var(--zen-interactive-bg);
+      color: var(--zen-fg);
+      font-weight: 600;
+    }
+    .nav-item[aria-current="page"] svg { opacity: 1; }
+    .nav-item[aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      left: -12px;
+      top: 7px;
+      bottom: 7px;
+      width: 2px;
+      background: var(--zen-fg);
+    }
+    .nav-count {
+      margin-left: auto;
+      font-family: var(--zen-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--zen-fg-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-item[aria-current="page"] .nav-count { color: var(--zen-fg); }
+
+    .sidebar-foot {
+      border-top: 1px solid var(--zen-border-muted);
+      padding-top: 10px;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--zen-radius);
+      color: var(--zen-fg-muted);
+      text-decoration: none;
+      font-size: 12.5px;
+      transition: background-color 140ms var(--zen-ease), color 140ms var(--zen-ease);
+    }
+    .sidebar-link:hover { background: var(--zen-interactive-bg); color: var(--zen-fg); }
+
+    /* Main stage */
+    .workspace {
+      position: relative;
+      background: var(--zen-canvas);
+      min-width: 0;
+      width: 100%;
+      padding: 28px 36px 56px;
+      overflow-x: clip;
+    }
+    .workspace::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 244px;
+      right: 0;
+      height: 280px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(760px 260px at 42% -120px, var(--zen-glow-neutral), transparent 72%);
+    }
+    .workspace > section {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+    }
+
+    /* Unified single header with subtle app breadcrumb */
+    .view-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--zen-border-muted);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .view-head-titles { min-width: 0; }
+    .view-crumb {
+      display: block;
+      font-family: var(--zen-mono);
+      font-size: 11.5px;
+      color: var(--zen-fg-muted);
+      margin-bottom: 4px;
+      letter-spacing: 0.01em;
+    }
+    .view-head h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .search-input {
+      width: 210px;
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12.5px;
+      border-radius: var(--zen-radius);
+      background: var(--zen-surface);
+    }
+
+    /* Hairline surface container (no nested 4-sided grid soup) */
+    .table-frame {
+      background: var(--zen-surface);
+      box-shadow: var(--zen-ring-panel);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    /* Policy banner & override left rail */
     .policy-app-banner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 9px 12px;
-      margin-bottom: 14px;
-      border-radius: var(--zen-radius);
-      background: var(--zen-surface-raised);
-      border: 1px solid var(--zen-border-muted);
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      border-radius: 0;
+      background: var(--zen-surface);
+      box-shadow: inset 2px 0 0 var(--zen-accent-blue);
       font-size: 13px;
       color: var(--zen-fg-muted);
     }
     .policy-app-banner strong { color: var(--zen-fg); font-weight: 600; }
+    .policy-app-banner.is-global {
+      box-shadow: inset 2px 0 0 var(--zen-border-strong);
+    }
+    .ovr-count {
+      display: inline-block;
+      margin-left: 8px;
+      font-family: var(--zen-mono);
+      font-size: 11.5px;
+      color: var(--zen-accent-blue);
+    }
     .ovr-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       font-size: 12px;
       color: var(--zen-fg-muted);
       cursor: pointer;
@@ -81,11 +304,28 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .ovr-toggle input { margin: 0; accent-color: var(--zen-primary); cursor: pointer; }
+    .ovr-toggle input { margin: 0; accent-color: var(--zen-accent-blue); cursor: pointer; }
     .setting-row.is-inherited .setting-ctrl-inner,
     .override-block.is-inherited .override-block-inner {
-      opacity: 0.45;
+      opacity: 0.42;
       pointer-events: none;
+    }
+    body.is-app-policy .setting-row[data-ovr-row]:not(.is-inherited) {
+      border-radius: 0;
+      box-shadow: inset 2px 0 0 var(--zen-accent-blue);
+      background: color-mix(in srgb, var(--zen-accent-blue) 4.5%, transparent);
+      margin: 0 -20px;
+      padding-left: 18px;
+      padding-right: 20px;
+    }
+    .override-block {
+      padding: 10px 12px;
+      border-radius: 0;
+    }
+    body.is-app-policy .override-block[data-ovr-row]:not(.is-inherited) {
+      border-radius: 0;
+      box-shadow: inset 2px 0 0 var(--zen-accent-blue);
+      background: color-mix(in srgb, var(--zen-accent-blue) 4.5%, transparent);
     }
     .setting-ctrl-inner {
       display: flex;
@@ -100,59 +340,69 @@
       margin-bottom: 6px;
     }
     .override-block-head .field-label { margin-bottom: 0; }
+
+    /* Inline cell inputs */
     .param-cell-input {
-      width: 100%; min-width: 72px; max-width: 160px; height: 30px; padding: 0 7px; margin-left: -7px;
-      border: 1px solid transparent; border-radius: 6px; background: transparent;
+      width: 100%; min-width: 72px; max-width: 160px; height: 28px; padding: 0 7px; margin-left: -7px;
+      border: 1px solid transparent; border-radius: 5px; background: transparent;
       color: var(--zen-fg); font-family: var(--zen-mono); font-size: 12.5px;
       text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
       transition: background-color 140ms var(--zen-ease), border-color 140ms var(--zen-ease);
     }
     .param-cell-input::placeholder { color: var(--zen-fg-disabled); }
     .param-cell-input:hover { background: var(--zen-interactive-bg); }
-    .param-cell-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-fg); box-shadow: 0 0 0 2px var(--zen-interactive-bg-hover); }
-    .param-th { font-size: 12px; min-width: 84px; }
+    .param-cell-input:focus { outline: none; background: var(--zen-canvas); border-color: var(--zen-fg); }
+    .param-th { font-size: 11px; min-width: 84px; }
     .param-th-op { font-family: var(--zen-mono); font-size: 11px; color: var(--zen-fg-muted); font-weight: 500; margin-left: 3px; }
-    .fields-list { display: flex; flex-direction: column; gap: 10px; max-width: 860px; }
+
+    /* Schema editor frame */
+    .fields-frame {
+      background: var(--zen-surface);
+      box-shadow: var(--zen-ring-panel);
+      border-radius: 10px;
+      overflow: hidden;
+      max-width: 920px;
+    }
+    .fields-list { display: flex; flex-direction: column; }
     .field-schema-row {
       display: grid;
-      grid-template-columns: minmax(100px, 0.9fr) minmax(100px, 0.9fr) 112px 132px minmax(90px, 0.8fr) auto;
-      gap: 8px;
+      grid-template-columns: minmax(110px, 0.9fr) minmax(110px, 0.9fr) 108px 128px minmax(90px, 0.8fr) auto;
+      gap: 10px;
       align-items: center;
-      padding: 8px 0;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--zen-border-muted);
     }
+    .field-schema-row:last-child { border-bottom: 0; }
     .field-schema-head {
       display: grid;
-      grid-template-columns: minmax(100px, 0.9fr) minmax(100px, 0.9fr) 112px 132px minmax(90px, 0.8fr) auto;
-      gap: 8px;
-      font-size: 12px;
+      grid-template-columns: minmax(110px, 0.9fr) minmax(110px, 0.9fr) 108px 128px minmax(90px, 0.8fr) auto;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       color: var(--zen-fg-muted);
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--zen-border-muted);
-      max-width: 860px;
+      padding: 10px 14px;
+      background: var(--zen-surface-sunken);
+      border-bottom: 1px solid var(--zen-border);
     }
     @media (max-width: 820px) {
       .field-schema-head { display: none; }
       .field-schema-row { grid-template-columns: 1fr 1fr; }
     }
-    .param-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-    .param-chip {
-      display: inline-flex;
-      align-items: center;
-      height: 20px;
-      padding: 0 6px;
-      border-radius: 5px;
-      background: var(--zen-surface-sunken);
+    .callout-note {
+      margin-top: 18px;
+      max-width: 820px;
+      padding: 12px 16px;
+      border-radius: 0;
+      background: var(--zen-surface);
+      box-shadow: inset 2px 0 0 var(--zen-border-strong);
+      font-size: 13px;
+      line-height: 1.65;
       color: var(--zen-fg-muted);
-      font-family: var(--zen-mono);
-      font-size: 11px;
-      line-height: 1;
-      max-width: 180px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
-    .param-chip strong { color: var(--zen-fg); font-weight: 600; margin-right: 3px; }
+    .callout-note strong { color: var(--zen-fg); }
+
     .params-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
     .param-row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) auto; gap: 6px; align-items: center; }
     .apps-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; max-height: 220px; overflow-y: auto; }
@@ -161,109 +411,27 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 10px;
-      border: 1px solid var(--zen-border-muted);
-      border-radius: var(--zen-radius);
+      padding: 9px 12px;
+      background: var(--zen-surface-sunken);
+      border-radius: var(--zen-radius-lg);
       font-size: 13px;
     }
     .app-list-meta { min-width: 0; flex: 1; }
     .app-list-name { font-weight: 600; color: var(--zen-fg); }
-    .app-list-sub { font-size: 12px; color: var(--zen-fg-muted); font-family: var(--zen-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .brand-mark {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: var(--zen-primary);
-      color: var(--zen-primary-fg);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .nav-list { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-    .nav-item {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      height: 36px;
-      padding: 0 10px;
-      border-radius: var(--zen-radius);
-      border: 0;
-      background: transparent;
-      color: var(--zen-fg-muted);
-      font-size: 14px;
-      font-weight: 500;
-      text-align: left;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 150ms var(--zen-ease), color 150ms var(--zen-ease);
-    }
-    .nav-item:hover { background: var(--zen-interactive-bg); color: var(--zen-fg); }
-    .nav-item[aria-current="page"] { background: var(--zen-interactive-bg); color: var(--zen-fg); font-weight: 600; }
-    .sidebar-foot {
-      border-top: 1px solid var(--zen-border-muted);
-      padding-top: 10px;
-      margin-top: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .sidebar-link {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 34px;
-      padding: 0 10px;
-      border-radius: var(--zen-radius);
-      color: var(--zen-fg-muted);
-      text-decoration: none;
-      font-size: 13px;
-      transition: background-color 150ms var(--zen-ease), color 150ms var(--zen-ease);
-    }
-    .sidebar-link:hover { background: var(--zen-interactive-bg); color: var(--zen-fg); }
+    .app-list-sub { font-size: 11.5px; color: var(--zen-fg-muted); font-family: var(--zen-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .workspace {
-      background: var(--zen-surface);
-      border: 0;
-      box-shadow: var(--zen-ring-panel);
-      border-radius: var(--zen-radius-xl);
-      padding: 24px 28px 32px;
-      min-width: 0;
-    }
-    .view-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--zen-border-muted);
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-    .view-head h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 36px; }
-    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .invite-modal-grid { display: flex; flex-direction: column; gap: 14px; }
     .invite-modal-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
     .note-input {
-      width: 100%; min-width: 140px; height: 30px; padding: 0 7px; margin-left: -7px;
-      border: 1px solid transparent; border-radius: 6px; background: transparent;
-      color: var(--zen-fg); font-size: 13.5px;
+      width: 100%; min-width: 140px; height: 28px; padding: 0 7px; margin-left: -7px;
+      border: 1px solid transparent; border-radius: 5px; background: transparent;
+      color: var(--zen-fg); font-size: 13px;
       text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
       transition: background-color 140ms var(--zen-ease), border-color 140ms var(--zen-ease);
     }
     .note-input::placeholder { color: var(--zen-fg-disabled); }
     .note-input:hover { background: var(--zen-interactive-bg); }
-    .note-input:focus { outline: none; background: var(--zen-surface); border-color: var(--zen-fg); box-shadow: 0 0 0 2px var(--zen-interactive-bg-hover); }
-    .inline-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 36px;
-      font-size: 13px;
-      color: var(--zen-fg-muted);
-      white-space: nowrap;
-      cursor: pointer;
-    }
+    .note-input:focus { outline: none; background: var(--zen-canvas); border-color: var(--zen-fg); }
     .live-toggle {
       display: inline-flex;
       align-items: center;
@@ -273,8 +441,10 @@
       user-select: none;
     }
     .live-toggle.is-disabled { cursor: not-allowed; opacity: 0.72; }
-    .switch-live input:checked + .switch-track { background: var(--zen-success); }
-    .policy-form { max-width: 740px; }
+    .switch-live input:checked + .switch-track { background: var(--zen-success); border-color: var(--zen-success); }
+    .switch-live input:checked + .switch-track::after { background: #000000; }
+
+    .policy-form { max-width: 820px; }
     .umami-table-domain { width: 42%; max-width: 360px; word-break: break-all; }
     .umami-table-bar { width: 32%; min-width: 110px; }
     .umami-table-bar .mini-bar-track { max-width: none; width: 100%; }
@@ -287,40 +457,61 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 6px;
-      margin-left: -6px;
+      padding: 3px 7px;
+      margin-left: -7px;
       border: 0;
       border-radius: 5px;
       background: transparent;
       font-family: var(--zen-mono);
       font-size: 13px;
       font-weight: 600;
+      letter-spacing: -0.01em;
       cursor: pointer;
-      transition: background-color 150ms var(--zen-ease);
+      transition: background-color 140ms var(--zen-ease);
     }
-    .code-copy:hover { background: var(--zen-interactive-bg); }
-    .row-actions { display: inline-flex; align-items: center; gap: 2px; justify-content: flex-end; white-space: nowrap; }
-    .empty-state { padding: 36px 12px; text-align: center; color: var(--zen-fg-muted); font-size: 14px; }
+    .code-copy:hover { background: var(--zen-interactive-bg-hover); }
+    .row-actions { display: inline-flex; align-items: center; gap: 3px; justify-content: flex-end; white-space: nowrap; }
+    .apk-action {
+      color: var(--zen-accent-blue);
+      font-family: var(--zen-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .empty-state { padding: 40px 16px; text-align: center; color: var(--zen-fg-muted); font-size: 13.5px; }
 
-    /* 策略分组（发丝分隔线，零嵌套盒） */
-    .policy-group { padding: 14px 0; border-bottom: 1px solid var(--zen-border-muted); }
-    .policy-group:first-child { padding-top: 0; }
-    .policy-group:last-of-type { border-bottom: 0; }
-    .group-title { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--zen-fg-muted); }
+    /* Policy section sheets */
+    .policy-group {
+      background: var(--zen-surface);
+      box-shadow: var(--zen-ring-panel);
+      border-radius: 10px;
+      padding: 16px 20px 12px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .group-title {
+      margin: 0 0 8px;
+      font-family: var(--zen-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--zen-fg-muted);
+    }
     .setting-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 7px 0;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--zen-border-muted);
     }
-    .setting-info { min-width: 0; }
-    .setting-name { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; }
-    .setting-hint { font-size: 12px; color: var(--zen-fg-muted); margin-top: 2px; }
+    .policy-group > .setting-row:last-child { border-bottom: 0; }
+    .setting-name { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500; }
+    .setting-hint { font-size: 12.5px; color: var(--zen-fg-muted); margin-top: 2px; }
     .field-label-row { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px; }
     .field-label-row .field-label { margin-bottom: 0; }
 
-    /* 屏蔽来源 / 屏蔽地区 标签选择器 */
+    /* Tag picker & Region popover */
     .picker-row { display: flex; align-items: center; gap: 8px; }
     .picker-row .input { flex: 1; min-width: 0; }
     .tag-list {
@@ -330,21 +521,20 @@
     .tag-empty { font-size: 12px; color: var(--zen-fg-disabled); }
     .tag-chip {
       display: inline-flex; align-items: center; gap: 5px;
-      height: 26px; padding: 0 6px 0 9px; border-radius: 6px;
-      background: var(--zen-surface-sunken); color: var(--zen-fg);
-      box-shadow: 0 0 0 1px var(--zen-border-muted);
-      font-size: 12.5px; line-height: 1;
+      height: 25px; padding: 0 6px 0 9px; border-radius: 5px;
+      background: var(--zen-interactive-bg); color: var(--zen-fg);
+      font-size: 12px; line-height: 1;
       transition: background-color 140ms var(--zen-ease);
     }
-    .tag-chip.mono { font-family: var(--zen-mono); font-size: 12px; }
+    .tag-chip.mono { font-family: var(--zen-mono); font-size: 11.5px; }
     .tag-chip-text { cursor: pointer; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tag-chip-note {
       font-family: var(--zen-font); font-size: 11px; color: var(--zen-fg-muted);
       max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       border-left: 1px solid var(--zen-border-muted); padding-left: 5px; cursor: pointer;
     }
-    .tag-chip-text:hover, .tag-chip-note:hover { color: var(--zen-accent-fg, var(--zen-fg)); text-decoration: underline; text-underline-offset: 2px; }
-    .tag-count { font-size: 12px; font-weight: 500; color: var(--zen-fg-muted); margin-left: 4px; }
+    .tag-chip-text:hover, .tag-chip-note:hover { color: var(--zen-fg); text-decoration: underline; text-underline-offset: 2px; }
+    .tag-count { font-size: 11.5px; font-weight: 500; color: var(--zen-fg-muted); margin-left: 4px; }
     .tag-remove {
       display: inline-flex; align-items: center; justify-content: center;
       width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px;
@@ -353,34 +543,34 @@
       transition: background-color 120ms var(--zen-ease), color 120ms var(--zen-ease);
     }
     .tag-remove:hover { background: var(--zen-interactive-bg-hover); color: var(--zen-fg); }
-    /* 省/市级联多选弹出选择器 */
+
     .region-picker { position: relative; }
     .region-trigger {
-      width: 100%; height: 36px; padding: 0 11px; border-radius: var(--zen-radius);
+      width: 100%; height: 34px; padding: 0 11px; border-radius: var(--zen-radius-lg);
       border: 1px solid var(--zen-border); background: var(--zen-surface);
-      color: var(--zen-fg-muted); font-size: 13.5px; cursor: pointer;
+      color: var(--zen-fg-muted); font-size: 13px; cursor: pointer;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       text-align: left;
       transition: border-color 140ms var(--zen-ease), color 140ms var(--zen-ease);
     }
     .region-trigger:hover { border-color: var(--zen-border-strong); color: var(--zen-fg); }
     .region-trigger.has-value { color: var(--zen-fg); }
-    .region-trigger[aria-expanded="true"] { border-color: var(--zen-fg); box-shadow: 0 0 0 2px var(--zen-interactive-bg-hover); }
+    .region-trigger[aria-expanded="true"] { border-color: var(--zen-fg); }
     .region-trigger-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .region-popover {
       position: fixed; z-index: 10002; width: min(500px, calc(100vw - 24px));
       background: var(--zen-surface); border-radius: var(--zen-radius-xl);
-      box-shadow: var(--zen-ring-panel), var(--zen-shadow-float);
+      box-shadow: var(--zen-shadow-float);
       overflow: hidden;
       opacity: 0; transform: translateY(4px) scale(0.98);
       transition: opacity 150ms var(--zen-ease), transform 150ms var(--zen-ease);
     }
     .region-popover.is-open { opacity: 1; transform: translateY(0) scale(1); }
     .region-popover.is-closing { opacity: 0; transform: translateY(2px) scale(0.98); transition-duration: 110ms; pointer-events: none; }
-    .region-cols { display: grid; grid-template-columns: 116px 1fr; height: 292px; }
+    .region-cols { display: grid; grid-template-columns: 116px 1fr; grid-template-rows: minmax(0, 1fr); height: 292px; }
     .region-provs {
       border-right: 1px solid var(--zen-border-muted); overflow-y: auto; padding: 6px;
-      background: var(--zen-surface-raised);
+      background: var(--zen-surface-sunken); min-height: 0; height: 100%;
     }
     .region-prov-btn {
       width: 100%; height: 30px; padding: 0 9px; border: 0; border-radius: 6px;
@@ -391,8 +581,8 @@
     }
     .region-prov-btn:hover { background: var(--zen-interactive-bg); color: var(--zen-fg); }
     .region-prov-btn.is-active { background: var(--zen-surface); color: var(--zen-fg); font-weight: 600; box-shadow: 0 0 0 1px var(--zen-border-muted); }
-    .region-prov-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--zen-primary); flex-shrink: 0; }
-    .region-cities { overflow-y: auto; padding: 12px 14px; }
+    .region-prov-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--zen-accent-blue); flex-shrink: 0; }
+    .region-cities { overflow-y: auto; padding: 12px 14px; min-height: 0; height: 100%; }
     .region-city-head {
       display: flex; align-items: center; justify-content: space-between;
       margin-bottom: 10px; font-size: 12px; color: var(--zen-fg-muted);
@@ -417,7 +607,7 @@
       .region-cols { grid-template-columns: 104px 1fr; height: 260px; }
     }
 
-    /* 问号提示按钮与反相 Popover（Resend 极简风格） */
+    /* Help popover */
     .help-btn {
       display: inline-flex; align-items: center; justify-content: center;
       width: 15px; height: 15px; padding: 0; border-radius: 50%;
@@ -427,20 +617,16 @@
       transition: background-color 140ms var(--zen-ease), color 140ms var(--zen-ease), border-color 140ms var(--zen-ease);
     }
     .help-btn:hover, .help-btn:focus-visible, .help-btn[aria-expanded="true"] {
-      background: var(--zen-fg); color: var(--zen-surface); border-color: var(--zen-fg);
+      background: var(--zen-primary); color: var(--zen-primary-fg); border-color: var(--zen-primary);
     }
     .help-popover {
       position: fixed; z-index: 10002; width: min(276px, calc(100vw - 24px));
       padding: 9px 12px; border-radius: var(--zen-radius-lg);
-      background: #171717; color: #fafafa;
-      box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08);
-      font-size: 12px; line-height: 1.55; letter-spacing: 0.01em;
+      background: #17171c; color: #fcfdff;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      font-size: 12px; line-height: 1.55;
       opacity: 0; transform: translateY(4px) scale(0.97);
       transition: opacity 150ms var(--zen-ease), transform 150ms var(--zen-ease);
-    }
-    html[data-theme="dark"] .help-popover {
-      background: #262626; color: #f5f5f5;
-      box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14);
     }
     .help-popover::before {
       content: ""; position: absolute; left: var(--arrow-left, 16px); width: 8px; height: 8px;
@@ -451,46 +637,75 @@
     .help-popover.is-open { opacity: 1; transform: translateY(0) scale(1); }
     .help-popover.is-closing { opacity: 0; transform: translateY(2px) scale(0.97); transition-duration: 110ms; pointer-events: none; }
 
-    /* 掩码输入框 */
     .secret-input[data-masked="1"] { color: var(--zen-fg-muted); letter-spacing: 0.08em; }
 
-    /* 极简状态比例条（邀请放行） */
+    /* Compact inline telemetry & ratio strip (NOT 4-box KPI cards) */
     .ratio-summary {
-      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-      padding: 10px 0 12px; font-size: 12.5px; color: var(--zen-fg-muted);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 0 2px 14px;
+      font-size: 12.5px;
+      color: var(--zen-fg-muted);
     }
     .ratio-track {
-      flex: 1; min-width: 120px; max-width: 260px; height: 4px;
-      border-radius: 999px; background: var(--zen-surface-sunken);
-      display: flex; overflow: hidden; gap: 1px;
+      flex: 1;
+      min-width: 100px;
+      max-width: 240px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--zen-interactive-bg-hover);
+      display: flex;
+      overflow: hidden;
+      gap: 2px;
     }
     .ratio-seg { height: 100%; transition: width 320ms var(--zen-ease); }
     .ratio-seg.is-live { background: var(--zen-success); }
     .ratio-seg.is-restrict { background: var(--zen-warning); }
     .ratio-seg.is-off { background: var(--zen-fg-disabled); }
-    .ratio-legend { display: inline-flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .ratio-item { display: inline-flex; align-items: center; gap: 5px; }
+    .ratio-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--zen-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-wrap: wrap;
+    }
+    .ratio-item { display: inline-flex; align-items: center; gap: 6px; }
+    .ratio-item strong { color: var(--zen-fg); font-weight: 600; }
 
-    /* Umami 行内微条形图 */
-    .bar-cell { display: flex; align-items: center; gap: 10px; }
-    .mini-bar-track { flex: 1; min-width: 64px; max-width: 160px; height: 5px; border-radius: 999px; background: var(--zen-surface-sunken); overflow: hidden; }
-    .mini-bar-fill { height: 100%; border-radius: 999px; background: var(--zen-primary); transition: width 360ms var(--zen-ease); }
-    .mini-bar-fill.is-blocked { background: var(--zen-fg-disabled); }
+    /* Reason semantic rail inside locks table */
+    .reason-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--zen-mono);
+      font-size: 12px;
+      color: var(--zen-fg-secondary);
+      white-space: nowrap;
+    }
+
+    /* Umami bars */
+    .mini-bar-track { flex: 1; min-width: 64px; max-width: 180px; height: 4px; border-radius: 999px; background: var(--zen-interactive-bg-hover); overflow: hidden; }
+    .mini-bar-fill { height: 100%; border-radius: 999px; background: var(--zen-accent-blue); transition: width 360ms var(--zen-ease); }
+    .mini-bar-fill.is-blocked { background: var(--zen-error); }
+
     .setting-ctrl { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .setting-unit { min-width: 28px; font-size: 12px; color: var(--zen-fg-muted); text-align: left; }
     .switch-spacer { display: inline-block; width: 32px; height: 18px; flex-shrink: 0; }
-    .num-input { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+    .num-input { width: 82px; text-align: right; font-variant-numeric: tabular-nums; font-family: var(--zen-mono); }
     .textarea-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
-    .textarea-grid + .textarea-grid { margin-top: 14px; }
+    .textarea-grid + .textarea-grid { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--zen-border-muted); }
     .form-foot {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding-top: 16px;
-      border-top: 1px solid var(--zen-border-muted);
-      margin-top: 8px;
+      padding: 6px 0 0;
     }
-    .inline-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--zen-fg-muted); }
+    .inline-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--zen-fg-muted); }
     .inline-status.ok { color: var(--zen-success-fg); }
     .inline-status.err { color: var(--zen-error-fg); }
 
@@ -503,47 +718,123 @@
       .umami-site-row { grid-template-columns: 1fr 1fr; }
       .umami-site-row .site-wid { grid-column: 1 / -1; }
     }
-    /* 分段切换 */
+
     .seg-group {
       display: inline-flex;
       border: 1px solid var(--zen-border);
-      border-radius: var(--zen-radius);
+      border-radius: var(--zen-radius-lg);
       overflow: hidden;
-      height: 36px;
+      height: 30px;
+      background: var(--zen-surface);
     }
     .seg-btn {
       border: 0;
-      border-right: 1px solid var(--zen-border);
-      background: var(--zen-surface);
-      padding: 0 12px;
-      font-size: 13px;
+      border-right: 1px solid var(--zen-border-muted);
+      background: transparent;
+      padding: 0 11px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--zen-fg-muted);
       cursor: pointer;
       white-space: nowrap;
-      transition: background-color 150ms var(--zen-ease), color 150ms var(--zen-ease);
+      transition: background-color 140ms var(--zen-ease), color 140ms var(--zen-ease);
     }
     .seg-btn:last-child { border-right: 0; }
-    .seg-btn:hover { background: var(--zen-interactive-bg); color: var(--zen-fg); }
-    .seg-btn[aria-pressed="true"] { background: var(--zen-interactive-bg); color: var(--zen-fg); font-weight: 600; }
+    .seg-btn:hover { color: var(--zen-fg); background: var(--zen-interactive-bg); }
+    .seg-btn[aria-pressed="true"] { background: var(--zen-interactive-bg-hover); color: var(--zen-fg); font-weight: 600; }
 
     .umami-config {
-      padding: 16px 0 20px;
-      border-bottom: 1px solid var(--zen-border-muted);
-      margin-bottom: 12px;
+      background: var(--zen-surface);
+      box-shadow: var(--zen-ring-panel);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
     }
     .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 
-    /* 未连接视图 */
-    .auth-box {
-      max-width: 380px;
-      margin: 72px auto;
-      padding: 4px 0;
+    /* Guide timeline & macOS code window */
+    .guide-list { max-width: 820px; }
+    .guide-step {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--zen-border-muted);
     }
-    .auth-box h1 { margin: 0 0 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-    .auth-box p { margin: 0 0 20px; color: var(--zen-fg-muted); font-size: 14px; }
-    .auth-row { display: flex; gap: 8px; }
-    .auth-error { margin: 10px 0 0; font-size: 13px; color: var(--zen-error-fg); min-height: 20px; }
+    .guide-step:last-child { border-bottom: 0; }
+    .guide-num {
+      font-family: var(--zen-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--zen-accent-blue);
+      padding-top: 2px;
+    }
+    .guide-step h2 { margin: 0 0 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+    .guide-step p { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--zen-fg-muted); }
+    .guide-step strong { color: var(--zen-fg); }
+    .guide-step code {
+      font-size: 12px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--zen-interactive-bg);
+      color: var(--zen-fg);
+    }
+    .code-window {
+      margin-top: 12px;
+      border-radius: 10px;
+      background: var(--zen-code-bg);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+    .code-win-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      height: 36px;
+      background: var(--zen-code-head);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .win-dots { display: inline-flex; align-items: center; gap: 6px; }
+    .win-dot { width: 9px; height: 9px; border-radius: 50%; opacity: 0.85; }
+    .win-dot.r { background: #ff5f57; }
+    .win-dot.y { background: #febc2e; }
+    .win-dot.g { background: #28c840; }
+    .code-win-label { font-family: var(--zen-mono); font-size: 11px; color: var(--zen-code-muted); }
+    .code-window pre {
+      margin: 0;
+      padding: 14px 16px;
+      color: var(--zen-code-fg);
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Full-stage obsidian Auth View */
+    .auth-box {
+      position: relative;
+      z-index: 1;
+      width: min(400px, 100%);
+      padding: 32px 28px;
+      background: var(--zen-surface);
+      box-shadow: var(--zen-ring-panel), 0 24px 60px rgba(0, 0, 0, 0.36);
+      border-radius: 14px;
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .auth-brand .brand-mark { width: 28px; height: 28px; border-radius: 8px; }
+    .auth-box h1 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }
+    .auth-box p { margin: 0 0 20px; color: var(--zen-fg-muted); font-size: 13.5px; }
+    .auth-row { display: flex; flex-direction: column; gap: 10px; }
+    .auth-row .btn-primary { width: 100%; height: 38px; }
+    .auth-row .input { height: 38px; }
+    .auth-error { margin: 10px 0 0; font-size: 12.5px; color: var(--zen-error-fg); min-height: 18px; }
 
     .mobile-bar { display: none; }
 
@@ -551,28 +842,100 @@
       .shell {
         display: flex;
         flex-direction: column;
-        padding: 10px;
-        gap: 10px;
-        min-height: auto;
+        min-height: 100vh;
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: clip;
       }
       .sidebar { display: none; }
+      .workspace::before { left: 0; }
       .mobile-bar {
         display: flex;
         flex-direction: column;
         gap: 8px;
-        background: var(--zen-surface);
-        border: 1px solid var(--zen-border-muted);
-        border-radius: var(--zen-radius-xl);
-        padding: 10px 12px;
+        background: var(--zen-rail);
+        border-bottom: 1px solid var(--zen-border-muted);
+        padding: 10px 12px 8px;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        width: 100%;
+        max-width: 100vw;
+        overflow: hidden;
       }
-      .mobile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .mobile-nav { display: flex; gap: 4px; flex-wrap: wrap; }
-      .mobile-nav .nav-item { height: 32px; padding: 0 9px; flex-shrink: 0; font-size: 13px; }
-      .workspace { width: 100%; max-width: 100%; padding: 14px 16px; }
+      .mobile-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        min-width: 0;
+      }
+      .mobile-top .brand { font-size: 13px; gap: 6px; min-width: 0; flex-shrink: 0; }
+      .mobile-top .toolbar { gap: 4px !important; flex-wrap: nowrap; min-width: 0; flex-shrink: 1; }
+      #mobileAppSelect { max-width: 96px !important; min-width: 0; font-size: 12px !important; padding: 0 20px 0 7px !important; }
+      .mobile-nav {
+        display: flex;
+        gap: 2px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+        width: 100%;
+      }
+      .mobile-nav::-webkit-scrollbar { display: none; }
+      .mobile-nav .nav-item {
+        height: 30px;
+        padding: 0 10px;
+        flex-shrink: 0;
+        font-size: 12.5px;
+      }
+      .mobile-nav .nav-item[aria-current="page"]::before {
+        left: 10px;
+        right: 10px;
+        top: auto;
+        bottom: 0;
+        width: auto;
+        height: 2px;
+      }
+      .workspace {
+        width: 100%;
+        max-width: 100vw;
+        padding: 16px 12px 40px;
+        overflow-x: clip;
+      }
+      .workspace > section {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+      }
+      .view-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding-bottom: 12px;
+        margin-bottom: 12px;
+      }
+      .view-head .toolbar {
+        width: 100%;
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .search-input { flex: 1 1 auto; width: auto; min-width: 0; }
+      .ratio-summary {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding-bottom: 12px;
+      }
+      .ratio-legend { gap: 8px 12px; font-size: 11.5px; white-space: normal; }
+      .ratio-track { max-width: none; width: 100%; flex: none; }
+      .table-frame { border-radius: 10px; width: 100%; max-width: 100%; }
+      .table-wrap { overflow-x: visible; }
       .data-table thead { display: none; }
-      .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
+      .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; min-width: 0; }
       .data-table tr {
-        padding: 9px 0;
+        padding: 10px 12px;
         border-bottom: 1px solid var(--zen-border-muted);
       }
       .data-table tr:last-child { border-bottom: 0; }
@@ -581,31 +944,37 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 2px 0;
+        padding: 3px 0;
         border: 0;
+        box-sizing: border-box;
       }
       .data-table td::before {
         content: attr(data-label);
-        font-size: 12px;
+        font-size: 11.5px;
         color: var(--zen-fg-muted);
         flex-shrink: 0;
       }
       .data-table td[colspan] { display: block; text-align: center; padding: 24px 0; }
       .data-table td[colspan]::before { content: none; }
-      .data-table td[data-label="操作"] { justify-content: flex-end; padding-top: 4px; }
+      .data-table td[data-label="操作"] { justify-content: flex-end; padding-top: 6px; }
       .data-table td[data-label="操作"]::before { content: none; }
-      .note-input { margin-left: 0; text-align: right; max-width: 68%; min-width: 0; }
-      .note-input:focus { text-align: left; }
-      .row-actions { justify-content: flex-end; }
+      .note-input, .param-cell-input { margin-left: 0; text-align: right; max-width: 65%; min-width: 0; width: auto; flex: 1; }
+      .note-input:focus, .param-cell-input:focus { text-align: left; }
+      .row-actions { justify-content: flex-end; flex-wrap: wrap; }
       .umami-table-domain, .umami-table-bar { width: auto; max-width: none; min-width: 0; }
       .textarea-grid, .field-grid { grid-template-columns: 1fr; }
       .setting-row { flex-direction: column; align-items: flex-start; gap: 8px; }
-      .auth-box { margin: 36px auto; }
-      .auth-row { flex-direction: column; }
+      .policy-group { padding: 14px 14px 10px; }
+      body.is-app-policy .setting-row[data-ovr-row]:not(.is-inherited) {
+        margin: 0 -14px;
+        padding-left: 12px;
+        padding-right: 14px;
+      }
+      .guide-step { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; }
     }
   </style>
 </head>
-<body>
+<body class="is-auth">
 <div class="shell">
   <aside class="sidebar" aria-label="主导航">
     <div class="brand">
@@ -613,6 +982,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </span>
       <span>ReviewGuard</span>
+      <span class="brand-env">GATE</span>
     </div>
     <div class="app-switcher" id="sidebarAppSwitcher" hidden>
       <select class="select" id="appSelect" aria-label="切换应用">
@@ -622,48 +992,59 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
-    <nav class="nav-list">
-      <button type="button" class="nav-item" data-tab="invites" aria-current="page">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
-        渠道链接
-      </button>
-      <button type="button" class="nav-item" data-tab="fields">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18M3 15h18"/></svg>
-        扩展字段
-      </button>
-      <button type="button" class="nav-item" data-tab="policy">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="8" cy="6" r="2" fill="var(--zen-surface)"/><circle cx="16" cy="12" r="2" fill="var(--zen-surface)"/><circle cx="10" cy="18" r="2" fill="var(--zen-surface)"/></svg>
-        拦截策略
-      </button>
-      <button type="button" class="nav-item" data-tab="umami">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3"/><path d="M12 11v7"/><path d="M17 7v11"/></svg>
-        Umami 来源
-      </button>
-      <button type="button" class="nav-item" data-tab="locks">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        设备锁
-      </button>
-      <button type="button" class="nav-item" data-tab="guide">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-        使用指南
-      </button>
+    <nav class="nav-groups">
+      <div class="nav-group">
+        <div class="nav-group-label">规则控制</div>
+        <button type="button" class="nav-item" data-tab="invites" aria-current="page">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
+          <span>渠道链接</span>
+          <span class="nav-count" id="navInvitesCount" hidden>0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="fields">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18M3 15h18"/></svg>
+          <span>扩展字段</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="policy">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="8" cy="6" r="2" fill="var(--zen-rail)"/><circle cx="16" cy="12" r="2" fill="var(--zen-rail)"/><circle cx="10" cy="18" r="2" fill="var(--zen-rail)"/></svg>
+          <span>拦截策略</span>
+        </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">观测与安全</div>
+        <button type="button" class="nav-item" data-tab="umami">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3"/><path d="M12 11v7"/><path d="M17 7v11"/></svg>
+          <span>Umami 来源</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="locks">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>设备锁</span>
+          <span class="nav-count" id="navLocksCount" hidden>0</span>
+        </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">系统</div>
+        <button type="button" class="nav-item" data-tab="global">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>全局设置</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="guide">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>使用指南</span>
+        </button>
+      </div>
     </nav>
     <div class="sidebar-foot">
       <a class="sidebar-link" href="../">
-        <span>测试页</span>
+        <span>探测台</span>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
       </a>
-      <button type="button" class="nav-item" data-tab="global">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        全局设置
-      </button>
       <button type="button" class="nav-item" id="themeBtn">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        <span id="themeLabel">深色模式</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span id="themeLabel">浅色模式</span>
       </button>
       <button type="button" class="nav-item" id="tokenBtn" hidden>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-        切换令牌
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span>切换令牌</span>
       </button>
     </div>
   </aside>
@@ -676,39 +1057,46 @@
         </span>
         <span>ReviewGuard</span>
       </div>
-      <div class="toolbar" style="gap:6px">
-        <select class="select" id="mobileAppSelect" aria-label="切换应用" hidden style="width:auto;max-width:128px;height:30px;font-size:12.5px;padding:0 22px 0 7px">
+      <div class="toolbar" style="gap:5px;flex-wrap:nowrap">
+        <select class="select" id="mobileAppSelect" aria-label="切换应用" hidden style="width:auto;max-width:118px;height:30px;font-size:12.5px;padding:0 22px 0 8px">
           <option value="default">默认应用</option>
         </select>
         <button type="button" class="btn btn-icon-sm" id="mobileManageAppsBtn" aria-label="管理应用" hidden>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
-        <a class="btn btn-sm" href="../">测试页</a>
+        <a class="btn btn-sm" href="../">探测</a>
         <button type="button" class="btn btn-icon-sm" id="mobileThemeBtn" aria-label="切换主题">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
       </div>
     </div>
     <nav class="mobile-nav" aria-label="移动端导航">
-      <button type="button" class="nav-item" data-tab="invites" aria-current="page">渠道链接</button>
-      <button type="button" class="nav-item" data-tab="fields">扩展字段</button>
-      <button type="button" class="nav-item" data-tab="policy">拦截策略</button>
-      <button type="button" class="nav-item" data-tab="umami">Umami 来源</button>
+      <button type="button" class="nav-item" data-tab="invites" aria-current="page">链接</button>
+      <button type="button" class="nav-item" data-tab="fields">字段</button>
+      <button type="button" class="nav-item" data-tab="policy">策略</button>
+      <button type="button" class="nav-item" data-tab="umami">来源</button>
       <button type="button" class="nav-item" data-tab="locks">设备锁</button>
-      <button type="button" class="nav-item" data-tab="global">全局设置</button>
-      <button type="button" class="nav-item" data-tab="guide">使用指南</button>
-      <button type="button" class="nav-item" id="mobileTokenBtn" hidden>切换令牌</button>
+      <button type="button" class="nav-item" data-tab="global">全局</button>
+      <button type="button" class="nav-item" data-tab="guide">指南</button>
+      <button type="button" class="nav-item" id="mobileTokenBtn" hidden>令牌</button>
     </nav>
   </header>
 
   <main class="workspace">
     <!-- 未连接 -->
     <section id="authView" class="auth-box">
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <span style="font-size:15px;font-weight:600;letter-spacing:-0.02em">ReviewGuard</span>
+        <span class="brand-env" style="margin-left:auto">ADMIN</span>
+      </div>
       <h1>连接管理台</h1>
-      <p>输入服务启动时配置的管理令牌以读取和修改放行策略。</p>
+      <p>输入服务启动时配置的管理令牌以管理渠道链接、策略与设备锁。</p>
       <form id="authForm" class="auth-row">
         <input class="input" id="tokenInput" type="password" autocomplete="off" placeholder="管理令牌" aria-label="管理令牌">
-        <button type="submit" class="btn btn-primary" id="connectBtn">连接</button>
+        <button type="submit" class="btn btn-primary" id="connectBtn">进入控制面</button>
       </form>
       <p class="auth-error" id="authError" role="alert"></p>
     </section>
@@ -716,66 +1104,80 @@
     <!-- 渠道链接 -->
     <section id="view-invites" hidden>
       <div class="view-head">
-        <h1>渠道链接</h1>
+        <div class="view-head-titles">
+          <span class="view-crumb" data-app-crumb></span>
+          <h1>渠道链接</h1>
+        </div>
         <div class="toolbar">
+          <input class="input search-input" id="inviteSearch" type="search" placeholder="筛选链接码 / 备注" aria-label="筛选渠道链接">
           <button type="button" class="btn btn-sm" id="refreshBtn">刷新</button>
           <button type="button" class="btn btn-primary btn-sm" id="openCreateInviteBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             新建链接
           </button>
         </div>
       </div>
       <div id="inviteRatio" class="ratio-summary" hidden></div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead id="invitesHead">
-            <tr>
-              <th style="width:140px">链接码</th>
-              <th>备注</th>
-              <th class="nowrap" style="width:112px">更新时间</th>
-              <th style="width:68px;text-align:center">放行</th>
-              <th style="text-align:right;width:1%">操作</th>
-            </tr>
-          </thead>
-          <tbody id="invitesBody"></tbody>
-        </table>
+      <div class="table-frame">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead id="invitesHead">
+              <tr>
+                <th style="width:140px">链接码</th>
+                <th>备注</th>
+                <th class="nowrap" style="width:112px">更新时间</th>
+                <th style="width:68px;text-align:center">放行</th>
+                <th style="text-align:right;width:1%">操作</th>
+              </tr>
+            </thead>
+            <tbody id="invitesBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- 扩展字段 -->
     <section id="view-fields" hidden>
       <div class="view-head">
-        <h1>扩展字段</h1>
+        <div class="view-head-titles">
+          <span class="view-crumb" data-app-crumb></span>
+          <h1>扩展字段</h1>
+        </div>
         <div class="toolbar">
           <button type="button" class="btn btn-sm" id="addAppFieldBtn">+ 添加字段</button>
           <button type="button" class="btn btn-primary btn-sm" id="saveAppFieldsBtn">保存字段</button>
         </div>
       </div>
-      <div id="fieldsAppBanner" class="policy-app-banner" style="margin-bottom:14px">
+      <div id="fieldsAppBanner" class="policy-app-banner">
         <span id="fieldsAppBannerText"></span>
         <span class="inline-status" id="fieldsStatus"></span>
       </div>
-      <div class="field-schema-head" id="fieldsSchemaHead">
-        <span>字段键（key）</span>
-        <span>显示名</span>
-        <span>类型</span>
-        <span>判断条件</span>
-        <span>默认值</span>
-        <span style="width:44px"></span>
+      <div class="fields-frame">
+        <div class="field-schema-head" id="fieldsSchemaHead">
+          <span>字段键（key）</span>
+          <span>显示名</span>
+          <span>类型</span>
+          <span>判断条件</span>
+          <span>默认值</span>
+          <span style="width:44px"></span>
+        </div>
+        <div class="fields-list" id="appFieldsList"></div>
       </div>
-      <div class="fields-list" id="appFieldsList"></div>
-      <div class="setting-hint" style="margin-top:16px;max-width:740px;line-height:1.65">
-        <strong style="color:var(--zen-fg)">使用说明（非必要，按需添加）：</strong><br>
-        1. 定义后，「渠道链接」表格会自动新增对应列并按类型渲染控件（数字框 / 文本框 / 开关），支持行内直接修改。<br>
-        2. <strong>推荐（业务端自行读取）：</strong>业务端调 <code>/v1/decide?invite=CODE</code>（不传条件参数），直接读返回的强类型 <code>values</code>（如 <code>values.points</code> 默认 <code>495</code>）。<br>
-        3. <strong>可选（Guard 代判）：</strong>仅在<em>服务端</em>拿到真实值后传入同名查询参数（如 <code>&amp;points=800</code>），不满足时返回 <code>condition_failed</code>；切勿让前端浏览器从 URL 传入防篡改。
+      <div class="callout-note">
+        <strong>使用说明（按需配置）：</strong><br>
+        1. 定义后，「渠道链接」表格会自动新增对应列并按类型渲染控件，支持行内直接修改。<br>
+        2. <strong>推荐（业务端读取）：</strong>调 <code>/v1/decide?invite=CODE</code> 读取强类型 <code>values</code>（如 <code>values.points</code> 默认 <code>495</code>）。<br>
+        3. <strong>可选（服务端代判）：</strong>仅在服务端拿到真实值后传入同名查询参数，不满足时返回 <code>condition_failed</code>。
       </div>
     </section>
 
     <!-- 拦截策略 -->
     <section id="view-policy" hidden>
       <div class="view-head">
-        <h1 id="policyViewTitle">拦截策略</h1>
+        <div class="view-head-titles">
+          <span class="view-crumb" data-app-crumb></span>
+          <h1 id="policyViewTitle">拦截策略</h1>
+        </div>
       </div>
       <div id="policyAppBanner" class="policy-app-banner" hidden>
         <span id="policyAppBannerText"></span>
@@ -939,18 +1341,21 @@
     <!-- Umami 来源 -->
     <section id="view-umami" hidden>
       <div class="view-head">
-        <h1>Umami 来源</h1>
+        <div class="view-head-titles">
+          <span class="view-crumb" data-app-crumb></span>
+          <h1>Umami 来源</h1>
+        </div>
         <div class="toolbar">
-          <select class="select" id="umamiSiteFilter" aria-label="筛选站点" style="width:auto;min-width:128px;height:36px">
+          <select class="select" id="umamiSiteFilter" aria-label="筛选站点" style="width:auto;min-width:128px;height:30px;font-size:12.5px">
             <option value="all">全部站点</option>
           </select>
           <div class="seg-group" role="group" aria-label="时间范围">
-            <button type="button" class="seg-btn" data-range="24h" aria-pressed="false">24 小时</button>
+            <button type="button" class="seg-btn" data-range="24h" aria-pressed="false">24h</button>
             <button type="button" class="seg-btn" data-range="7d" aria-pressed="true">7 天</button>
             <button type="button" class="seg-btn" data-range="30d" aria-pressed="false">30 天</button>
           </div>
-          <button type="button" class="btn" id="toggleUmamiCfgBtn" aria-expanded="false">连接配置</button>
-          <button type="button" class="btn btn-primary" id="refreshUmamiBtn">刷新来源</button>
+          <button type="button" class="btn btn-sm" id="toggleUmamiCfgBtn" aria-expanded="false">连接配置</button>
+          <button type="button" class="btn btn-primary btn-sm" id="refreshUmamiBtn">刷新来源</button>
         </div>
       </div>
 
@@ -974,94 +1379,116 @@
         </div>
       </form>
 
-      <div id="umamiStatus" class="inline-status" style="margin-bottom:8px"></div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th class="umami-table-domain">来源域名</th>
-              <th class="umami-table-bar">占比</th>
-              <th class="num" style="width:72px">次数</th>
-              <th style="text-align:right;width:88px">操作</th>
-            </tr>
-          </thead>
-          <tbody id="referersBody"></tbody>
-        </table>
+      <div id="umamiStatus" class="inline-status" style="margin-bottom:10px"></div>
+      <div class="table-frame">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="umami-table-domain">来源域名</th>
+                <th class="umami-table-bar">占比</th>
+                <th class="num" style="width:72px">次数</th>
+                <th style="text-align:right;width:88px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="referersBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- 设备锁 -->
     <section id="view-locks" hidden>
       <div class="view-head">
-        <h1>设备锁</h1>
+        <div class="view-head-titles">
+          <span class="view-crumb" data-app-crumb></span>
+          <h1>设备锁</h1>
+        </div>
         <div class="toolbar">
-          <input class="input" id="locksSearch" type="search" placeholder="搜索设备 ID / 链接码 / IP" style="width:220px" aria-label="搜索设备锁">
+          <input class="input search-input" id="locksSearch" type="search" placeholder="搜索设备 ID / 链接码 / IP" aria-label="搜索设备锁">
           <button type="button" class="btn btn-sm" id="locksRefreshBtn">刷新</button>
         </div>
       </div>
-      <p class="setting-hint" style="margin-bottom:14px;font-size:13px;color:var(--zen-fg-muted)">
-        客户端命中关闭、审核拦截或来源/地区屏蔽链接后，会在此处永久锁定该设备（同一签名卸载重装或换新链接仍只展示普通页）；自测后可在此一键解锁。
-      </p>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>设备 ID</th>
-              <th style="width:120px">触发链接</th>
-              <th style="width:130px">原因</th>
-              <th style="width:130px">IP</th>
-              <th class="num" style="width:72px">命中</th>
-              <th class="nowrap" style="width:120px">最近访问</th>
-              <th style="text-align:right;width:88px">操作</th>
-            </tr>
-          </thead>
-          <tbody id="locksBody"></tbody>
-        </table>
+      <div class="callout-note" style="margin:0 0 16px;max-width:none">
+        客户端命中关闭、拦截或来源/地区屏蔽链接后会永久锁定该设备（同一签名卸载重装或换新链接仍只展示普通页）；自测后可在此一键解锁。
+      </div>
+      <div class="table-frame">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>设备 ID</th>
+                <th style="width:120px">触发链接</th>
+                <th style="width:150px">原因</th>
+                <th style="width:130px">IP</th>
+                <th class="num" style="width:72px">命中</th>
+                <th class="nowrap" style="width:120px">最近访问</th>
+                <th style="text-align:right;width:88px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="locksBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- 使用指南 -->
     <section id="view-guide" hidden>
       <div class="view-head">
-        <h1>使用指南</h1>
+        <div class="view-head-titles">
+          <span class="view-crumb" data-app-crumb></span>
+          <h1>使用指南</h1>
+        </div>
       </div>
-      <div class="policy-form">
-        <div class="policy-group">
-          <h2 class="group-title">1. 全局默认策略在哪里配置？</h2>
-          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
-            点击左侧边栏底部的<strong>「全局设置」</strong>即可统一配置全局默认策略（动态后缀、Cookie 时长、屏蔽来源与地区、IP 定位 Key 和 Umami 服务凭据），所有业务应用未覆盖的规则都会自动继承这里。
-          </p>
-          <div style="margin-top:8px">
-            <button type="button" class="btn btn-sm" id="guideGoGlobalBtn">打开全局设置</button>
+      <div class="guide-list">
+        <div class="guide-step">
+          <span class="guide-num">01</span>
+          <div>
+            <h2>全局默认策略</h2>
+            <p>左侧「系统 → 全局设置」统一维护动态后缀、Cookie 时长、屏蔽来源与地区、IP 定位 Key 和 Umami 服务凭据；各业务应用未覆盖的项自动继承这里。</p>
+            <div style="margin-top:10px">
+              <button type="button" class="btn btn-sm" id="guideGoGlobalBtn">打开全局设置</button>
+            </div>
           </div>
         </div>
-
-        <div class="policy-group">
-          <h2 class="group-title">2. 新建与区分多应用</h2>
-          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
-            点击左侧应用选择器旁的<strong>设置图标</strong>打开「管理应用」，填写：<strong>应用 ID</strong>（英文/数字，对应接口 <code>?app=ID</code>）、<strong>显示名称</strong>、<strong>业务入口域名</strong>（配置后复制链接直接生成真实业务 URL）和可选的<strong>链接参数名</strong>（默认 <code>invite</code>，可改为 <code>i</code> / <code>c</code> / <code>ch</code> 伪装）。不同应用下允许同名链接码。
-          </p>
+        <div class="guide-step">
+          <span class="guide-num">02</span>
+          <div>
+            <h2>新建与区分多应用</h2>
+            <p>点击左侧应用下拉框旁的设置图标打开「管理应用」，配置 <strong>应用 ID</strong>（接口 <code>?app=ID</code>）、<strong>显示名称</strong>、<strong>业务入口域名</strong>、<strong>制品 URL 模板</strong> 和可选的 <strong>Webhook</strong>。</p>
+          </div>
         </div>
-
-        <div class="policy-group">
-          <h2 class="group-title">3. 按应用覆盖拦截策略</h2>
-          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
-            切换到非默认应用（如 <code>buddy</code>、<code>xinyuan</code>）后进入「拦截策略」，每项规则旁会出现<strong>「覆盖」勾选框</strong>。未勾选表示自动继承全局默认；勾选后仅对该应用单独生效。
-          </p>
+        <div class="guide-step">
+          <span class="guide-num">03</span>
+          <div>
+            <h2>按应用覆盖拦截策略</h2>
+            <p>切换到非默认应用后进入「拦截策略」，每项旁会出现「覆盖」勾选框。已覆盖项以蓝色左侧竖线高亮，未勾选项自动继承全局默认。</p>
+          </div>
         </div>
-
-        <div class="policy-group">
-          <h2 class="group-title">4. 扩展字段（可选）</h2>
-          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
-            扩展字段是<strong>非必要</strong>的，按业务需求添加：用不到的应用留空即可；需要附加参数（如 <code>points</code> 积分门槛）的应用在「扩展字段」定义后，「渠道链接」表格会自动新增对应列。推荐业务端直接读取响应里的强类型 <code>values</code>，避免把登录后才拿到的信息混入登录前拦截。
-          </p>
+        <div class="guide-step">
+          <span class="guide-num">04</span>
+          <div>
+            <h2>扩展字段（可选）</h2>
+            <p>在「扩展字段」定义后，「渠道链接」表会自动新增对应列；推荐业务端直接读取响应里的强类型 <code>values</code>，避免把登录后数据混入登录前拦截。</p>
+          </div>
         </div>
-
-        <div class="policy-group">
-          <h2 class="group-title">5. 接入与 Cookie 透传</h2>
-          <p class="setting-hint" style="font-size:13.5px;line-height:1.7;color:var(--zen-fg-muted)">
-            <strong>推荐服务端透传</strong>：业务后端收到访客请求后，把访客 IP、<code>Referer</code> 与 <code>Cookie</code> 转发给 <code>GET /v1/decide?app=应用ID&amp;invite=链接码</code>；若本服务返回 <code>Set-Cookie</code> 响应头，业务后端原样转发给浏览器，即形成稳定的第一方粘性 Cookie，访客全程只看到业务域名。
-          </p>
+        <div class="guide-step">
+          <span class="guide-num">05</span>
+          <div>
+            <h2>服务端透传接入示例</h2>
+            <p>业务后端转发真实 IP、<code>Referer</code> 与 <code>Cookie</code> 给 <code>/v1/decide</code>，并将返回的 <code>Set-Cookie</code> 原样回写给浏览器。</p>
+            <div class="code-window">
+              <div class="code-win-head">
+                <span class="win-dots" aria-hidden="true">
+                  <span class="win-dot r"></span>
+                  <span class="win-dot y"></span>
+                  <span class="win-dot g"></span>
+                </span>
+                <span class="code-win-label">curl · /v1/decide</span>
+              </div>
+              <pre><code id="guideCurlSnippet"></code></pre>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1265,7 +1692,7 @@
   function initTheme() {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === "dark" || saved === "light") { applyTheme(saved); return; }
-    applyTheme("light");
+    applyTheme("dark");
   }
   function toggleTheme() {
     applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
@@ -1361,10 +1788,29 @@
     if (tab === "locks") {
       renderDeviceLocks();
     }
+    syncAppBreadcrumbsAndCounts();
+  }
+
+  function syncAppBreadcrumbsAndCounts() {
+    const app = getCurrentApp();
+    const label = activeTab === "global" ? "SYSTEM · GLOBAL" : `${app.name || app.id} (${app.id})`;
+    document.querySelectorAll("[data-app-crumb]").forEach(el => { el.textContent = label; });
+    const guideCurl = $("guideCurlSnippet");
+    if (guideCurl) {
+      const decideUrl = new URL(`v1/decide?app=${encodeURIComponent(activeAppId)}&invite=DEMO01`, apiBase).href;
+      guideCurl.textContent = `curl -sS -i "${decideUrl}" \\\n  -H "X-Forwarded-For: 203.0.113.10" \\\n  -H "Referer: https://example.com"`;
+    }
+    const invites = Object.values((adminState && adminState.invites) || {}).filter(i => (i.app_id || "default") === activeAppId);
+    const locks = Object.values((adminState && adminState.device_locks) || {}).filter(r => r && (activeAppId === "default" || (r.app_id || "default") === activeAppId));
+    const ic = $("navInvitesCount");
+    const lc = $("navLocksCount");
+    if (ic) { ic.textContent = String(invites.length); ic.hidden = !adminState; }
+    if (lc) { lc.textContent = String(locks.length); lc.hidden = !adminState || locks.length === 0; }
   }
 
   function showAuth(errorMsg = "") {
     adminState = null;
+    document.body.classList.add("is-auth");
     $("authView").hidden = false;
     ["invites", "fields", "policy", "umami", "locks", "guide"].forEach(t => { const el = $("view-" + t); if (el) el.hidden = true; });
     $("tokenBtn").hidden = true;
@@ -1382,12 +1828,14 @@
   }
 
   function showWorkspace() {
+    document.body.classList.remove("is-auth");
     $("authView").hidden = true;
     $("tokenBtn").hidden = false;
     $("mobileTokenBtn").hidden = false;
     $("sidebarAppSwitcher").hidden = false;
     $("mobileAppSelect").hidden = false;
     $("mobileManageAppsBtn").hidden = false;
+    syncAppBreadcrumbsAndCounts();
     switchTab(activeTab, false);
   }
 
@@ -1458,6 +1906,7 @@
     }
     renderReferers(umamiItems);
     renderDeviceLocks();
+    syncAppBreadcrumbsAndCounts();
   }
 
   async function loadState(fromForm = false) {
@@ -1556,6 +2005,20 @@
     row.classList.toggle("is-inherited", isAppMode && !isOverridden);
   }
 
+  function updatePolicyOverrideBanner() {
+    const app = getCurrentApp();
+    const isAppMode = !isGlobalPolicyMode();
+    document.body.classList.toggle("is-app-policy", isAppMode);
+    $("policyAppBanner").classList.toggle("is-global", !isAppMode);
+    if (isAppMode) {
+      const ovrCount = [...document.querySelectorAll("[data-ovr-field]")].filter(el => el.checked).length;
+      const total = document.querySelectorAll("[data-ovr-field]").length;
+      $("policyAppBannerText").innerHTML = `当前应用：<strong>${esc(app.name || app.id)}</strong> · 未勾选的规则继承全局设置<span class="ovr-count">已覆盖 ${ovrCount} / ${total}</span>`;
+    } else {
+      $("policyAppBannerText").innerHTML = `全局默认策略与共享 Key（IP 定位 / Umami）· 所有应用未覆盖的规则自动继承这里`;
+    }
+  }
+
   function fillPolicy(s) {
     const app = getCurrentApp();
     const isAppMode = !isGlobalPolicyMode();
@@ -1564,11 +2027,6 @@
     $("policyAppBanner").hidden = false;
     $("goGlobalPolicyBtn").hidden = !isAppMode;
     $("resetAppPolicyBtn").hidden = !isAppMode;
-    if (isAppMode) {
-      $("policyAppBannerText").innerHTML = `当前应用：<strong>${esc(app.name || app.id)}</strong> · 未勾选「覆盖」的规则自动继承全局设置`;
-    } else {
-      $("policyAppBannerText").innerHTML = `全局默认策略与共享 Key（IP 定位 / Umami）· 所有应用未覆盖的规则自动继承这里`;
-    }
     $("geoKeysSection").hidden = isAppMode;
     $("savePolicyBtn").textContent = isAppMode ? "保存应用覆盖策略" : "保存全局设置";
 
@@ -1602,6 +2060,7 @@
     setOverrideRowState("fail_closed_region", isAppMode, ovrFailClosed);
     setOverrideRowState("blocked_referers", isAppMode, ovrRefs);
     setOverrideRowState("blocked_regions", isAppMode, ovrRegs);
+    updatePolicyOverrideBanner();
 
     blockedReferersList = (ovrRefs ? ovr.blocked_referers : (s.blocked_referers || [])).slice();
     blockedRefererNotes = Object.assign({}, s.blocked_referer_notes || {});
@@ -1698,14 +2157,20 @@
     const thead = $("invitesHead");
     const tbody = $("invitesBody");
     const app = getCurrentApp();
-    const rows = Object.values((adminState && adminState.invites) || {})
+    const allRows = Object.values((adminState && adminState.invites) || {})
       .filter(i => (i.app_id || "default") === activeAppId)
       .sort((a, b) => a.code.localeCompare(b.code));
+    const kw = ($("inviteSearch") ? $("inviteSearch").value : "").trim().toLowerCase();
+    const rows = kw
+      ? allRows.filter(i => [i.code, i.note].some(v => String(v || "").toLowerCase().includes(kw)))
+      : allRows;
+    const lockedCount = Object.values((adminState && adminState.device_locks) || {})
+      .filter(r => r && (activeAppId === "default" || (r.app_id || "default") === activeAppId)).length;
     // Build column list from app.fields schema first, then any extra ad-hoc param keys
     const schemaFields = Array.isArray(app.fields) ? app.fields.slice() : [];
     const schemaKeySet = new Set(schemaFields.map(f => f.key));
     const extraKeys = new Set();
-    rows.forEach(i => {
+    allRows.forEach(i => {
       Object.keys(i.params || {}).forEach(k => {
         if (k && k.trim() && !schemaKeySet.has(k.trim())) extraKeys.add(k.trim());
       });
@@ -1730,9 +2195,34 @@
     }
     const totalCols = 5 + paramCols.length;
     const ratioEl = $("inviteRatio");
-    if (ratioEl) ratioEl.hidden = true;
+    if (ratioEl) {
+      if (!allRows.length) {
+        ratioEl.hidden = true;
+      } else {
+        const liveCnt = allRows.filter(i => i.enabled && i.live).length;
+        const offCnt = allRows.filter(i => !i.enabled).length;
+        const restrictCnt = allRows.length - liveCnt - offCnt;
+        const pLive = Math.round((liveCnt / allRows.length) * 100);
+        const pRes = Math.round((restrictCnt / allRows.length) * 100);
+        const pOff = Math.max(0, 100 - pLive - pRes);
+        ratioEl.hidden = false;
+        ratioEl.innerHTML = `
+          <div class="ratio-legend">
+            <span class="ratio-item"><span>总计</span><strong>${allRows.length}</strong></span>
+            <span class="ratio-item"><span class="dot dot-ok"></span><span>放行</span><strong>${liveCnt}</strong></span>
+            <span class="ratio-item"><span class="dot dot-warn"></span><span>拦截</span><strong>${restrictCnt}</strong></span>
+            ${lockedCount ? `<span class="ratio-item"><span class="dot dot-err"></span><span>已锁设备</span><strong>${lockedCount}</strong></span>` : ""}
+          </div>
+          <div class="ratio-track" aria-hidden="true">
+            ${pLive ? `<span class="ratio-seg is-live" style="width:${pLive}%"></span>` : ""}
+            ${pRes ? `<span class="ratio-seg is-restrict" style="width:${pRes}%"></span>` : ""}
+            ${pOff ? `<span class="ratio-seg is-off" style="width:${pOff}%"></span>` : ""}
+          </div>`;
+      }
+    }
+    syncAppBreadcrumbsAndCounts();
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="${totalCols}" class="empty-state">当前应用暂无链接，点击右上角「新建链接」添加。</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${totalCols}" class="empty-state">${kw ? "没有匹配的渠道链接。" : "当前应用暂无链接，点击右上角「新建链接」添加。"}</td></tr>`;
       return;
     }
     tbody.innerHTML = rows.map((i, idx) => {
@@ -1783,7 +2273,7 @@
         </td>
         <td data-label="操作">
           <div class="row-actions">
-            ${isApkApp ? `<a class="btn btn-ghost btn-sm" href="${esc(apkDownloadUrl)}" target="_blank" rel="noopener" title="下载该邀请链接专属 APK（首次点击自动打包）">APK</a>` : ""}
+            ${isApkApp ? `<a class="btn btn-ghost btn-sm apk-action" href="${esc(apkDownloadUrl)}" target="_blank" rel="noopener" title="下载该邀请链接专属 APK（首次点击自动打包）">APK</a>` : ""}
             <button type="button" class="btn btn-ghost btn-sm" data-edit-code="${esc(i.code)}">编辑</button>
             <a class="btn btn-ghost btn-sm" href="${esc(testUrl)}" target="_blank" rel="noopener">测试</a>
             <button type="button" class="btn btn-ghost btn-sm" style="color:var(--zen-error-fg)" data-del-code="${esc(i.code)}">删除</button>
@@ -1813,21 +2303,30 @@
           .some(v => String(v || "").toLowerCase().includes(kw));
       })
       .sort((a, b) => new Date(b.last_seen_at || 0) - new Date(a.last_seen_at || 0));
+    syncAppBreadcrumbsAndCounts();
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="7" class="empty-state">${kw ? "没有匹配的锁定设备。" : "当前应用暂无已锁定设备。"}</td></tr>`;
       return;
     }
-    tbody.innerHTML = rows.map(r => `<tr>
-      <td data-label="设备 ID" class="mono" style="word-break:break-all">${esc(r.device_id || "")}</td>
+    tbody.innerHTML = rows.map(r => {
+      const reason = String(r.reason || "—");
+      const dotCls = /block|region|source|unknown/i.test(reason) ? "dot-err" : "dot-warn";
+      return `<tr>
+      <td data-label="设备 ID" class="mono" style="word-break:break-all;font-size:12.5px" title="${esc(r.device_id || "")}">${esc(r.device_id || "")}</td>
       <td data-label="触发链接" class="mono">${esc(r.invite_code || "—")}</td>
-      <td data-label="原因">${esc(r.reason || "—")}</td>
-      <td data-label="IP" class="mono">${esc(r.client_ip || "—")}</td>
+      <td data-label="原因"><span class="reason-cell"><span class="dot ${dotCls}"></span><span>${esc(reason)}</span></span></td>
+      <td data-label="IP" class="mono muted">${esc(r.client_ip || "—")}</td>
       <td data-label="命中" class="num tabular">${Number(r.hit_count || 1)}</td>
       <td data-label="最近访问" class="nowrap muted tabular">${formatTime(r.last_seen_at)}</td>
       <td data-label="操作" style="text-align:right">
         <button type="button" class="btn btn-ghost btn-sm" data-unlock-app="${esc(r.app_id || "default")}" data-unlock-dev="${esc(r.device_id || "")}">解锁</button>
       </td>
-    </tr>`).join("");
+    </tr>`;
+    }).join("");
+  }
+
+  if ($("inviteSearch")) {
+    $("inviteSearch").addEventListener("input", () => renderInvites());
   }
 
   if ($("locksSearch")) {
@@ -2167,6 +2666,7 @@
     chk.addEventListener("change", () => {
       const row = chk.closest("[data-ovr-row]");
       if (row) row.classList.toggle("is-inherited", !chk.checked);
+      updatePolicyOverrideBanner();
     });
   });
   $("goGlobalPolicyBtn").addEventListener("click", () => {

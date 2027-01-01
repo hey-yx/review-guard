@@ -1,165 +1,377 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ReviewGuard 测试页</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171717'/%3E%3Cpath d='M16 25s6.5-3.2 6.5-8V10L16 7.5 9.5 10v7c0 4.8 6.5 8 6.5 8z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>ReviewGuard 探测台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a0c' stroke='%23ffffff' stroke-opacity='.18'/%3E%3Cpath d='M16 25s6.5-3.2 6.5-8V10L16 7.5 9.5 10v7c0 4.8 6.5 8 6.5 8z' fill='none' stroke='%23fcfdff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/tokens.css">
   <style>
-    .page { max-width: 720px; margin: 0 auto; padding: 20px 16px 56px; }
+    body {
+      min-height: 100vh;
+      background: var(--zen-canvas);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 360px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(760px 300px at 50% -110px, var(--zen-glow-neutral), transparent 72%);
+      transition: background 320ms var(--zen-ease);
+    }
+    body.state-pass::before {
+      background: radial-gradient(760px 300px at 50% -110px, var(--zen-glow-pass), transparent 72%);
+    }
+    body.state-block::before {
+      background: radial-gradient(760px 300px at 50% -110px, var(--zen-glow-err), transparent 72%);
+    }
+    body.state-restrict::before {
+      background: radial-gradient(760px 300px at 50% -110px, var(--zen-glow-warn), transparent 72%);
+    }
+
+    /* 极简工程顶栏（单发丝底线） */
     .topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; padding-bottom: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--zen-border-muted);
+      background: color-mix(in srgb, var(--zen-canvas) 82%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
     .brand {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 15px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      text-decoration: none;
     }
     .brand-mark {
-      width: 22px; height: 22px; border-radius: 6px;
-      background: var(--zen-primary); color: var(--zen-primary-fg);
-      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--zen-primary);
+      color: var(--zen-primary-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    .topbar-actions { display: flex; align-items: center; gap: 4px; }
+    .brand-env {
+      font-family: var(--zen-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: var(--zen-fg-muted);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--zen-interactive-bg);
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; }
 
-    /* 单一面板，表面明度差 + 半透明描边环 */
+    /* 中央工作舞台 */
+    .page {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 36px 24px 64px;
+      flex: 1;
+    }
+    .stage-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stage-title {
+      margin: 0;
+      font-size: clamp(22px, 3.2vw, 28px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .stage-endpoint {
+      font-family: var(--zen-mono);
+      font-size: 12px;
+      color: var(--zen-fg-muted);
+      white-space: nowrap;
+    }
+
+    /* 单一探测主面板（明度差 + 半透明描边环，无多层套盒） */
     .panel {
       background: var(--zen-surface);
-      border: 0;
       box-shadow: var(--zen-ring-panel);
       border-radius: var(--zen-radius-xl);
       overflow: hidden;
     }
-    .zone { padding: 18px 22px; }
-    .zone + .zone { border-top: 1px solid var(--zen-border-muted); }
-
     .probe-bar {
       display: grid;
-      grid-template-columns: minmax(110px, 0.9fr) minmax(140px, 1.3fr) auto auto;
+      grid-template-columns: minmax(140px, 0.9fr) minmax(180px, 1.3fr) auto auto;
       gap: 8px;
       align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--zen-border-muted);
+      background: var(--zen-surface-sunken);
     }
 
-    .outcome { padding: 28px 22px 24px; }
-    .outcome-head { display: flex; align-items: flex-start; gap: 14px; }
-    .outcome-icon {
-      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
-      display: inline-flex; align-items: center; justify-content: center;
-      background: var(--zen-surface-sunken); color: var(--zen-fg-muted);
-      transition: background-color 220ms var(--zen-ease), color 220ms var(--zen-ease);
+    /* 判定结果区 */
+    .outcome {
+      padding: 30px 24px 26px;
+      border-bottom: 1px solid var(--zen-border-muted);
+      position: relative;
     }
-    .outcome.is-pass .outcome-icon { background: var(--zen-success-bg); color: var(--zen-success-fg); }
-    .outcome.is-block .outcome-icon { background: var(--zen-error-bg); color: var(--zen-error-fg); }
-    .outcome.is-restrict .outcome-icon { background: var(--zen-warning-bg); color: var(--zen-warning-fg); }
-    .outcome-title { margin: 0; font-size: clamp(20px, 3vw, 24px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
-    .outcome-desc { margin: 4px 0 0; color: var(--zen-fg-muted); font-size: 14px; }
+    .outcome.is-pass { box-shadow: inset 3px 0 0 var(--zen-success); }
+    .outcome.is-block { box-shadow: inset 3px 0 0 var(--zen-error); }
+    .outcome.is-restrict { box-shadow: inset 3px 0 0 var(--zen-warning); }
+
+    .outcome-head { display: flex; align-items: flex-start; gap: 16px; }
+    .outcome-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--zen-interactive-bg);
+      color: var(--zen-fg-muted);
+      transition: background-color 220ms var(--zen-ease), color 220ms var(--zen-ease), box-shadow 220ms var(--zen-ease);
+    }
+    .outcome.is-pass .outcome-icon {
+      background: var(--zen-success-bg);
+      color: var(--zen-success);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--zen-success) 32%, transparent);
+    }
+    .outcome.is-block .outcome-icon {
+      background: var(--zen-error-bg);
+      color: var(--zen-error);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--zen-error) 35%, transparent);
+    }
+    .outcome.is-restrict .outcome-icon {
+      background: var(--zen-warning-bg);
+      color: var(--zen-warning);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--zen-warning) 35%, transparent);
+    }
+    .outcome-title {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 24px);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+    .outcome-desc {
+      margin: 5px 0 0;
+      color: var(--zen-fg-muted);
+      font-size: 13.5px;
+    }
 
     .outcome-meta {
-      display: flex; flex-wrap: wrap; gap: 12px 28px;
-      margin-top: 18px; font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 32px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--zen-border-muted);
+      font-size: 13px;
     }
-    .meta-item { display: inline-flex; align-items: baseline; gap: 6px; }
-    .meta-label { color: var(--zen-fg-muted); }
-    .meta-val { font-family: var(--zen-mono); font-weight: 600; }
+    .meta-item { display: inline-flex; align-items: baseline; gap: 8px; }
+    .meta-label {
+      font-family: var(--zen-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--zen-fg-muted);
+    }
+    .meta-val { font-family: var(--zen-mono); font-size: 13px; font-weight: 600; }
     .meta-val.is-pass { color: var(--zen-success-fg); }
     .meta-val.is-block { color: var(--zen-error-fg); }
     .meta-val.is-restrict { color: var(--zen-warning-fg); }
 
     .token-box {
-      display: flex; align-items: center; gap: 8px;
-      margin-top: 14px; padding: 6px 8px 6px 10px;
-      border-radius: var(--zen-radius); background: var(--zen-surface-sunken);
-      font-family: var(--zen-mono); font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 7px 8px 7px 12px;
+      border-radius: var(--zen-radius-lg);
+      background: var(--zen-code-bg);
+      color: var(--zen-code-fg);
+      font-family: var(--zen-mono);
+      font-size: 12px;
     }
     .token-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .token-box .btn-ghost { color: var(--zen-code-muted); }
+    .token-box .btn-ghost:hover { color: var(--zen-code-fg); background: rgba(255, 255, 255, 0.08); }
 
-    .tabs {
-      position: relative; display: flex; gap: 18px;
-      border-bottom: 1px solid var(--zen-border-muted);
-      margin-bottom: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    /* macOS 窗口风格代码舞台 */
+    .code-zone { padding: 20px 24px 24px; }
+    .code-window {
+      border-radius: 10px;
+      background: var(--zen-code-bg);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09);
+      overflow: hidden;
     }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 10px 0 14px;
+      height: 40px;
+      background: var(--zen-code-head);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .code-head-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .code-head-left::-webkit-scrollbar { display: none; }
+    .win-dots { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .win-dot { width: 9px; height: 9px; border-radius: 50%; opacity: 0.85; }
+    .win-dot.r { background: #ff5f57; }
+    .win-dot.y { background: #febc2e; }
+    .win-dot.g { background: #28c840; }
+
+    .tabs { position: relative; display: flex; gap: 16px; height: 40px; align-items: stretch; }
     .tab-btn {
-      border: 0; background: transparent; padding: 0 0 9px;
-      font-size: 13px; font-weight: 500; color: var(--zen-fg-muted);
-      cursor: pointer; white-space: nowrap;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--zen-code-muted);
+      cursor: pointer;
+      white-space: nowrap;
       transition: color 150ms var(--zen-ease);
     }
-    .tab-btn:hover { color: var(--zen-fg); }
-    .tab-btn[aria-selected="true"] { color: var(--zen-fg); font-weight: 600; }
+    .tab-btn:hover { color: var(--zen-code-fg); }
+    .tab-btn[aria-selected="true"] { color: var(--zen-code-fg); font-weight: 600; }
     .tab-indicator {
-      position: absolute; bottom: 0; left: 0; height: 2px;
-      background: var(--zen-primary); border-radius: 2px;
-      transition: transform 240ms var(--zen-ease), width 240ms var(--zen-ease);
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      background: #fcfdff;
+      transition: transform 220ms var(--zen-ease), width 220ms var(--zen-ease);
+    }
+    .code-copy-btn { color: var(--zen-code-muted); flex-shrink: 0; }
+    .code-copy-btn:hover { color: var(--zen-code-fg); background: rgba(255, 255, 255, 0.08); }
+
+    .code-body { padding: 16px 18px; }
+    .code-body pre {
+      margin: 0;
+      color: var(--zen-code-fg);
+      font-size: 12.5px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
     }
 
-    .code-shell {
-      position: relative; background: var(--zen-surface-sunken);
-      border-radius: var(--zen-radius-lg); padding: 12px 44px 12px 14px;
-    }
-    .code-shell pre {
-      margin: 0; font-size: 12.5px; line-height: 1.6;
-      white-space: pre-wrap; word-break: break-word; overflow-x: auto;
-    }
-    .code-copy-btn { position: absolute; top: 6px; right: 6px; background: var(--zen-surface-sunken); }
     .run-row {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; margin-top: 10px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
     }
     .run-output {
-      margin: 10px 0 0; padding: 10px 12px;
-      border-radius: var(--zen-radius); background: var(--zen-surface-sunken);
-      font-family: var(--zen-mono); font-size: 12px; line-height: 1.55;
-      white-space: pre-wrap; word-break: break-all;
+      margin: 12px 0 0;
+      padding: 14px 16px;
+      border-radius: var(--zen-radius-lg);
+      background: var(--zen-code-bg);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+      color: var(--zen-code-fg);
+      font-family: var(--zen-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
     }
-    .run-output.is-err { background: var(--zen-error-bg); color: var(--zen-error-fg); }
+    .run-output.is-err {
+      background: var(--zen-error-bg);
+      box-shadow: inset 2px 0 0 var(--zen-error);
+      border-radius: 0;
+      color: var(--zen-error-fg);
+    }
 
     @media (max-width: 640px) {
-      .page { padding: 14px 12px 44px; }
-      .zone, .outcome { padding: 16px; }
-      .probe-bar { grid-template-columns: 1fr 1fr; }
+      .topbar { padding: 0 14px; }
+      .page { padding: 20px 14px 48px; }
+      .stage-head { flex-direction: column; gap: 4px; margin-bottom: 14px; }
+      .probe-bar { grid-template-columns: 1fr 1fr; padding: 14px; }
       .probe-bar #inviteInput, .probe-bar #refInput { grid-column: 1 / -1; }
+      .outcome { padding: 22px 16px 20px; }
+      .code-zone { padding: 16px; }
+      .code-body { padding: 14px; }
     }
   </style>
 </head>
 <body>
-<div class="page">
-  <header class="topbar">
-    <a class="brand" href="./">
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      </span>
-      <span>ReviewGuard</span>
-    </a>
-    <nav class="topbar-actions" aria-label="页面导航">
-      <a class="btn btn-ghost btn-sm" href="./admin/">管理台</a>
-      <button type="button" class="btn btn-icon-sm btn-ghost" id="themeBtn" aria-label="切换主题">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-      </button>
-    </nav>
-  </header>
+<header class="topbar">
+  <a class="brand" href="./">
+    <span class="brand-mark" aria-hidden="true">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </span>
+    <span>ReviewGuard</span>
+    <span class="brand-env">PROBE</span>
+  </a>
+  <nav class="topbar-actions" aria-label="页面导航">
+    <a class="btn btn-sm" href="./admin/">管理台</a>
+    <button type="button" class="btn btn-icon-sm btn-ghost" id="themeBtn" aria-label="切换主题">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </nav>
+</header>
 
-  <main class="panel">
-    <form class="zone probe-bar" id="probeForm">
+<main class="page">
+  <div class="stage-head">
+    <h1 class="stage-title">链路判定探测</h1>
+    <span class="stage-endpoint">GET /v1/decide</span>
+  </div>
+
+  <div class="panel">
+    <form class="probe-bar" id="probeForm">
       <input class="input mono" id="inviteInput" autocomplete="off" placeholder="邀请码 / 站点码" aria-label="邀请码">
       <input class="input" id="refInput" autocomplete="off" placeholder="模拟来源 Referer（可选）" aria-label="模拟来源">
       <button type="submit" class="btn btn-primary" id="checkBtn">检测</button>
       <button type="button" class="btn" id="resetBtn">重置</button>
     </form>
 
-    <section class="zone outcome" id="outcomeCard" aria-live="polite">
+    <section class="outcome" id="outcomeCard" aria-live="polite">
       <div class="outcome-head">
         <div class="outcome-icon" id="outcomeIcon">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </div>
         <div>
-          <h1 class="outcome-title" id="outcomeTitle">等待检测</h1>
-          <p class="outcome-desc" id="outcomeDesc">输入邀请码开始检测</p>
+          <h2 class="outcome-title" id="outcomeTitle">等待检测</h2>
+          <p class="outcome-desc" id="outcomeDesc">输入邀请码开始探测真实放行与拦截结果</p>
         </div>
       </div>
 
       <div class="outcome-meta" id="outcomeMeta" hidden>
-        <div class="meta-item"><span class="meta-label">码</span><span class="meta-val" id="metaInvite">—</span></div>
+        <div class="meta-item"><span class="meta-label">invite</span><span class="meta-val" id="metaInvite">—</span></div>
         <div class="meta-item"><span class="meta-label">pass</span><span class="meta-val" id="metaPass">—</span></div>
         <div class="meta-item"><span class="meta-label">code</span><span class="meta-val" id="metaCode">—</span></div>
       </div>
@@ -175,30 +387,42 @@
       </div>
     </section>
 
-    <section class="zone" aria-label="接入调用方法">
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab-btn" role="tab" data-method="sdk" aria-selected="true">前端 SDK</button>
-        <button type="button" class="tab-btn" role="tab" data-method="server" aria-selected="false">后端透传</button>
-        <button type="button" class="tab-btn" role="tab" data-method="curl" aria-selected="false">HTTP / cURL</button>
-        <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+    <section class="code-zone" aria-label="接入调用方法">
+      <div class="code-window">
+        <div class="code-head">
+          <div class="code-head-left">
+            <span class="win-dots" aria-hidden="true">
+              <span class="win-dot r"></span>
+              <span class="win-dot y"></span>
+              <span class="win-dot g"></span>
+            </span>
+            <div class="tabs" role="tablist">
+              <button type="button" class="tab-btn" role="tab" data-method="sdk" aria-selected="true">前端 SDK</button>
+              <button type="button" class="tab-btn" role="tab" data-method="server" aria-selected="false">后端透传</button>
+              <button type="button" class="tab-btn" role="tab" data-method="curl" aria-selected="false">cURL</button>
+              <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-icon-sm code-copy-btn" id="copyCodeBtn" aria-label="复制代码">
+            <span class="icon-swap" id="copyCodeSwap">
+              <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+            </span>
+          </button>
+        </div>
+        <div class="code-body">
+          <pre><code id="methodCode"></code></pre>
+        </div>
       </div>
-      <div class="code-shell">
-        <pre><code id="methodCode"></code></pre>
-        <button type="button" class="btn btn-ghost btn-icon-sm code-copy-btn" id="copyCodeBtn" aria-label="复制代码">
-          <span class="icon-swap" id="copyCodeSwap">
-            <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-          </span>
-        </button>
-      </div>
+
       <div class="run-row">
         <span class="muted" id="methodNote" style="font-size:12px"></span>
         <button type="button" class="btn btn-sm" id="runMethodBtn">试跑一次</button>
       </div>
       <pre class="run-output" id="runOutput" hidden></pre>
     </section>
-  </main>
-</div>
+  </div>
+</main>
 
 <script src="./sdk.js"></script>
 <script>
@@ -218,12 +442,13 @@
     access_restricted: "当前处于拦截期，暂未开放放行。",
     token_invalid: "动态参数 s 无效或已过期。",
     session_locked: "当前会话已锁定为受限状态。",
+    device_locked: "该设备已被永久锁定为普通页。",
     restricted: "未满足放行条件，已拦截。"
   };
 
   let activeMethod = "sdk";
   const applyTheme = t => { document.documentElement.dataset.theme = t; localStorage.setItem(THEME_KEY, t); };
-  applyTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
+  applyTheme(localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark");
   $("themeBtn").addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 
   const currentInputs = () => ({ invite: $("inviteInput").value.trim(), ref: $("refInput").value.trim() });
@@ -274,18 +499,25 @@
 
   function flashCopy(el) { el.classList.add("is-copied"); setTimeout(() => el.classList.remove("is-copied"), 1300); }
 
+  function setBodyGlow(state) {
+    document.body.classList.remove("state-pass", "state-block", "state-restrict");
+    if (state) document.body.classList.add("state-" + state);
+  }
+
   function renderOutcome(res, isPass) {
     const card = $("outcomeCard");
     const hardBlock = !res.ok;
-    card.className = "zone outcome " + (isPass ? "is-pass" : hardBlock ? "is-block" : "is-restrict");
+    const state = isPass ? "pass" : hardBlock ? "block" : "restrict";
+    card.className = "outcome is-" + state;
+    setBodyGlow(state);
     $("outcomeIcon").innerHTML = isPass
       ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="anim-check-circle"><path class="anim-check-path" d="M20 6L9 17l-5-5"/></svg>`
       : hardBlock
         ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>`
         : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>`;
-    $("outcomeTitle").textContent = isPass ? "Success · 已放行" : hardBlock ? "访问已拦截" : "访问未放行";
+    $("outcomeTitle").textContent = isPass ? "已放行 · Success" : hardBlock ? "访问已拦截" : "访问未放行";
     $("outcomeDesc").textContent = REASON_MESSAGES[res.code] || (isPass ? REASON_MESSAGES.allowed : REASON_MESSAGES.restricted);
-    const tone = isPass ? "is-pass" : hardBlock ? "is-block" : "is-restrict";
+    const tone = "is-" + state;
     $("outcomeMeta").hidden = false;
     $("metaInvite").textContent = res.invite || "—";
     $("metaPass").className = "meta-val " + tone;
@@ -309,7 +541,8 @@
     const { invite, ref } = currentInputs();
     if (!invite) {
       $("inviteInput").focus();
-      $("outcomeCard").className = "zone outcome";
+      $("outcomeCard").className = "outcome";
+      setBodyGlow("");
       $("outcomeTitle").textContent = "等待检测";
       $("outcomeDesc").textContent = "请输入邀请码或站点码后再检测。";
       $("outcomeMeta").hidden = true;
@@ -332,7 +565,8 @@
         onBlock: r => renderOutcome(r, false)
       });
     } catch (err) {
-      $("outcomeCard").className = "zone outcome is-block";
+      $("outcomeCard").className = "outcome is-block";
+      setBodyGlow("block");
       $("outcomeTitle").textContent = "检测请求失败";
       $("outcomeDesc").textContent = err.message || "无法连接判定服务。";
       $("outcomeMeta").hidden = true;
@@ -379,9 +613,10 @@
     renderMethod();
     if (invite) runGuardCheck();
     else {
-      $("outcomeCard").className = "zone outcome";
+      $("outcomeCard").className = "outcome";
+      setBodyGlow("");
       $("outcomeTitle").textContent = "等待检测";
-      $("outcomeDesc").textContent = "输入邀请码或站点码后检测，通过显示 Success，拦下显示拦截信息。";
+      $("outcomeDesc").textContent = "输入邀请码开始探测真实放行与拦截结果";
       $("outcomeMeta").hidden = true;
       $("tokenBox").hidden = true;
     }
