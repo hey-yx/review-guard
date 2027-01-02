@@ -10,6 +10,7 @@
 - **业务入口域名（`base_url`）**：每个应用可配置默认入口地址（如 `https://llmprices.cn`、`https://hey-yx.com/xinyuan`），管理台「复制链接 / 测试」直接生成真实业务渠道链接。
 - **策略继承 + 按应用覆盖**：IP 定位 Key 与 Umami 凭据全局共享；各应用可针对动态后缀、Cookie 时长、屏蔽来源、屏蔽地区等逐项勾选「覆盖」，未勾选自动继承全局默认。
 - **可扩展字段与条件判定**：按应用定义 `number` / `string` / `bool` 字段、默认值与可选判断条件（`>=`、`>`、`<=`、`<`、`==`、`!=`、`contains`）。渠道列表自动生成对应列并按类型渲染控件（数字框 / 文本框 / 开关），支持行内编辑；判定接口返回强类型 `values` 并保留兼容字符串 `params`。
+- **应用 Webhook**：渠道保存后按应用发送带 HMAC 签名的 `invite.saved` 事件，可用于触发业务端专属 APK 构建、缓存刷新或制品同步。
 - **作为业务端唯一真源**：`account-oauth-hub` 收到 `?invite=CODE`（或应用自定义 `link_param`）后直接向 ReviewGuard 查询（本地无记录也能即时生效），旧渠道管理页已收起，统一在 ReviewGuard 管理台维护。
 
 ## 入口
@@ -78,6 +79,12 @@ docker compose up -d --build
 | `REVIEW_GUARD_TENCENT_IP_API_KEY` | 腾讯位置服务 IP 定位 Key（可选，高德之后次选兜底） | 空 |
 
 > 兼容旧前缀 `LINK_GATE_*` 与 `REVIEW_BLOCK_*`。
+
+## 应用 Webhook
+
+「管理应用」支持为每个应用单独配置 `webhook_url` 与 `webhook_secret`。渠道新增或保存成功后，ReviewGuard 会异步发送 `invite.saved`，并使用配置的密钥对原始请求体计算 `X-RG-Signature: sha256=...`。
+
+签名算法、请求字段、响应与重试语义、幂等要求、Python 接收端示例，以及 `account-oauth-hub` 的 APK 自动构建接法见 [docs/webhooks.md](docs/webhooks.md)。
 
 ## 扩展字段使用说明（可选）
 
