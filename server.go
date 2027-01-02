@@ -307,10 +307,23 @@ func (s *Server) redactSettings(settings Settings) Settings {
 	return settings
 }
 
+func (s *Server) enrichDeviceLockGeo(lock DeviceLock) DeviceLock {
+	if lock.ClientIP == "" || (lock.Province != "" || lock.City != "") || s.gate == nil || s.gate.geo == nil {
+		return lock
+	}
+	province, city := s.gate.geo.Lookup(lock.ClientIP)
+	lock.Province = province
+	lock.City = city
+	return lock
+}
+
 func (s *Server) handleAdminState(writer http.ResponseWriter, _ *http.Request) {
 	state := s.store.Snapshot()
 	state.Settings = s.redactSettings(state.Settings)
 	state.Sessions = nil
+	for key, lock := range state.DeviceLocks {
+		state.DeviceLocks[key] = s.enrichDeviceLockGeo(lock)
+	}
 	for id, app := range state.Apps {
 		if app.WebhookSecret != "" {
 			app.WebhookSecret = "********"
@@ -326,6 +339,9 @@ func (s *Server) handleListDeviceLocks(writer http.ResponseWriter, request *http
 		appID = strings.TrimSpace(request.URL.Query().Get("app_id"))
 	}
 	locks := s.store.ListDeviceLocks(appID)
+	for i, lock := range locks {
+		locks[i] = s.enrichDeviceLockGeo(lock)
+	}
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "locks": locks})
 }
 

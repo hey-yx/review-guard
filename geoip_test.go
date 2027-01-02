@@ -19,8 +19,34 @@ func TestXDBReader(t *testing.T) {
 	}
 	defer reader.Close()
 	province, city := reader.Lookup("223.5.5.5")
-	if province == "" && city == "" {
-		t.Fatalf("expected a location for public IPv4, got %q/%q", province, city)
+	if province != "浙江" || city != "杭州" {
+		t.Fatalf("expected 浙江/杭州 for 223.5.5.5, got %q/%q", province, city)
+	}
+	if p, c := reader.Lookup("127.0.0.1"); p != "" || c != "" {
+		t.Fatalf("expected empty for reserved loopback IP, got %q/%q", p, c)
+	}
+}
+
+func TestParseXDBRegionVersions(t *testing.T) {
+	cases := []struct {
+		raw      string
+		version  uint16
+		wantProv string
+		wantCity string
+	}{
+		{"中国|山东省|济宁市|电信|CN", 3, "山东", "济宁"},
+		{"中国|上海市|上海市|电信|CN", 3, "上海", "上海"},
+		{"中国|香港特别行政区|0|香港宽频|CN", 3, "香港", ""},
+		{"Reserved|Reserved|Reserved|0|0", 3, "", ""},
+		{"United States|California|Mountain View|Google LLC|US", 3, "California", "Mountain View"},
+		{"中国|0|浙江省|杭州市|电信", 2, "浙江", "杭州"},
+		{"中国|0|0|0|内网IP", 2, "", ""},
+	}
+	for _, tc := range cases {
+		prov, city := parseXDBRegion(tc.raw, tc.version)
+		if prov != tc.wantProv || city != tc.wantCity {
+			t.Fatalf("parseXDBRegion(%q, v%d) = (%q, %q), want (%q, %q)", tc.raw, tc.version, prov, city, tc.wantProv, tc.wantCity)
+		}
 	}
 }
 
@@ -83,7 +109,7 @@ func TestGeoResolverTencentFallbackAndPrivateIPSkip(t *testing.T) {
 	}
 }
 
-func TestGeoResolverPrefersXDBOverOnline(t *testing.T) {
+func TestGeoResolverPrefersOnlineOverXDB(t *testing.T) {
 	path := "../account-oauth-hub/core/data/ip2region_v4.xdb"
 	if _, err := os.Stat(path); err != nil {
 		t.Skip("ip2region database is not available")
@@ -105,10 +131,44 @@ func TestGeoResolverPrefersXDBOverOnline(t *testing.T) {
 	resolver.amapBaseURL = srv.URL
 
 	pro, city := resolver.Lookup("223.5.5.5")
-	if pro == "" && city == "" {
-		t.Fatalf("expected XDB hit for 223.5.5.5")
+	if pro != "广东" || city != "深圳" {
+		t.Fatalf("expected online result 广东/深圳 to override XDB, got %q/%q", pro, city)
 	}
-	if onlineHits.Load() != 0 {
-		t.Fatalf("expected 0 online calls when XDB hits, got %d", onlineHits.Load())
+	if onlineHits.Load() != 1 {
+		t.Fatalf("expected 1 online call when key is configured, got %d", onlineHits.Load())
+	}
+}
+
+func TestGeoResolverFallsBackToXDBWhenOnlineFails(t *testing.T) {
+	path := "../account-oauth-hub/core/data/ip2region_v4.xdb"
+	if _, err := os.Stat(path); err != nil {
+		t.Skip("ip2region database is not available")
+	}
+	xdb, err := OpenXDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer xdb.Close()
+
+	var onlineHits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		onlineHits.Add(1)
+		_, _ = w.Write([]byte(`{"status":"0","info":"LIMIT"}`))
+	}))
+	defer srv.Close()
+
+	resolver := NewGeoResolver(xdb, "amap-key", "")
+	resolver.amapBaseURL = srv.URL
+
+	pro, city := resolver.Lookup("223.5.5.5")
+	if pro != "浙江" || city != "杭州" {
+		t.Fatalf("expected XDB fallback 浙江/杭州, got %q/%q", pro, city)
+	}
+	pro2, city2 := resolver.Lookup("223.5.5.5")
+	if pro2 != "浙江" || city2 != "杭州" {
+		t.Fatalf("expected XDB fallback 浙江/杭州 on negative-cached retry, got %q/%q", pro2, city2)
+	}
+	if onlineHits.Load() != 1 {
+		t.Fatalf("expected negative cache to keep online calls at 1, got %d", onlineHits.Load())
 	}
 }

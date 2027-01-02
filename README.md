@@ -75,8 +75,8 @@ docker compose up -d --build
 | `REVIEW_GUARD_SECURE_COOKIES` | 是否为 Cookie 添加 `Secure` | `false` |
 | `REVIEW_GUARD_TRUST_PROXY_HEADERS` | 是否信任 `X-Forwarded-For` 等代理头 | `false` |
 | `REVIEW_GUARD_ALLOWED_ORIGINS` | 公开判定接口 CORS 白名单，`*` 表示放开 | 空 |
-| `REVIEW_GUARD_AMAP_IP_API_KEY` | 高德 IP 定位 Key（可选，离线库未命中或 IPv6 时优先兜底） | 空 |
-| `REVIEW_GUARD_TENCENT_IP_API_KEY` | 腾讯位置服务 IP 定位 Key（可选，高德之后次选兜底） | 空 |
+| `REVIEW_GUARD_AMAP_IP_API_KEY` | 高德 IP 定位 Key（配置后优先于内置离线库，支持 IPv4/IPv6） | 空 |
+| `REVIEW_GUARD_TENCENT_IP_API_KEY` | 腾讯位置服务 IP 定位 Key（高德未配置或未命中时次选） | 空 |
 
 > 兼容旧前缀 `LINK_GATE_*` 与 `REVIEW_BLOCK_*`。
 
@@ -118,7 +118,7 @@ docker compose up -d --build
 
 ![ReviewGuard 判定流程图](docs/decision-flow.svg)
 
-判定顺序：设备永久锁（仅 `type=app` 且带 `deviceId`）→ 渠道码存在 → 启用开关 → 来源（Referer / URL 参数 / 来源 Cookie / UA 关键词）→ 地区（IPv4 `ip2region_v4.xdb`，兜底高德 → 腾讯）→ 阶段开关（放行 / 拦截）→ **扩展字段条件校验** → 动态后缀 `s` / 粘性 Cookie → 放行。
+判定顺序：设备永久锁（仅 `type=app` 且带 `deviceId`）→ 渠道码存在 → 启用开关 → 来源（Referer / URL 参数 / 来源 Cookie / UA 关键词）→ 地区（已配高德 → 腾讯优先，内置 `ip2region_v4.xdb` 低优先级兜底）→ 阶段开关（放行 / 拦截）→ **扩展字段条件校验** → 动态后缀 `s` / 粘性 Cookie → 放行。
 
 ```http
 GET /v1/decide?app=default&invite=CODE&s=可选短值&ref=可选来源&points=800
@@ -228,5 +228,5 @@ go test ./...
 
 ## 已知边界
 
-- `ip2region_v4.xdb` 仅支持 **IPv4**；如配置了高德/腾讯 IP 定位 Key，离线库未命中或遇到 IPv6 时会自动按 `高德 → 腾讯` 顺序兜底并做内存缓存（24 小时）。
+- 如配置了高德/腾讯 IP 定位 Key，会按 `高德 → 腾讯 → 内置 ip2region_v4.xdb` 优先级解析并做内存缓存（成功 24 小时、失败 5 分钟），内置离线库仅支持 **IPv4** 且作为低优先级兜底。
 - 前端跨域直连受浏览器第三方 Cookie 限制，强粘性需求建议走服务端透传。

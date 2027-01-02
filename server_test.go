@@ -493,13 +493,20 @@ func TestDeviceLockAndWebhookValidation(t *testing.T) {
 	}
 }
 
+type testGeoLookup map[string][2]string
+
+func (g testGeoLookup) Lookup(ip string) (string, string) {
+	v := g[ip]
+	return v[0], v[1]
+}
+
 func TestAdminStateOmitsSessionsAndIncludesDeviceLocks(t *testing.T) {
 	store, _ := NewStore("")
 	_, _ = store.SaveAppFull("starisle", "星屿", "https://hey-yx.com/starisle", "", "")
 	_, _ = store.UpdateAppType("starisle", AppTypeApp)
 	_ = store.SaveSession("sess-secret-1", BrowserSession{AppID: "starisle", Invite: "A1", Kind: "review"})
-	_, _ = store.RecordDeviceLock("starisle", "dev-1", "A1", "local_locked", "1.2.3.4")
-	gate := NewGate(store, "secret", "_ga", false, nil)
+	_, _ = store.RecordDeviceLock("starisle", "dev-1", "A1", "local_locked", "123.168.190.111")
+	gate := NewGate(store, "secret", "_ga", false, testGeoLookup{"123.168.190.111": {"山东", "济宁"}})
 	server := NewServer(BootstrapConfig{AdminToken: "admin-secret", CookieName: "_ga"}, store, gate)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/admin/state", nil)
@@ -515,6 +522,21 @@ func TestAdminStateOmitsSessionsAndIncludesDeviceLocks(t *testing.T) {
 	}
 	if !strings.Contains(body, "dev-1") || !strings.Contains(body, "local_locked") {
 		t.Fatalf("admin state missing device lock, got %s", body)
+	}
+	if !strings.Contains(body, `"province":"山东"`) || !strings.Contains(body, `"city":"济宁"`) {
+		t.Fatalf("admin state missing enriched device lock location, got %s", body)
+	}
+
+	reqList := httptest.NewRequest(http.MethodGet, "/api/admin/device-locks?app=starisle", nil)
+	reqList.Header.Set("X-Admin-Token", "admin-secret")
+	recList := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recList, reqList)
+	if recList.Code != http.StatusOK {
+		t.Fatalf("expected 200 on device-locks, got %d", recList.Code)
+	}
+	listBody := recList.Body.String()
+	if !strings.Contains(listBody, `"province":"山东"`) || !strings.Contains(listBody, `"city":"济宁"`) {
+		t.Fatalf("device-locks missing enriched location, got %s", listBody)
 	}
 }
 

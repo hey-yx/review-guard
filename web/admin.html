@@ -399,6 +399,12 @@
       display: inline-flex; align-items: center; gap: 7px;
       font-family: var(--wb-mono); font-size: 12px; color: var(--wb-ink-secondary); white-space: nowrap;
     }
+    .ip-cell {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px; line-height: 1.3;
+    }
+    .ip-loc {
+      font-size: 11.5px; color: var(--wb-ink-muted); white-space: nowrap;
+    }
 
     /* Tag pickers & Region popover */
     .picker-row { display: flex; align-items: center; gap: 8px; }
@@ -1057,28 +1063,138 @@
     .mobile-dock-item[aria-current="page"] { background: var(--wb-primary); color: var(--wb-primary-fg); }
 
     /* Command Palette (⌘K) */
+    #cmdModal {
+      align-items: flex-start;
+      padding-top: clamp(56px, 14vh, 132px);
+    }
     .cmd-panel {
-      width: min(500px, 100%);
+      width: min(540px, calc(100vw - 24px));
       padding: 0;
+      border-radius: 16px;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
     .cmd-input-wrap {
       display: flex; align-items: center; gap: 10px;
-      padding: 12px 16px; border-bottom: 1px solid var(--wb-line);
+      padding: 13px 14px 13px 16px;
+      border-bottom: 1px solid var(--wb-line);
+      background: var(--wb-surface);
     }
+    .cmd-search-ico { flex-shrink: 0; color: var(--wb-ink-muted); }
     .cmd-input {
-      flex: 1; border: 0; background: transparent; outline: none;
-      font-size: 14px; color: var(--wb-ink);
+      flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
+      font-size: 14.5px; line-height: 1.4; color: var(--wb-ink);
     }
-    .cmd-list { max-height: 300px; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+    .cmd-input::placeholder { color: var(--wb-ink-disabled); }
+    .cmd-clear {
+      width: 22px; height: 22px; padding: 0; border: 0; border-radius: 999px;
+      background: var(--wb-muted); color: var(--wb-ink-muted);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px; line-height: 1; cursor: pointer; flex-shrink: 0;
+      transition: background-color 120ms var(--wb-ease), color 120ms var(--wb-ease);
+    }
+    .cmd-clear:hover { background: var(--wb-muted-hover); color: var(--wb-ink); }
+    .cmd-list {
+      max-height: min(410px, calc(100dvh - 240px));
+      overflow-y: auto;
+      padding: 6px 8px 8px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .cmd-group-label {
+      padding: 8px 10px 4px;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+      color: var(--wb-ink-muted);
+      user-select: none;
+    }
+    .cmd-group-label.has-sep {
+      margin-top: 5px;
+      padding-top: 10px;
+      border-top: 1px solid var(--wb-line-subtle);
+    }
     .cmd-item {
+      width: 100%;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      height: 38px; padding: 0 12px; border: 0; border-radius: 10px;
-      background: transparent; color: var(--wb-ink); font-size: 13px;
-      cursor: pointer; text-align: left;
+      min-height: 40px; padding: 5px 10px;
+      border: 1px solid transparent; border-radius: 10px;
+      background: transparent; color: var(--wb-ink);
+      font-size: 13.5px; cursor: pointer; text-align: left;
+      transition: background-color 110ms var(--wb-ease), border-color 110ms var(--wb-ease);
     }
-    .cmd-item.is-active, .cmd-item:hover { background: var(--wb-muted); }
-    .cmd-kind { font-size: 11px; color: var(--wb-ink-muted); }
+    .cmd-item-main {
+      display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;
+    }
+    .cmd-ico {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--wb-muted); color: var(--wb-ink-secondary);
+      border: 1px solid transparent;
+      transition: background-color 110ms var(--wb-ease), color 110ms var(--wb-ease), border-color 110ms var(--wb-ease);
+    }
+    .cmd-item-text {
+      display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1;
+    }
+    .cmd-item-label {
+      font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cmd-item-pill {
+      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+      height: 18px; padding: 0 6px; border-radius: 999px;
+      background: var(--wb-muted); color: var(--wb-ink-muted);
+      font-size: 10.5px; font-weight: 500;
+    }
+    .cmd-item-pill .dot { width: 5px; height: 5px; }
+    .cmd-item-meta {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .cmd-kind {
+      font-size: 11.5px; color: var(--wb-ink-muted);
+      max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cmd-kind.mono { font-family: var(--wb-mono); font-size: 11px; }
+    .cmd-enter {
+      display: none;
+      height: 20px; min-width: 22px; padding: 0 5px;
+      border-radius: 5px;
+      border: 1px solid var(--wb-line-strong);
+      background: var(--wb-surface);
+      color: var(--wb-ink-secondary);
+      font-family: var(--wb-mono); font-size: 11px; line-height: 18px;
+      align-items: center; justify-content: center;
+    }
+    .cmd-item.is-active {
+      background: var(--wb-muted);
+      border-color: var(--wb-line);
+    }
+    .cmd-item.is-active .cmd-ico {
+      background: var(--wb-surface);
+      color: var(--wb-ink);
+      border-color: var(--wb-line);
+    }
+    .cmd-item.is-active .cmd-enter { display: inline-flex; }
+    .cmd-empty {
+      padding: 32px 16px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      text-align: center; color: var(--wb-ink-muted); font-size: 13px;
+    }
+    .cmd-empty-ico {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--wb-muted); color: var(--wb-ink-disabled);
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 4px;
+    }
+    .cmd-empty-sub { font-size: 12px; color: var(--wb-ink-disabled); }
+    .cmd-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 9px 14px;
+      border-top: 1px solid var(--wb-line-subtle);
+      background: color-mix(in srgb, var(--wb-muted) 45%, transparent);
+      font-size: 11.5px; color: var(--wb-ink-muted);
+    }
+    .cmd-hints { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .cmd-hint { display: inline-flex; align-items: center; gap: 4px; }
+    .cmd-hint .kbd { height: 18px; line-height: 16px; padding: 0 4px; font-size: 10px; }
+    .cmd-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     @media (max-width: 767px) {
       .floating-dock { display: none; }
@@ -1118,6 +1234,7 @@
       .data-table td[data-label="操作"]::before { content: none; }
       .note-input, .param-cell-input { margin-left: 0; text-align: right; max-width: 65%; width: auto; flex: 1; }
       .note-input:focus, .param-cell-input:focus { text-align: left; }
+      .ip-cell { align-items: flex-end; text-align: right; }
     }
   </style>
 </head>
@@ -1430,17 +1547,17 @@
           <div class="textarea-grid" id="geoKeysSection">
             <div>
               <div class="field-label-row">
-                <label class="field-label" for="amapKey">高德 IP API Key（可选兜底）</label>
-                <button type="button" class="help-btn" data-help="优先使用本地 ip2region_v4.xdb 离线库；离线未命中或 IPv6 时才调用高德接口并缓存 24 小时。已配置时以黑点隐藏，点击输入即可明文修改。" aria-label="高德 IP API Key 说明" aria-expanded="false">?</button>
+                <label class="field-label" for="amapKey">高德 IP API Key（优先使用）</label>
+                <button type="button" class="help-btn" data-help="配置后优先调用高德接口解析 IP（支持 IPv4/IPv6，结果缓存 24 小时）；未配置或查询失败时回退至腾讯接口，最后兜底内置 ip2region_v4.xdb 离线库。已配置时以黑点隐藏，点击输入即可明文修改。" aria-label="高德 IP API Key 说明" aria-expanded="false">?</button>
               </div>
-              <input class="input mono secret-input" id="amapKey" type="text" autocomplete="off" spellcheck="false" placeholder="未配置（仅离线库）">
+              <input class="input mono secret-input" id="amapKey" type="text" autocomplete="off" spellcheck="false" placeholder="未配置（回退离线库）">
             </div>
             <div>
               <div class="field-label-row">
-                <label class="field-label" for="tencentKey">腾讯 IP API Key（可选次选）</label>
-                <button type="button" class="help-btn" data-help="仅在离线库与高德均未命中时作为次选兜底并缓存 24 小时。留空保持纯离线或仅高德兜底。" aria-label="腾讯 IP API Key 说明" aria-expanded="false">?</button>
+                <label class="field-label" for="tencentKey">腾讯 IP API Key（次选在线）</label>
+                <button type="button" class="help-btn" data-help="在高德未配置或未命中时优先调用腾讯接口并缓存 24 小时；均失败或未配置时再兜底内置 ip2region_v4.xdb 离线库。" aria-label="腾讯 IP API Key 说明" aria-expanded="false">?</button>
               </div>
-              <input class="input mono secret-input" id="tencentKey" type="text" autocomplete="off" spellcheck="false" placeholder="未配置（仅离线库）">
+              <input class="input mono secret-input" id="tencentKey" type="text" autocomplete="off" spellcheck="false" placeholder="未配置（回退离线库）">
             </div>
           </div>
         </div>
@@ -1533,7 +1650,7 @@
         <div class="toolbar">
           <div class="search-box" id="locksSearchBox">
             <svg class="search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input class="input search-input" id="locksSearch" type="search" placeholder="搜索设备 ID / 链接码 / IP" aria-label="搜索设备锁">
+            <input class="input search-input" id="locksSearch" type="search" placeholder="搜索设备 ID / 链接码 / IP / 城市" aria-label="搜索设备锁">
             <button type="button" class="search-clear" id="locksSearchClear" aria-label="清除搜索">×</button>
           </div>
           <button type="button" class="btn btn-sm btn-pill" id="locksRefreshBtn">
@@ -1550,7 +1667,7 @@
                 <th class="col-left">设备 ID</th>
                 <th style="width:120px">触发链接</th>
                 <th style="width:140px">原因</th>
-                <th style="width:136px">IP</th>
+                <th style="width:160px">IP</th>
                 <th style="width:74px">命中</th>
                 <th class="nowrap" style="width:124px">最近访问</th>
                 <th style="width:88px">操作</th>
@@ -1660,11 +1777,20 @@
 <div id="cmdModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="命令面板">
   <div class="modal-panel cmd-panel">
     <div class="cmd-input-wrap">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--wb-ink-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <svg class="cmd-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       <input class="cmd-input" id="cmdInput" placeholder="搜索视图、应用或操作…" autocomplete="off" aria-label="搜索命令">
+      <button type="button" class="cmd-clear" id="cmdClearBtn" hidden aria-label="清空搜索">×</button>
       <span class="kbd">ESC</span>
     </div>
-    <div class="cmd-list" id="cmdList"></div>
+    <div class="cmd-list" id="cmdList" role="listbox" aria-label="命令列表"></div>
+    <div class="cmd-footer">
+      <div class="cmd-hints">
+        <span class="cmd-hint"><span class="kbd">↑↓</span><span>选择</span></span>
+        <span class="cmd-hint"><span class="kbd">↵</span><span>执行</span></span>
+        <span class="cmd-hint"><span class="kbd">ESC</span><span>关闭</span></span>
+      </div>
+      <span class="cmd-count" id="cmdCount"></span>
+    </div>
   </div>
 </div>
 
@@ -2777,7 +2903,7 @@
       } else {
         el.value = "";
         el.dataset.masked = "0";
-        el.placeholder = "未配置（仅离线库）";
+        el.placeholder = "未配置（回退离线库）";
       }
     }
     applySecretMask($("amapKey"), !!s.amap_ip_key_set);
@@ -3236,6 +3362,13 @@
     restricted: "访问受限"
   };
 
+  function formatIPLocation(r) {
+    const prov = String((r && r.province) || "").trim();
+    const city = String((r && r.city) || "").trim();
+    if (prov && city && prov !== city) return `${prov} · ${city}`;
+    return city || prov || "";
+  }
+
   function renderDeviceLocks(force = false) {
     const tbody = $("locksBody");
     if (!tbody || !adminState) return;
@@ -3246,7 +3379,7 @@
         if (!r) return false;
         if (activeAppId && activeAppId !== "default" && (r.app_id || "default") !== activeAppId) return false;
         if (!kw) return true;
-        return [r.device_id, r.invite_code, r.reason, r.client_ip, r.app_id]
+        return [r.device_id, r.invite_code, r.reason, r.client_ip, r.province, r.city, r.app_id]
           .some(v => String(v || "").toLowerCase().includes(kw));
       })
       .sort((a, b) => new Date(b.last_seen_at || 0) - new Date(a.last_seen_at || 0));
@@ -3267,6 +3400,8 @@
       const rawReason = String(r.reason || "restricted");
       const reasonLabel = LOCK_REASON_LABELS[rawReason] || rawReason;
       const dotCls = /block|region|source|unknown/i.test(rawReason) ? "dot-err" : "dot-warn";
+      const ipText = r.client_ip || "—";
+      const locText = r.client_ip ? formatIPLocation(r) : "";
       return `<tr>
       <td data-label="设备 ID" class="col-left">
         <button type="button" class="code-copy" data-copy-dev="${esc(r.device_id || "")}" title="点击复制设备 ID">
@@ -3275,7 +3410,12 @@
       </td>
       <td data-label="触发链接" class="mono">${esc(r.invite_code || "—")}</td>
       <td data-label="原因" title="${esc(rawReason)}"><span class="reason-cell"><span class="dot ${dotCls}"></span><span>${esc(reasonLabel)}</span></span></td>
-      <td data-label="IP" class="mono muted">${esc(r.client_ip || "—")}</td>
+      <td data-label="IP">
+        <div class="ip-cell">
+          <span class="mono muted">${esc(ipText)}</span>
+          ${locText ? `<span class="ip-loc">${esc(locText)}</span>` : ""}
+        </div>
+      </td>
       <td data-label="命中" class="tabular">${Number(r.hit_count || 1)}</td>
       <td data-label="最近访问" class="nowrap muted tabular">${formatTime(r.last_seen_at)}</td>
       <td data-label="操作">
@@ -3780,33 +3920,94 @@
 
   // Command palette (⌘K)
   let cmdActiveIdx = 0;
+  const CMD_ICONS = {
+    search: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+    invites: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+    fields: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>`,
+    policy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    umami: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>`,
+    locks: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+    global: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    guide: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+    plus: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
+    apps: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+    app: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>`,
+    theme: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    ext: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`
+  };
   function getCmdItems() {
+    const isDark = document.documentElement.dataset.theme === "dark";
     const items = [
-      { label: "渠道链接", kind: "视图", run: () => switchTab("invites") },
-      { label: "扩展字段", kind: "视图", run: () => switchTab("fields") },
-      { label: "拦截策略", kind: "视图", run: () => switchTab("policy") },
-      { label: "Umami 来源", kind: "视图", run: () => switchTab("umami") },
-      { label: "设备锁", kind: "视图", run: () => switchTab("locks") },
-      { label: "全局设置", kind: "系统", run: () => switchTab("global") },
-      { label: "使用指南", kind: "系统", run: () => switchTab("guide") },
-      { label: "新建链接", kind: "操作", run: () => openInviteModal(null) },
-      { label: "新建应用", kind: "操作", run: () => openAppsModal("create") },
-      { label: "管理应用", kind: "操作", run: () => openAppsModal("list") },
-      { label: document.documentElement.dataset.theme === "dark" ? "切换浅色模式" : "切换暗色模式", kind: "外观", run: () => toggleTheme() },
-      { label: "打开探测台", kind: "外部", run: () => { location.href = "../"; } }
+      { label: "渠道链接", kind: "视图", icon: "invites", current: activeTab === "invites", kw: "invite link code 邀请", run: () => switchTab("invites") },
+      { label: "扩展字段", kind: "视图", icon: "fields", current: activeTab === "fields", kw: "fields schema 参数", run: () => switchTab("fields") },
+      { label: "拦截策略", kind: "视图", icon: "policy", current: activeTab === "policy", kw: "policy block region referer 地区 来源", run: () => switchTab("policy") },
+      { label: "Umami 来源", kind: "视图", icon: "umami", current: activeTab === "umami", kw: "umami analytics 流量 来源", run: () => switchTab("umami") },
+      { label: "设备锁", kind: "视图", icon: "locks", current: activeTab === "locks", kw: "lock device ip city 城市", run: () => switchTab("locks") },
+      { label: "新建链接", kind: "操作", icon: "plus", kw: "new create invite 邀请码", run: () => openInviteModal(null) },
+      { label: "新建应用", kind: "操作", icon: "plus", kw: "new create app", run: () => openAppsModal("create") },
+      { label: "管理应用", kind: "操作", icon: "apps", kw: "manage apps edit", run: () => openAppsModal("list") }
     ];
     if (adminState) {
-      getVisibleApps().forEach(a => items.push({ label: `切换应用 · ${a.name || a.id}`, kind: "应用", run: () => switchApp(a.id) }));
+      getVisibleApps().forEach(a => {
+        const appName = a.name || a.id;
+        items.push({
+          label: appName,
+          meta: a.id,
+          metaMono: true,
+          kind: "应用",
+          icon: "app",
+          current: activeAppId === a.id,
+          kw: `switch app 切换 ${a.id} ${appName}`,
+          run: () => switchApp(a.id)
+        });
+      });
     }
+    items.push(
+      { label: "全局设置", kind: "系统", icon: "global", current: activeTab === "global", kw: "global settings ip amap tencent key 高德 腾讯", run: () => switchTab("global") },
+      { label: "使用指南", kind: "系统", icon: "guide", current: activeTab === "guide", kw: "guide docs help 文档", run: () => switchTab("guide") },
+      { label: isDark ? "切换浅色模式" : "切换暗色模式", kind: "系统", icon: "theme", kw: "theme dark light 主题 暗色 浅色", run: () => toggleTheme() },
+      { label: "打开探测台", kind: "系统", icon: "ext", meta: "外链", kw: "probe check test 探测", run: () => { location.href = "../"; } }
+    );
     return items;
   }
+  function updateCmdActive(scroll = false) {
+    const nodes = $("cmdList").querySelectorAll(".cmd-item");
+    nodes.forEach(el => {
+      const active = Number(el.dataset.cmdIdx) === cmdActiveIdx;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-selected", active ? "true" : "false");
+      if (active && scroll) el.scrollIntoView({ block: "nearest" });
+    });
+  }
   function renderCmdList() {
-    const kw = $("cmdInput").value.trim().toLowerCase();
-    const list = getCmdItems().filter(x => !kw || x.label.toLowerCase().includes(kw) || x.kind.includes(kw));
+    const rawKw = $("cmdInput").value.trim();
+    const kw = rawKw.toLowerCase();
+    if ($("cmdClearBtn")) $("cmdClearBtn").hidden = !rawKw;
+    const list = getCmdItems().filter(x => {
+      if (!kw) return true;
+      return [x.label, x.kind, x.meta, x.kw].some(v => String(v || "").toLowerCase().includes(kw));
+    });
     if (cmdActiveIdx >= list.length) cmdActiveIdx = 0;
-    $("cmdList").innerHTML = list.length
-      ? list.map((it, i) => `<button type="button" class="cmd-item${i === cmdActiveIdx ? " is-active" : ""}" data-cmd-idx="${i}"><span>${esc(it.label)}</span><span class="cmd-kind">${esc(it.kind)}</span></button>`).join("")
-      : `<div class="empty-state" style="padding:20px">无匹配结果</div>`;
+    if ($("cmdCount")) $("cmdCount").textContent = kw ? `匹配 ${list.length} 项` : `共 ${list.length} 项`;
+    if (!list.length) {
+      $("cmdList").innerHTML = `<div class="cmd-empty"><span class="cmd-empty-ico" aria-hidden="true">${CMD_ICONS.search}</span><span>没有找到匹配的命令</span><span class="cmd-empty-sub">试试搜索视图名、应用 ID 或「新建」</span></div>`;
+      $("cmdList")._items = list;
+      return;
+    }
+    let lastKind = "";
+    const parts = [];
+    list.forEach((it, i) => {
+      if (it.kind !== lastKind) {
+        parts.push(`<div class="cmd-group-label${lastKind ? " has-sep" : ""}">${esc(it.kind)}</div>`);
+        lastKind = it.kind;
+      }
+      const ico = CMD_ICONS[it.icon] || CMD_ICONS.app;
+      const curBadge = it.current ? `<span class="cmd-item-pill"><span class="dot dot-ok"></span>当前</span>` : "";
+      const meta = it.meta ? `<span class="cmd-kind${it.metaMono ? " mono" : ""}">${esc(it.meta)}</span>` : "";
+      const active = i === cmdActiveIdx;
+      parts.push(`<button type="button" role="option" aria-selected="${active ? "true" : "false"}" class="cmd-item${active ? " is-active" : ""}" data-cmd-idx="${i}"><span class="cmd-item-main"><span class="cmd-ico">${ico}</span><span class="cmd-item-text"><span class="cmd-item-label">${esc(it.label)}</span>${curBadge}</span></span><span class="cmd-item-meta">${meta}<span class="cmd-enter" aria-hidden="true">↵</span></span></button>`);
+    });
+    $("cmdList").innerHTML = parts.join("");
     $("cmdList")._items = list;
   }
   function openCmdPalette() {
@@ -3818,11 +4019,40 @@
   }
   $("cmdPaletteBtn").addEventListener("click", openCmdPalette);
   $("cmdInput").addEventListener("input", () => { cmdActiveIdx = 0; renderCmdList(); });
+  if ($("cmdClearBtn")) {
+    $("cmdClearBtn").addEventListener("click", () => {
+      $("cmdInput").value = "";
+      cmdActiveIdx = 0;
+      renderCmdList();
+      $("cmdInput").focus();
+    });
+  }
   $("cmdInput").addEventListener("keydown", e => {
     const list = $("cmdList")._items || [];
-    if (e.key === "ArrowDown") { e.preventDefault(); cmdActiveIdx = (cmdActiveIdx + 1) % Math.max(1, list.length); renderCmdList(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); cmdActiveIdx = (cmdActiveIdx - 1 + list.length) % Math.max(1, list.length); renderCmdList(); }
-    else if (e.key === "Enter" && list[cmdActiveIdx]) { e.preventDefault(); closeModal($("cmdModal")); list[cmdActiveIdx].run(); }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!list.length) return;
+      cmdActiveIdx = (cmdActiveIdx + 1) % list.length;
+      updateCmdActive(true);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!list.length) return;
+      cmdActiveIdx = (cmdActiveIdx - 1 + list.length) % list.length;
+      updateCmdActive(true);
+    } else if (e.key === "Enter" && list[cmdActiveIdx]) {
+      e.preventDefault();
+      closeModal($("cmdModal"));
+      list[cmdActiveIdx].run();
+    }
+  });
+  $("cmdList").addEventListener("mousemove", e => {
+    const btn = e.target.closest("[data-cmd-idx]");
+    if (!btn) return;
+    const idx = Number(btn.dataset.cmdIdx);
+    if (idx !== cmdActiveIdx) {
+      cmdActiveIdx = idx;
+      updateCmdActive(false);
+    }
   });
   $("cmdList").addEventListener("click", e => {
     const btn = e.target.closest("[data-cmd-idx]");

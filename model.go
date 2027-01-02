@@ -123,6 +123,8 @@ type DeviceLock struct {
 	InviteCode  string    `json:"invite_code,omitempty"`
 	Reason      string    `json:"reason,omitempty"`
 	ClientIP    string    `json:"client_ip,omitempty"`
+	Province    string    `json:"province,omitempty"`
+	City        string    `json:"city,omitempty"`
 	HitCount    int       `json:"hit_count"`
 	FirstSeenAt time.Time `json:"first_seen_at"`
 	LastSeenAt  time.Time `json:"last_seen_at"`

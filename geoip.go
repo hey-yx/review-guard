@@ -94,59 +94,65 @@ func (r *GeoResolver) Lookup(ipRaw string) (string, string) {
 	if ipClean == "" {
 		return "", ""
 	}
+
+	// 优先使用已配置的在线 IP 接口（高德 → 腾讯），内置离线库仅作低优先级兜底
+	if isPublicIP(ipClean) {
+		now := time.Now()
+		r.mu.RLock()
+		amapKey := r.amapKey
+		tencentKey := r.tencentKey
+		cached, ok := r.cache[ipClean]
+		r.mu.RUnlock()
+
+		if amapKey != "" || tencentKey != "" {
+			if ok && cached.expires.After(now) {
+				if cached.province != "" || cached.city != "" {
+					return cached.province, cached.city
+				}
+			} else {
+				var province, city string
+				if amapKey != "" {
+					province, city = r.queryAmap(ipClean, amapKey)
+				}
+				if province == "" && city == "" && tencentKey != "" {
+					province, city = r.queryTencent(ipClean, tencentKey)
+				}
+
+				ttl := geoCacheTTL
+				if province == "" && city == "" {
+					ttl = geoNegativeCacheTTL
+				}
+				r.mu.Lock()
+				if len(r.cache) >= geoCacheMaxSize {
+					for k, v := range r.cache {
+						if !v.expires.After(now) {
+							delete(r.cache, k)
+						}
+					}
+					if len(r.cache) >= geoCacheMaxSize {
+						r.cache = map[string]geoCacheEntry{}
+					}
+				}
+				r.cache[ipClean] = geoCacheEntry{
+					province: province,
+					city:     city,
+					expires:  now.Add(ttl),
+				}
+				r.mu.Unlock()
+
+				if province != "" || city != "" {
+					return province, city
+				}
+			}
+		}
+	}
+
 	if r.xdb != nil {
 		if province, city := r.xdb.Lookup(ipClean); province != "" || city != "" {
 			return province, city
 		}
 	}
-	if !isPublicIP(ipClean) {
-		return "", ""
-	}
-
-	now := time.Now()
-	r.mu.RLock()
-	amapKey := r.amapKey
-	tencentKey := r.tencentKey
-	cached, ok := r.cache[ipClean]
-	r.mu.RUnlock()
-
-	if amapKey == "" && tencentKey == "" {
-		return "", ""
-	}
-	if ok && cached.expires.After(now) {
-		return cached.province, cached.city
-	}
-
-	var province, city string
-	if amapKey != "" {
-		province, city = r.queryAmap(ipClean, amapKey)
-	}
-	if province == "" && city == "" && tencentKey != "" {
-		province, city = r.queryTencent(ipClean, tencentKey)
-	}
-
-	ttl := geoCacheTTL
-	if province == "" && city == "" {
-		ttl = geoNegativeCacheTTL
-	}
-	r.mu.Lock()
-	if len(r.cache) >= geoCacheMaxSize {
-		for k, v := range r.cache {
-			if !v.expires.After(now) {
-				delete(r.cache, k)
-			}
-		}
-		if len(r.cache) >= geoCacheMaxSize {
-			r.cache = map[string]geoCacheEntry{}
-		}
-	}
-	r.cache[ipClean] = geoCacheEntry{
-		province: province,
-		city:     city,
-		expires:  now.Add(ttl),
-	}
-	r.mu.Unlock()
-	return province, city
+	return "", ""
 }
 
 func isPublicIP(raw string) bool {
@@ -230,9 +236,10 @@ func (r *GeoResolver) queryTencent(ipRaw, apiKey string) (string, string) {
 }
 
 type XDBReader struct {
-	mu     sync.Mutex
-	file   *os.File
-	vector []byte
+	mu      sync.Mutex
+	file    *os.File
+	vector  []byte
+	version uint16
 }
 
 func OpenXDB(path string) (*XDBReader, error) {
@@ -253,7 +260,11 @@ func OpenXDB(path string) (*XDBReader, error) {
 		_ = file.Close()
 		return nil, err
 	}
-	return &XDBReader{file: file, vector: vector}, nil
+	return &XDBReader{
+		file:    file,
+		vector:  vector,
+		version: binary.LittleEndian.Uint16(header[0:2]),
+	}, nil
 }
 
 func (x *XDBReader) Close() error {
@@ -309,21 +320,38 @@ func (x *XDBReader) Lookup(ipRaw string) (string, string) {
 		if err != nil {
 			return "", ""
 		}
-		parts := strings.Split(strings.TrimSpace(string(data)), "|")
-		if len(parts) < 4 {
-			return "", ""
-		}
-		province := normalizeRegion(parts[2])
-		city := normalizeRegion(parts[3])
-		if province == "0" {
-			province = ""
-		}
-		if city == "0" {
-			city = ""
-		}
+		province, city := parseXDBRegion(string(data), x.version)
 		return province, city
 	}
 	return "", ""
+}
+
+func parseXDBRegion(raw string, version uint16) (string, string) {
+	parts := strings.Split(strings.TrimSpace(raw), "|")
+	if len(parts) < 4 {
+		return "", ""
+	}
+	// ip2region v3: 国家|省份|城市|ISP|ISO国家码
+	// ip2region v2: 国家|区域|省份|城市|ISP
+	var province, city string
+	if version >= 3 {
+		country := strings.TrimSpace(parts[0])
+		province = strings.TrimSpace(parts[1])
+		city = strings.TrimSpace(parts[2])
+		if strings.EqualFold(country, "Reserved") || strings.EqualFold(province, "Reserved") || strings.EqualFold(city, "Reserved") {
+			return "", ""
+		}
+	} else {
+		province = strings.TrimSpace(parts[2])
+		city = strings.TrimSpace(parts[3])
+	}
+	if province == "0" {
+		province = ""
+	}
+	if city == "0" {
+		city = ""
+	}
+	return normalizeRegion(province), normalizeRegion(city)
 }
 
 func (x *XDBReader) readAt(offset int64, size int) ([]byte, error) {
