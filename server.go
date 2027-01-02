@@ -130,11 +130,15 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 		appCfg.ID = normApp
 	}
 	isAppClient := effectiveAppType(appCfg) == AppTypeApp
-	if isAppClient && localLocked && deviceID != "" {
-		_, _ = s.store.RecordDeviceLock(normApp, deviceID, inviteCode, "local_locked", clientIP)
-	}
 	if isAppClient && deviceID != "" {
-		if _, locked := s.store.GetDeviceLock(normApp, deviceID, true); locked {
+		locked := false
+		if localLocked {
+			_, _ = s.store.RecordDeviceLock(normApp, deviceID, inviteCode, "local_locked", clientIP)
+			locked = true
+		} else {
+			_, locked = s.store.GetDeviceLock(normApp, deviceID, true)
+		}
+		if locked {
 			resp := PublicDecision{
 				OK:            true,
 				Pass:          false,

@@ -446,6 +446,9 @@ func TestDeviceLockAndWebhookValidation(t *testing.T) {
 	if !d1.PermanentLock || d1.Pass {
 		t.Fatalf("expected permanent lock on closed invite, got %+v", d1)
 	}
+	if lock, ok := store.GetDeviceLock("starisle", "aid_abc", false); !ok || lock.HitCount != 1 {
+		t.Fatalf("expected hit_count=1 after initial lock, got ok=%v %+v", ok, lock)
+	}
 
 	r2 := httptest.NewRecorder()
 	h.ServeHTTP(r2, httptest.NewRequest(http.MethodGet, "/v1/decide?app=starisle&invite=OPEN1&deviceId=aid_abc", nil))
@@ -453,6 +456,26 @@ func TestDeviceLockAndWebhookValidation(t *testing.T) {
 	_ = json.Unmarshal(r2.Body.Bytes(), &d2)
 	if !d2.PermanentLock || d2.Code != "device_locked" || d2.Pass {
 		t.Fatalf("expected device_locked on subsequent open invite, got %+v", d2)
+	}
+	if lock, ok := store.GetDeviceLock("starisle", "aid_abc", false); !ok || lock.HitCount != 2 {
+		t.Fatalf("expected hit_count=2 after second visit, got ok=%v %+v", ok, lock)
+	}
+
+	// localLocked=1 must increment hit_count exactly once per request (no double-count)
+	rl1 := httptest.NewRecorder()
+	h.ServeHTTP(rl1, httptest.NewRequest(http.MethodGet, "/v1/decide?app=starisle&invite=OPEN1&deviceId=aid_local&localLocked=1", nil))
+	var dl1 PublicDecision
+	_ = json.Unmarshal(rl1.Body.Bytes(), &dl1)
+	if !dl1.PermanentLock || dl1.Code != "device_locked" || dl1.Pass {
+		t.Fatalf("expected device_locked on localLocked=1, got %+v", dl1)
+	}
+	if lock, ok := store.GetDeviceLock("starisle", "aid_local", false); !ok || lock.HitCount != 1 {
+		t.Fatalf("expected hit_count=1 on first localLocked=1 request, got ok=%v %+v", ok, lock)
+	}
+	rl2 := httptest.NewRecorder()
+	h.ServeHTTP(rl2, httptest.NewRequest(http.MethodGet, "/v1/decide?app=starisle&invite=OPEN1&deviceId=aid_local&localLocked=1", nil))
+	if lock, ok := store.GetDeviceLock("starisle", "aid_local", false); !ok || lock.HitCount != 2 {
+		t.Fatalf("expected hit_count=2 on second localLocked=1 request, got ok=%v %+v", ok, lock)
 	}
 
 	// 3. Unlock restores access immediately
