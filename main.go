@@ -63,9 +63,6 @@ func loadBootstrap(path string) (BootstrapConfig, error) {
 	if value := envFirst("REVIEW_GUARD_XDB_PATH", "LINK_GATE_XDB_PATH", "REVIEW_BLOCK_XDB_PATH"); value != "" {
 		cfg.XDBPath = value
 	}
-	if value := envFirst("REVIEW_GUARD_AMAP_IP_API_KEY", "LINK_GATE_AMAP_IP_API_KEY", "REVIEW_BLOCK_AMAP_IP_API_KEY"); value != "" {
-		cfg.AmapIPAPIKey = value
-	}
 	if value := envFirst("REVIEW_GUARD_TENCENT_IP_API_KEY", "LINK_GATE_TENCENT_IP_API_KEY", "REVIEW_BLOCK_TENCENT_IP_API_KEY"); value != "" {
 		cfg.TencentIPAPIKey = value
 	}
@@ -122,8 +119,8 @@ func main() {
 		defer xdb.Close()
 	}
 	initial := store.Snapshot().Settings
-	amapKey, tencentKey := effectiveGeoKeys(cfg, initial)
-	geo := NewGeoResolver(xdb, amapKey, tencentKey)
+	tencentKey := effectiveGeoKey(cfg, initial)
+	geo := NewGeoResolver(xdb, tencentKey)
 	gate := NewGate(store, cfg.CookieSecret, cfg.CookieName, cfg.SecureCookies, geo)
 	app := NewServer(cfg, store, gate)
 	server := &http.Server{

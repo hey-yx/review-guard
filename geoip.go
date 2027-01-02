@@ -18,7 +18,6 @@ const (
 	xdbVectorIndexSize  = 256 * 256 * 8
 	xdbSegmentIndexSize = 14
 
-	defaultAmapIPURL    = "https://restapi.amap.com/v3/ip"
 	defaultTencentIPURL = "https://apis.map.tencent.com/ws/location/v1/ip"
 	geoCacheTTL         = 24 * time.Hour
 	geoNegativeCacheTTL = 5 * time.Minute
@@ -29,16 +28,12 @@ type GeoLookup interface {
 	Lookup(ipRaw string) (string, string)
 }
 
-func effectiveGeoKeys(cfg BootstrapConfig, settings Settings) (string, string) {
-	amap := strings.TrimSpace(settings.AmapIPAPIKey)
-	if amap == "" {
-		amap = strings.TrimSpace(cfg.AmapIPAPIKey)
-	}
+func effectiveGeoKey(cfg BootstrapConfig, settings Settings) string {
 	tencent := strings.TrimSpace(settings.TencentIPAPIKey)
 	if tencent == "" {
 		tencent = strings.TrimSpace(cfg.TencentIPAPIKey)
 	}
-	return amap, tencent
+	return tencent
 }
 
 type geoCacheEntry struct {
@@ -50,37 +45,31 @@ type geoCacheEntry struct {
 type GeoResolver struct {
 	xdb            *XDBReader
 	client         *http.Client
-	amapBaseURL    string
 	tencentBaseURL string
 
 	mu         sync.RWMutex
-	amapKey    string
 	tencentKey string
 	cache      map[string]geoCacheEntry
 }
 
-func NewGeoResolver(xdb *XDBReader, amapKey, tencentKey string) *GeoResolver {
+func NewGeoResolver(xdb *XDBReader, tencentKey string) *GeoResolver {
 	return &GeoResolver{
 		xdb:            xdb,
 		client:         &http.Client{Timeout: 2500 * time.Millisecond},
-		amapBaseURL:    defaultAmapIPURL,
 		tencentBaseURL: defaultTencentIPURL,
-		amapKey:        strings.TrimSpace(amapKey),
 		tencentKey:     strings.TrimSpace(tencentKey),
 		cache:          map[string]geoCacheEntry{},
 	}
 }
 
-func (r *GeoResolver) SetAPIKeys(amapKey, tencentKey string) {
+func (r *GeoResolver) SetAPIKey(tencentKey string) {
 	if r == nil {
 		return
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	amap := strings.TrimSpace(amapKey)
 	tencent := strings.TrimSpace(tencentKey)
-	if amap != r.amapKey || tencent != r.tencentKey {
-		r.amapKey = amap
+	if tencent != r.tencentKey {
 		r.tencentKey = tencent
 		r.cache = map[string]geoCacheEntry{}
 	}
@@ -95,28 +84,21 @@ func (r *GeoResolver) Lookup(ipRaw string) (string, string) {
 		return "", ""
 	}
 
-	// 优先使用已配置的在线 IP 接口（高德 → 腾讯），内置离线库仅作低优先级兜底
+	// 优先使用已配置的腾讯位置服务 IP 接口，内置离线库仅作低优先级兜底
 	if isPublicIP(ipClean) {
 		now := time.Now()
 		r.mu.RLock()
-		amapKey := r.amapKey
 		tencentKey := r.tencentKey
 		cached, ok := r.cache[ipClean]
 		r.mu.RUnlock()
 
-		if amapKey != "" || tencentKey != "" {
+		if tencentKey != "" {
 			if ok && cached.expires.After(now) {
 				if cached.province != "" || cached.city != "" {
 					return cached.province, cached.city
 				}
 			} else {
-				var province, city string
-				if amapKey != "" {
-					province, city = r.queryAmap(ipClean, amapKey)
-				}
-				if province == "" && city == "" && tencentKey != "" {
-					province, city = r.queryTencent(ipClean, tencentKey)
-				}
+				province, city := r.queryTencent(ipClean, tencentKey)
 
 				ttl := geoCacheTTL
 				if province == "" && city == "" {
@@ -166,44 +148,11 @@ func isPublicIP(raw string) bool {
 	return true
 }
 
-func jsonStringField(value any) string {
-	s, ok := value.(string)
-	if !ok {
-		return ""
-	}
-	return strings.TrimSpace(s)
-}
-
 func fillMunicipalityCity(province, city string) (string, string) {
 	if city == "" && (province == "北京市" || province == "上海市" || province == "天津市" || province == "重庆市") {
 		return province, province
 	}
 	return province, city
-}
-
-func (r *GeoResolver) queryAmap(ipRaw, apiKey string) (string, string) {
-	endpoint := r.amapBaseURL + "?ip=" + url.QueryEscape(ipRaw) + "&key=" + url.QueryEscape(apiKey)
-	resp, err := r.client.Get(endpoint)
-	if err != nil {
-		return "", ""
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return "", ""
-	}
-	var payload struct {
-		Status   any `json:"status"`
-		Province any `json:"province"`
-		City     any `json:"city"`
-	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&payload); err != nil {
-		return "", ""
-	}
-	if jsonStringField(payload.Status) != "1" {
-		return "", ""
-	}
-	province, city := fillMunicipalityCity(jsonStringField(payload.Province), jsonStringField(payload.City))
-	return normalizeRegion(province), normalizeRegion(city)
 }
 
 func (r *GeoResolver) queryTencent(ipRaw, apiKey string) (string, string) {

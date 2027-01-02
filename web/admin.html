@@ -545,13 +545,13 @@
       border-top: 2px dashed var(--wb-ink-muted);
       height: 0; border-radius: 0;
     }
+    .stats-chart-card {
+      padding: 12px 16px 10px;
+    }
     .stats-chart-stage {
       position: relative;
-      height: 192px;
+      height: 184px;
       width: 100%;
-      padding: 6px 0 2px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--wb-line-subtle);
       user-select: none;
     }
     .stats-chart-svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -591,7 +591,8 @@
     @media (max-width: 720px) {
       .stats-strip { gap: 18px; padding: 10px 2px 12px; }
       .stats-metric-val { font-size: 17px; }
-      .stats-chart-stage { height: 162px; }
+      .stats-chart-card { padding: 10px 10px 8px; }
+      .stats-chart-stage { height: 158px; }
     }
     .umami-table-domain { width: 42%; max-width: 360px; word-break: break-all; }
     .umami-table-bar { width: 32%; min-width: 110px; }
@@ -1533,20 +1534,6 @@
               </div>
             </div>
           </div>
-          <div class="setting-row" data-ovr-row="dynamic_links">
-            <div class="setting-name">
-              <span>自动生成动态后缀 s</span>
-              <button type="button" class="help-btn" data-help="首次访问时自动在 URL 上附带短时签名参数 s，绑定访客首次进入时的状态（拦截或放行），避免后续切换阶段导致同一访客状态跳变。" aria-label="自动生成动态后缀说明" aria-expanded="false">?</button>
-            </div>
-            <div class="setting-ctrl">
-              <label class="ovr-toggle" hidden><input type="checkbox" class="wb-check" data-ovr-field="dynamic_links"><span>覆盖</span></label>
-              <div class="setting-ctrl-inner">
-                <input class="input num-input" id="dynamicTTL" type="number" min="1" aria-label="动态后缀有效期小时">
-                <span class="setting-unit">小时</span>
-                <label class="switch"><input id="dynamicLinks" type="checkbox" aria-label="自动生成动态后缀"><span class="switch-track"></span></label>
-              </div>
-            </div>
-          </div>
         </div>
 
         <div class="policy-group">
@@ -1600,7 +1587,7 @@
           <div class="setting-row" data-ovr-row="fail_closed_region">
             <div class="setting-name">
               <span>地区未知时默认拦截</span>
-              <button type="button" class="help-btn" data-help="开启后，若已填写屏蔽地区且无法识别访客 IP（例如内网 IP、未配高德/腾讯 Key 时的 IPv6），会直接按拦截处理（region_unknown）。" aria-label="地区未知时默认拦截说明" aria-expanded="false">?</button>
+              <button type="button" class="help-btn" data-help="开启后，若已填写屏蔽地区且无法识别访客 IP（例如内网 IP、未配腾讯 Key 时的 IPv6），会直接按拦截处理（region_unknown）。" aria-label="地区未知时默认拦截说明" aria-expanded="false">?</button>
             </div>
             <div class="setting-ctrl">
               <label class="ovr-toggle" hidden><input type="checkbox" class="wb-check" data-ovr-field="fail_closed_region"><span>覆盖</span></label>
@@ -1639,18 +1626,11 @@
               </div>
             </div>
           </div>
-          <div class="textarea-grid" id="geoKeysSection">
+          <div class="field-group" id="geoKeysSection">
             <div>
               <div class="field-label-row">
-                <label class="field-label" for="amapKey">高德 IP API Key（优先使用）</label>
-                <button type="button" class="help-btn" data-help="配置后优先调用高德接口解析 IP（支持 IPv4/IPv6，结果缓存 24 小时）；未配置或查询失败时回退至腾讯接口，最后兜底内置 ip2region_v4.xdb 离线库。已配置时以黑点隐藏，点击输入即可明文修改。" aria-label="高德 IP API Key 说明" aria-expanded="false">?</button>
-              </div>
-              <input class="input mono secret-input" id="amapKey" type="text" autocomplete="off" spellcheck="false" placeholder="未配置（回退离线库）">
-            </div>
-            <div>
-              <div class="field-label-row">
-                <label class="field-label" for="tencentKey">腾讯 IP API Key（次选在线）</label>
-                <button type="button" class="help-btn" data-help="在高德未配置或未命中时优先调用腾讯接口并缓存 24 小时；均失败或未配置时再兜底内置 ip2region_v4.xdb 离线库。" aria-label="腾讯 IP API Key 说明" aria-expanded="false">?</button>
+                <label class="field-label" for="tencentKey">腾讯 IP API Key（优先使用）</label>
+                <button type="button" class="help-btn" data-help="配置后优先调用腾讯位置服务接口解析 IP（支持 IPv4/IPv6，结果缓存 24 小时）；未配置或查询失败时兜底内置 ip2region_v4.xdb 离线库。已配置时以黑点隐藏，点击输入即可明文修改。" aria-label="腾讯 IP API Key 说明" aria-expanded="false">?</button>
               </div>
               <input class="input mono secret-input" id="tencentKey" type="text" autocomplete="off" spellcheck="false" placeholder="未配置（回退离线库）">
             </div>
@@ -1733,7 +1713,9 @@
             <span class="stats-legend-item"><span class="stats-legend-swatch is-uv"></span>UV</span>
           </div>
         </div>
-        <div class="stats-chart-stage" id="statsChartStage"></div>
+        <div class="table-frame stats-chart-card">
+          <div class="stats-chart-stage" id="statsChartStage"></div>
+        </div>
       </div>
 
       <div id="statsSitesSection" class="stats-section" hidden>
@@ -1834,7 +1816,7 @@
         <div class="guide-card">
           <span class="guide-step-num">01</span>
           <h2>全局默认策略</h2>
-          <p>在底部 Dock「全局设置」统一维护动态后缀、Cookie 时长、屏蔽来源与地区、IP 定位 Key 和 Umami 服务凭据；各业务应用未覆盖的项自动继承这里。</p>
+          <p>在底部 Dock「全局设置」统一维护 Cookie 时长、屏蔽来源与地区、IP 定位 Key 和 Umami 服务凭据；各业务应用未覆盖的项自动继承这里。</p>
           <div style="margin-top:4px">
             <button type="button" class="btn btn-sm btn-pill" id="guideGoGlobalBtn">打开全局设置</button>
           </div>
@@ -2861,7 +2843,7 @@
         }
         if (forceForms || !wasVisible || !policyDirty) {
           const ae = document.activeElement;
-          const editingSecret = ae && (ae.id === "amapKey" || ae.id === "tencentKey");
+          const editingSecret = ae && ae.id === "tencentKey";
           if (forceForms || !editingSecret) {
             fillPolicy(data.settings);
           }
@@ -3003,7 +2985,6 @@
 
     const has = k => Object.prototype.hasOwnProperty.call(ovr, k) && ovr[k] !== null && ovr[k] !== undefined;
     const ovrDefault = has("invite_default_review");
-    const ovrDyn = has("dynamic_links") || has("dynamic_link_ttl_hours");
     const ovrClosed = has("closed_cookie_enabled") || has("closed_cookie_days");
     const ovrSticky = has("sticky_review") || has("review_ttl_hours");
     const ovrBlockTTL = has("block_cookie_ttl_hours");
@@ -3012,8 +2993,6 @@
     const ovrRegs = has("blocked_regions");
 
     $("inviteDefaultReview").checked = ovrDefault ? !!ovr.invite_default_review : !!s.invite_default_review;
-    $("dynamicLinks").checked = has("dynamic_links") ? !!ovr.dynamic_links : !!s.dynamic_links;
-    $("dynamicTTL").value = has("dynamic_link_ttl_hours") ? ovr.dynamic_link_ttl_hours : (s.dynamic_link_ttl_hours || 24);
     $("closedCookie").checked = has("closed_cookie_enabled") ? !!ovr.closed_cookie_enabled : !!s.closed_cookie_enabled;
     $("closedTTLDays").value = has("closed_cookie_days") ? ovr.closed_cookie_days : (s.closed_cookie_days || 365);
     $("stickyReview").checked = has("sticky_review") ? !!ovr.sticky_review : !!s.sticky_review;
@@ -3022,7 +3001,6 @@
     $("failClosed").checked = ovrFailClosed ? !!ovr.fail_closed_region : !!s.fail_closed_region;
 
     setOverrideRowState("invite_default_review", isAppMode, ovrDefault);
-    setOverrideRowState("dynamic_links", isAppMode, ovrDyn);
     setOverrideRowState("closed_cookie", isAppMode, ovrClosed);
     setOverrideRowState("sticky_review", isAppMode, ovrSticky);
     setOverrideRowState("block_cookie_ttl_hours", isAppMode, ovrBlockTTL);
@@ -3050,7 +3028,6 @@
         el.placeholder = "未配置（回退离线库）";
       }
     }
-    applySecretMask($("amapKey"), !!s.amap_ip_key_set);
     applySecretMask($("tencentKey"), !!s.tencent_ip_key_set);
     renderUmamiViewState();
   }
@@ -3713,10 +3690,6 @@
     };
     const policy = {};
     if (isOvr("invite_default_review")) policy.invite_default_review = $("inviteDefaultReview").checked;
-    if (isOvr("dynamic_links")) {
-      policy.dynamic_links = $("dynamicLinks").checked;
-      policy.dynamic_link_ttl_hours = Number($("dynamicTTL").value) || 24;
-    }
     if (isOvr("closed_cookie")) {
       policy.closed_cookie_enabled = $("closedCookie").checked;
       policy.closed_cookie_days = Number($("closedTTLDays").value) || 365;
@@ -3860,13 +3833,10 @@
         closed_cookie_enabled: $("closedCookie").checked,
         closed_cookie_days: Number($("closedTTLDays").value) || 365,
         block_cookie_ttl_hours: Number($("blockTTL").value) || 24,
-        dynamic_links: $("dynamicLinks").checked,
-        dynamic_link_ttl_hours: Number($("dynamicTTL").value) || 24,
         blocked_regions: blockedRegionsList.slice(),
         blocked_referers: blockedReferersList.slice(),
         blocked_referer_notes: Object.assign({}, blockedRefererNotes),
         fail_closed_region: $("failClosed").checked,
-        amap_ip_api_key: $("amapKey").dataset.masked === "1" ? "" : $("amapKey").value.trim(),
         tencent_ip_api_key: $("tencentKey").dataset.masked === "1" ? "" : $("tencentKey").value.trim()
       };
       await api("/api/admin/settings", { method: "PUT", body: payload });
@@ -4327,7 +4297,7 @@
       });
     }
     items.push(
-      { label: "全局设置", kind: "系统", icon: "global", current: activeTab === "global", kw: "global settings ip amap tencent key 高德 腾讯", run: () => switchTab("global") },
+      { label: "全局设置", kind: "系统", icon: "global", current: activeTab === "global", kw: "global settings ip tencent key 腾讯", run: () => switchTab("global") },
       { label: "使用指南", kind: "系统", icon: "guide", current: activeTab === "guide", kw: "guide docs help 文档", run: () => switchTab("guide") },
       { label: isDark ? "切换浅色模式" : "切换暗色模式", kind: "系统", icon: "theme", kw: "theme dark light 主题 暗色 浅色", run: () => toggleTheme() },
       { label: "打开探测台", kind: "系统", icon: "ext", meta: "外链", kw: "probe check test 探测", run: () => { location.href = "../"; } }
@@ -5654,7 +5624,7 @@
 
   // 私密 Key 掩码交互：已配置显示黑点，聚焦输入时明文可见，失焦未改恢复黑点
   const SECRET_MASK_VAL = "••••••••••••••••";
-  ["amapKey", "tencentKey"].forEach(id => {
+  ["tencentKey"].forEach(id => {
     const el = $(id);
     el.addEventListener("focus", () => {
       if (el.dataset.masked === "1") {

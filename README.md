@@ -6,9 +6,9 @@
 
 ## 核心能力
 
-- **多应用切换**：单管理员令牌管理多个站点/应用，不同应用下允许**同名渠道码**（存储键 `app_id:code`，接口参数兼容 `invite`），粘性 Cookie 与动态后缀 `s` 按应用隔离。
+- **多应用切换**：单管理员令牌管理多个站点/应用，不同应用下允许**同名渠道码**（存储键 `app_id:code`，接口参数兼容 `invite`），粘性 Cookie 按应用隔离。
 - **业务入口域名（`base_url`）**：每个应用可配置默认入口地址（如 `https://llmprices.cn`、`https://hey-yx.com/xinyuan`），管理台「复制链接 / 测试」直接生成真实业务渠道链接。
-- **策略继承 + 按应用覆盖**：IP 定位 Key 与 Umami 凭据全局共享；各应用可针对动态后缀、Cookie 时长、屏蔽来源、屏蔽地区等逐项勾选「覆盖」，未勾选自动继承全局默认。
+- **策略继承 + 按应用覆盖**：IP 定位 Key 与 Umami 凭据全局共享；各应用可针对 Cookie 时长、屏蔽来源、屏蔽地区等逐项勾选「覆盖」，未勾选自动继承全局默认。
 - **可扩展字段与条件判定**：按应用定义 `number` / `string` / `bool` 字段、默认值与可选判断条件（`>=`、`>`、`<=`、`<`、`==`、`!=`、`contains`）。渠道列表自动生成对应列并按类型渲染控件（数字框 / 文本框 / 开关），支持行内编辑；判定接口返回强类型 `values` 并保留兼容字符串 `params`。
 - **应用 Webhook**：渠道保存后按应用发送带 HMAC 签名的 `invite.saved` 事件，可用于触发业务端专属 APK 构建、缓存刷新或制品同步。
 - **作为业务端唯一真源**：`account-oauth-hub` 收到 `?invite=CODE`（或应用自定义 `link_param`）后直接向 ReviewGuard 查询（本地无记录也能即时生效），旧渠道管理页已收起，统一在 ReviewGuard 管理台维护。
@@ -25,7 +25,7 @@
 
 ## 界面预览
 
-| 测试页（拦截态 + 动态后缀 `s` + 接入代码） | 管理台 · 渠道链接（比例条 + 行内一键切换） |
+| 测试页（拦截态 + 接入代码） | 管理台 · 渠道链接（比例条 + 行内一键切换） |
 | :---: | :---: |
 | ![测试页](docs/check-demo.png) | ![管理台渠道链接](docs/admin-invites.png) |
 
@@ -70,13 +70,12 @@ docker compose up -d --build
 | `REVIEW_GUARD_DATA_FILE` | 状态 JSON 文件路径 | `./data/state.json` |
 | `REVIEW_GUARD_XDB_PATH` | `ip2region_v4.xdb` 路径（可选） | 空 |
 | `REVIEW_GUARD_ADMIN_TOKEN` | 管理台与管理 API 令牌 | 启动时随机生成并打印 |
-| `REVIEW_GUARD_COOKIE_SECRET` | Cookie 与动态后缀签名密钥 | 启动时随机生成 |
+| `REVIEW_GUARD_COOKIE_SECRET` | 预留签名密钥（兼容旧配置） | 启动时随机生成 |
 | `REVIEW_GUARD_COOKIE_NAME` | 粘性 Cookie 名称 | `_ga` |
 | `REVIEW_GUARD_SECURE_COOKIES` | 是否为 Cookie 添加 `Secure` | `false` |
 | `REVIEW_GUARD_TRUST_PROXY_HEADERS` | 是否信任 `X-Forwarded-For` 等代理头 | `false` |
 | `REVIEW_GUARD_ALLOWED_ORIGINS` | 公开判定接口 CORS 白名单，`*` 表示放开 | 空 |
-| `REVIEW_GUARD_AMAP_IP_API_KEY` | 高德 IP 定位 Key（配置后优先于内置离线库，支持 IPv4/IPv6） | 空 |
-| `REVIEW_GUARD_TENCENT_IP_API_KEY` | 腾讯位置服务 IP 定位 Key（高德未配置或未命中时次选） | 空 |
+| `REVIEW_GUARD_TENCENT_IP_API_KEY` | 腾讯位置服务 IP 定位 Key（配置后优先于内置离线库，支持 IPv4/IPv6） | 空 |
 
 > 兼容旧前缀 `LINK_GATE_*` 与 `REVIEW_BLOCK_*`。
 
@@ -106,7 +105,7 @@ docker compose up -d --build
 **Cookie 由 ReviewGuard 生成并签名，是否能稳稳落到浏览器，取决于接入方式：**
 
 - **服务端透传（推荐，`account-oauth-hub` 已实现）**：
-  - 访客处于拦截态 / 来源屏蔽 / 无效动态后缀时，ReviewGuard 在 HTTP 响应头返回 `Set-Cookie: _ga=GA1.2...`。
+  - 访客处于拦截态 / 来源屏蔽时，ReviewGuard 在 HTTP 响应头返回 `Set-Cookie: _ga=GA1.2...`。
   - 业务端收到后**原样把这条 `Set-Cookie` 转发给浏览器**，浏览器收到的是**第一方 Cookie**（域名为业务站本身，不会被 Safari/Chrome 第三方 Cookie 策略拦截）。
   - 后续同一浏览器再访问时，业务端把浏览器带的 `Cookie` 头透传给 ReviewGuard 即可保持粘性。
 - **前端直连 SDK（`<script src=".../sdk.js">`）**：
@@ -118,10 +117,10 @@ docker compose up -d --build
 
 ![ReviewGuard 判定流程图](docs/decision-flow.svg)
 
-判定顺序：设备永久锁（仅 `type=app` 且带 `deviceId`）→ 渠道码存在 → 启用开关 → 来源（Referer / URL 参数 / 来源 Cookie / UA 关键词）→ 地区（已配高德 → 腾讯优先，内置 `ip2region_v4.xdb` 低优先级兜底）→ 阶段开关（放行 / 拦截）→ **扩展字段条件校验** → 动态后缀 `s` / 粘性 Cookie → 放行。
+判定顺序：设备永久锁（仅 `type=app` 且带 `deviceId`）→ 渠道码存在 → 启用开关 → 来源（Referer / URL 参数 / 来源 Cookie / UA 关键词）→ 地区（已配腾讯位置服务优先，内置 `ip2region_v4.xdb` 低优先级兜底）→ 阶段开关（放行 / 拦截）→ **扩展字段条件校验** → 粘性 Cookie → 放行。
 
 ```http
-GET /v1/decide?app=default&invite=CODE&s=可选短值&ref=可选来源&points=800
+GET /v1/decide?app=default&invite=CODE&ref=可选来源&points=800
 ```
 
 > `app` 可选（也支持 `a`），不传默认 `default`。只有同时满足「字段配置了判断条件」且「请求传了同名查询参数」时才执行条件校验；未传参数则跳过校验，始终在 `values` 中返回强类型值。
@@ -132,7 +131,6 @@ GET /v1/decide?app=default&invite=CODE&s=可选短值&ref=可选来源&points=80
   "pass": true,
   "code": "allowed",
   "app": "default",
-  "link_token": "开启动态后缀时返回给前端补充到 ?s=",
   "params": { "points": "2000" },
   "values": { "points": 2000 },
   "allow": { "oauth": true, "form": true, "registration": true }
@@ -151,7 +149,6 @@ GET /v1/decide?app=default&invite=CODE&s=可选短值&ref=可选来源&points=80
 | `access_restricted` | `true` | `false` | 渠道处于限制期（未开放） |
 | `invite_disabled` | `true` | `false` | 渠道已停用（兼容旧数据） |
 | `invite_not_found` | `true` | `false` | 渠道码不存在 |
-| `token_invalid` | `true` | `false` | 动态后缀 `s` 无效或已过期 |
 | `session_locked` | `true` | `false` | 当前浏览器已有限制态粘性 Cookie |
 
 ## 管理 API
@@ -228,5 +225,5 @@ go test ./...
 
 ## 已知边界
 
-- 如配置了高德/腾讯 IP 定位 Key，会按 `高德 → 腾讯 → 内置 ip2region_v4.xdb` 优先级解析并做内存缓存（成功 24 小时、失败 5 分钟），内置离线库仅支持 **IPv4** 且作为低优先级兜底。
+- 如配置了腾讯位置服务 IP 定位 Key，会按 `腾讯 → 内置 ip2region_v4.xdb` 优先级解析并做内存缓存（成功 24 小时、失败 5 分钟），内置离线库仅支持 **IPv4** 且作为低优先级兜底。
 - 前端跨域直连受浏览器第三方 Cookie 限制，强粘性需求建议走服务端透传。

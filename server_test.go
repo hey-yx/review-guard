@@ -70,6 +70,26 @@ func TestPublicDecisionPassAndSourceBlockedCodes(t *testing.T) {
 	if !passResp.OK || !passResp.Pass || passResp.Code != "allowed" {
 		t.Fatalf("expected allowed pass response, got %+v", passResp)
 	}
+	if strings.Contains(passRec.Body.String(), "link_token") {
+		t.Fatalf("decide response must not include link_token: %s", passRec.Body.String())
+	}
+
+	sIgnoredRec := httptest.NewRecorder()
+	server.Handler().ServeHTTP(sIgnoredRec, httptest.NewRequest(
+		http.MethodGet,
+		"/v1/decide?invite=PASS01&s=invalid-old-token",
+		nil,
+	))
+	var sIgnoredResp PublicDecision
+	if err := json.Unmarshal(sIgnoredRec.Body.Bytes(), &sIgnoredResp); err != nil {
+		t.Fatal(err)
+	}
+	if !sIgnoredResp.OK || !sIgnoredResp.Pass || sIgnoredResp.Code != "allowed" {
+		t.Fatalf("expected s param to be ignored, got %+v", sIgnoredResp)
+	}
+	if strings.Contains(sIgnoredRec.Body.String(), "link_token") {
+		t.Fatalf("decide response must not include link_token: %s", sIgnoredRec.Body.String())
+	}
 
 	blockRec := httptest.NewRecorder()
 	server.Handler().ServeHTTP(blockRec, httptest.NewRequest(
@@ -124,6 +144,11 @@ func TestAssetsAndSDKRoutes(t *testing.T) {
 	for _, token := range []string{"ReviewGuard", "LinkGate", "ReviewBlock", "InviteGate", "check", "canPass", "guard", "decide", "document.referrer", "utm_source"} {
 		if !strings.Contains(body, token) {
 			t.Fatalf("sdk missing %q", token)
+		}
+	}
+	for _, removed := range []string{"link_token", "replaceState", `q.set("s"`, `p.get("s"`} {
+		if strings.Contains(body, removed) {
+			t.Fatalf("sdk should not contain dynamic s-param logic %q", removed)
 		}
 	}
 }

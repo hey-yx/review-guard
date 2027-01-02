@@ -4,7 +4,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestSameLinkChangesFromFormToOAuth(t *testing.T) {
@@ -77,63 +76,14 @@ func TestBlockedSourceAndRegionIssueNoOAuth(t *testing.T) {
 	}
 }
 
-func TestDynamicTokenBindsFirstVisitState(t *testing.T) {
+func TestQuerySParamIsIgnored(t *testing.T) {
 	store, _ := NewStore("")
-	_, _ = store.UpdateSettings(SettingsUpdate{
-		DynamicLinks:        boolPointer(true),
-		DynamicLinkTTLHours: intPointer(24),
-	})
-	_, _ = store.SaveInvite("DYN01", true, false)
-	gate := NewGate(store, "secret", "_vs", false, nil)
-
-	review := gate.Check(CheckInput{InviteCode: "DYN01"})
-	if review.LinkToken == "" || review.Decision.AllowOAuth {
-		t.Fatalf("review visit should issue a form token: %+v", review)
-	}
-	_, _ = store.SaveInvite("DYN01", true, true)
-	sameLink := gate.Check(CheckInput{
-		InviteCode: "DYN01",
-		LinkToken:  review.LinkToken,
-	})
-	if sameLink.Decision.AllowOAuth || sameLink.LinkToken != "" {
-		t.Fatalf("existing form token must remain form after activation: %+v", sameLink)
-	}
-	normalUser := gate.Check(CheckInput{InviteCode: "DYN01"})
-	if !normalUser.Decision.AllowOAuth || normalUser.LinkToken == "" {
-		t.Fatalf("new visitor should receive a live token: %+v", normalUser)
-	}
-	revisit := gate.Check(CheckInput{InviteCode: "DYN01", LinkToken: normalUser.LinkToken})
-	if !revisit.Decision.AllowOAuth || revisit.LinkToken != "" {
-		t.Fatalf("valid live token must be reused without rotation: %+v", revisit)
-	}
-}
-
-func TestInvalidAndExpiredSuffixAlwaysShowForm(t *testing.T) {
-	store, _ := NewStore("")
-	_, _ = store.SaveInvite("SAFE01", true, true)
+	_, _ = store.SaveInvite("LIVE01", true, true)
 	gate := NewGate(store, "secret", "_ga", false, nil)
 
-	wrong := gate.Check(CheckInput{InviteCode: "SAFE01", LinkToken: "not-a-valid-token"})
-	if wrong.Decision.AllowOAuth || wrong.Decision.Mode != ModeForm {
-		t.Fatalf("invalid suffix must show form when live: %+v", wrong.Decision)
-	}
-	if wrong.LinkToken == "" {
-		t.Fatal("invalid suffix should receive a replacement form suffix")
-	}
-	replacement := gate.Check(CheckInput{InviteCode: "SAFE01", LinkToken: wrong.LinkToken})
-	if replacement.Decision.AllowOAuth {
-		t.Fatalf("replacement suffix must remain a form suffix: %+v", replacement.Decision)
-	}
-
-	expired := gate.sign(cookiePayload{
-		Code:    "SAFE01",
-		Kind:    "l",
-		Mode:    "o",
-		Expires: time.Now().Add(-time.Minute).Unix(),
-	})
-	expiredResult := gate.Check(CheckInput{InviteCode: "SAFE01", LinkToken: expired})
-	if expiredResult.Decision.AllowOAuth || expiredResult.Decision.Mode != ModeForm {
-		t.Fatalf("expired suffix must show form when live: %+v", expiredResult.Decision)
+	res := gate.Check(CheckInput{InviteCode: "LIVE01"})
+	if !res.Decision.AllowOAuth || res.Decision.Mode != ModeOAuth {
+		t.Fatalf("live invite should allow OAuth: %+v", res.Decision)
 	}
 }
 
@@ -182,9 +132,5 @@ func TestClosedCookieCanBeDisabled(t *testing.T) {
 }
 
 func boolPointer(value bool) *bool {
-	return &value
-}
-
-func intPointer(value int) *int {
 	return &value
 }

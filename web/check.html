@@ -136,16 +136,6 @@
     .kv-v.is-block { color: var(--wb-danger-fg); }
     .kv-v.is-restrict { color: var(--wb-warning-fg); }
 
-    .token-box {
-      display: flex; align-items: center; gap: 8px;
-      padding: 7px 8px 7px 14px;
-      border-radius: 12px;
-      background: var(--wb-muted);
-      font-family: var(--wb-mono);
-      font-size: 12px;
-    }
-    .token-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
     /* Sliding segmented control */
     .panel-head {
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -259,16 +249,6 @@
       <div class="kv-row"><span class="kv-k">pass</span><span class="kv-v" id="metaPass">—</span></div>
       <div class="kv-row"><span class="kv-k">code</span><span class="kv-v" id="metaCode">—</span></div>
     </div>
-
-    <div class="token-box" id="tokenBox" hidden>
-      <span class="token-url" id="tokenUrl"></span>
-      <button type="button" class="btn btn-ghost btn-icon-sm" id="copyUrlBtn" aria-label="复制当前地址">
-        <span class="icon-swap" id="copyUrlSwap">
-          <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <svg class="icon-done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-        </span>
-      </button>
-    </div>
   </section>
 
   <section class="panel" aria-label="接入调用方法">
@@ -313,7 +293,6 @@
     invite_not_found: "未找到该渠道码 / 站点码。",
     invite_disabled: "该渠道码已停用。",
     access_restricted: "当前处于拦截期，暂未开放放行。",
-    token_invalid: "动态参数 s 无效或已过期。",
     session_locked: "当前会话已锁定为受限状态。",
     device_locked: "该设备已被永久锁定为普通页。",
     restricted: "未满足放行条件，已拦截。"
@@ -394,8 +373,6 @@
     $("metaPass").className = "kv-v " + tone;
     $("metaPass").textContent = String(res.pass);
     $("metaCode").textContent = res.code || "—";
-    $("tokenBox").hidden = !res.linkToken;
-    if (res.linkToken) $("tokenUrl").textContent = location.href;
     const body = card.querySelector(".outcome-head");
     body.classList.remove("anim-view-in");
     void body.offsetWidth;
@@ -416,7 +393,6 @@
       $("outcomeTitle").textContent = "等待检测";
       $("outcomeDesc").textContent = "请输入渠道码或站点码后再检测。";
       $("outcomeMeta").hidden = true;
-      $("tokenBox").hidden = true;
       return;
     }
     const nextUrl = new URLSearchParams(location.search);
@@ -430,7 +406,6 @@
     try {
       await ReviewGuard.guard(invite, {
         ref,
-        syncUrl: true,
         onPass: r => renderOutcome(r, true),
         onBlock: r => renderOutcome(r, false)
       });
@@ -439,7 +414,6 @@
       $("outcomeTitle").textContent = "检测请求失败";
       $("outcomeDesc").textContent = err.message || "无法连接判定服务。";
       $("outcomeMeta").hidden = true;
-      $("tokenBox").hidden = true;
     } finally {
       checkBtn.disabled = false;
       checkBtn.textContent = "检测";
@@ -454,7 +428,7 @@
     if (!invite) { out.classList.add("is-err"); out.textContent = "请先输入渠道码 / 站点码"; return; }
     $("runMethodBtn").disabled = true;
     try {
-      const data = await ReviewGuard.decide(invite, { ref, syncFromUrl: false });
+      const data = await ReviewGuard.decide(invite, { ref });
       out.textContent = JSON.stringify(data, null, 2);
     } catch (err) {
       out.classList.add("is-err");
@@ -486,7 +460,6 @@
       $("outcomeTitle").textContent = "等待检测";
       $("outcomeDesc").textContent = "输入渠道码开始探测真实放行与拦截结果";
       $("outcomeMeta").hidden = true;
-      $("tokenBox").hidden = true;
     }
   });
   document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -496,10 +469,6 @@
   $("copyCodeBtn").addEventListener("click", async () => {
     await navigator.clipboard.writeText($("methodCode").textContent).catch(() => {});
     flashCopy($("copyCodeSwap"));
-  });
-  $("copyUrlBtn").addEventListener("click", async () => {
-    await navigator.clipboard.writeText(location.href).catch(() => {});
-    flashCopy($("copyUrlSwap"));
   });
 
   if ($("inviteInput").value) runGuardCheck();

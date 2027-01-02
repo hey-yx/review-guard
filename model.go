@@ -16,8 +16,6 @@ type PolicyOverride struct {
 	ClosedCookieEnabled *bool     `json:"closed_cookie_enabled,omitempty"`
 	ClosedCookieDays    *int      `json:"closed_cookie_days,omitempty"`
 	BlockCookieTTLHours *int      `json:"block_cookie_ttl_hours,omitempty"`
-	DynamicLinks        *bool     `json:"dynamic_links,omitempty"`
-	DynamicLinkTTLHours *int      `json:"dynamic_link_ttl_hours,omitempty"`
 	BlockedRegions      *[]string `json:"blocked_regions,omitempty"`
 	BlockedReferers     *[]string `json:"blocked_referers,omitempty"`
 	FailClosedRegion    *bool     `json:"fail_closed_region,omitempty"`
@@ -65,15 +63,11 @@ type Settings struct {
 	ClosedCookieEnabled bool              `json:"closed_cookie_enabled"`
 	ClosedCookieDays    int               `json:"closed_cookie_days"`
 	BlockCookieTTLHours int               `json:"block_cookie_ttl_hours"`
-	DynamicLinks        bool              `json:"dynamic_links"`
-	DynamicLinkTTLHours int               `json:"dynamic_link_ttl_hours"`
 	BlockedRegions      []string          `json:"blocked_regions"`
 	BlockedReferers     []string          `json:"blocked_referers"`
 	BlockedRefererNotes map[string]string `json:"blocked_referer_notes,omitempty"`
 	FailClosedRegion    bool              `json:"fail_closed_region"`
-	AmapIPAPIKey        string            `json:"amap_ip_api_key,omitempty"`
 	TencentIPAPIKey     string            `json:"tencent_ip_api_key,omitempty"`
-	AmapIPKeySet        bool              `json:"amap_ip_key_set,omitempty"`
 	TencentIPKeySet     bool              `json:"tencent_ip_key_set,omitempty"`
 	Umami               UmamiConfig       `json:"umami"`
 }
@@ -148,7 +142,6 @@ type BootstrapConfig struct {
 	TrustProxyHeaders bool     `json:"trust_proxy_headers"`
 	AllowedOrigins    []string `json:"allowed_origins"`
 	XDBPath           string   `json:"xdb_path"`
-	AmapIPAPIKey      string   `json:"amap_ip_api_key,omitempty"`
 	TencentIPAPIKey   string   `json:"tencent_ip_api_key,omitempty"`
 }
 
@@ -164,7 +157,6 @@ type PublicDecision struct {
 	Pass      bool              `json:"pass"`
 	Code      string            `json:"code"`
 	App       string            `json:"app,omitempty"`
-	LinkToken string            `json:"link_token,omitempty"`
 	Params    map[string]string `json:"params,omitempty"`
 	Values    map[string]any    `json:"values,omitempty"`
 	Allow     struct {

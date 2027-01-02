@@ -41,8 +41,6 @@ func defaultState() State {
 			ClosedCookieEnabled: true,
 			ClosedCookieDays:    365,
 			BlockCookieTTLHours: 24,
-			DynamicLinks:        true,
-			DynamicLinkTTLHours: 24,
 			BlockedRegions:      []string{},
 			BlockedReferers:     []string{},
 			FailClosedRegion:    true,
@@ -156,9 +154,6 @@ func NewStore(path string) (*Store, error) {
 	if store.state.Settings.BlockCookieTTLHours <= 0 {
 		store.state.Settings.BlockCookieTTLHours = 24
 	}
-	if store.state.Settings.DynamicLinkTTLHours <= 0 {
-		store.state.Settings.DynamicLinkTTLHours = 24
-	}
 	store.state.Settings.BlockedRegions = normalizeList(store.state.Settings.BlockedRegions)
 	store.state.Settings.BlockedReferers = parseReferers(store.state.Settings.BlockedReferers)
 	store.state.Settings.BlockedRefererNotes = normalizeNotes(store.state.Settings.BlockedRefererNotes)
@@ -235,7 +230,6 @@ func normalizePolicyOverride(p *PolicyOverride) *PolicyOverride {
 		InviteDefaultReview: p.InviteDefaultReview,
 		StickyReview:        p.StickyReview,
 		ClosedCookieEnabled: p.ClosedCookieEnabled,
-		DynamicLinks:        p.DynamicLinks,
 		FailClosedRegion:    p.FailClosedRegion,
 	}
 	if p.ReviewTTLHours != nil && *p.ReviewTTLHours > 0 {
@@ -249,10 +243,6 @@ func normalizePolicyOverride(p *PolicyOverride) *PolicyOverride {
 	if p.BlockCookieTTLHours != nil && *p.BlockCookieTTLHours > 0 {
 		v := *p.BlockCookieTTLHours
 		out.BlockCookieTTLHours = &v
-	}
-	if p.DynamicLinkTTLHours != nil && *p.DynamicLinkTTLHours > 0 {
-		v := *p.DynamicLinkTTLHours
-		out.DynamicLinkTTLHours = &v
 	}
 	if p.BlockedRegions != nil {
 		list := normalizeList(*p.BlockedRegions)
@@ -268,8 +258,6 @@ func normalizePolicyOverride(p *PolicyOverride) *PolicyOverride {
 		out.ClosedCookieEnabled == nil &&
 		out.ClosedCookieDays == nil &&
 		out.BlockCookieTTLHours == nil &&
-		out.DynamicLinks == nil &&
-		out.DynamicLinkTTLHours == nil &&
 		out.BlockedRegions == nil &&
 		out.BlockedReferers == nil &&
 		out.FailClosedRegion == nil {
@@ -302,12 +290,6 @@ func EffectiveSettings(base Settings, override *PolicyOverride) Settings {
 	}
 	if override.BlockCookieTTLHours != nil && *override.BlockCookieTTLHours > 0 {
 		out.BlockCookieTTLHours = *override.BlockCookieTTLHours
-	}
-	if override.DynamicLinks != nil {
-		out.DynamicLinks = *override.DynamicLinks
-	}
-	if override.DynamicLinkTTLHours != nil && *override.DynamicLinkTTLHours > 0 {
-		out.DynamicLinkTTLHours = *override.DynamicLinkTTLHours
 	}
 	if override.BlockedRegions != nil {
 		out.BlockedRegions = normalizeList(*override.BlockedRegions)
@@ -840,13 +822,10 @@ type SettingsUpdate struct {
 	ClosedCookieEnabled *bool              `json:"closed_cookie_enabled"`
 	ClosedCookieDays    *int               `json:"closed_cookie_days"`
 	BlockCookieTTLHours *int               `json:"block_cookie_ttl_hours"`
-	DynamicLinks        *bool              `json:"dynamic_links"`
-	DynamicLinkTTLHours *int               `json:"dynamic_link_ttl_hours"`
 	BlockedRegions      *[]string          `json:"blocked_regions"`
 	BlockedReferers     *[]string          `json:"blocked_referers"`
 	BlockedRefererNotes *map[string]string `json:"blocked_referer_notes"`
 	FailClosedRegion    *bool              `json:"fail_closed_region"`
-	AmapIPAPIKey        *string            `json:"amap_ip_api_key"`
 	TencentIPAPIKey     *string            `json:"tencent_ip_api_key"`
 	Umami               *UmamiConfig       `json:"umami"`
 }
@@ -872,12 +851,6 @@ func (s *Store) UpdateSettings(update SettingsUpdate) (Settings, error) {
 	if update.BlockCookieTTLHours != nil && *update.BlockCookieTTLHours > 0 {
 		s.state.Settings.BlockCookieTTLHours = *update.BlockCookieTTLHours
 	}
-	if update.DynamicLinks != nil {
-		s.state.Settings.DynamicLinks = *update.DynamicLinks
-	}
-	if update.DynamicLinkTTLHours != nil && *update.DynamicLinkTTLHours > 0 {
-		s.state.Settings.DynamicLinkTTLHours = *update.DynamicLinkTTLHours
-	}
 	if update.BlockedRegions != nil {
 		s.state.Settings.BlockedRegions = normalizeList(*update.BlockedRegions)
 	}
@@ -889,9 +862,6 @@ func (s *Store) UpdateSettings(update SettingsUpdate) (Settings, error) {
 	}
 	if update.FailClosedRegion != nil {
 		s.state.Settings.FailClosedRegion = *update.FailClosedRegion
-	}
-	if update.AmapIPAPIKey != nil {
-		s.state.Settings.AmapIPAPIKey = strings.TrimSpace(*update.AmapIPAPIKey)
 	}
 	if update.TencentIPAPIKey != nil {
 		s.state.Settings.TencentIPAPIKey = strings.TrimSpace(*update.TencentIPAPIKey)

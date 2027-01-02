@@ -181,7 +181,6 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 		},
 		ClientIP:    s.clientIP(request),
 		CookieValue: cookieValue,
-		LinkToken:   strings.TrimSpace(request.URL.Query().Get("s")),
 		QueryParams: queryParams,
 	})
 	if result.SetCookie != nil {
@@ -196,7 +195,6 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 		OK:            result.Decision.Mode != ModeBlocked,
 		Code:          code,
 		App:           result.AppID,
-		LinkToken:     result.LinkToken,
 		Params:        result.Params,
 		Values:        result.Values,
 		PermanentLock: permanentLock,
@@ -211,7 +209,7 @@ func (s *Server) handleDecide(writer http.ResponseWriter, request *http.Request)
 func isPermanentLockCode(code string) bool {
 	switch code {
 	case "invite_disabled", "access_restricted", "session_locked", "source_blocked",
-		"region_blocked", "region_unknown", "token_invalid", "condition_failed", "device_locked":
+		"region_blocked", "region_unknown", "condition_failed", "device_locked":
 		return true
 	default:
 		return false
@@ -234,9 +232,7 @@ func publicReasonCode(reason string) string {
 		return "invite_disabled"
 	case "review_window":
 		return "access_restricted"
-	case "dynamic_invalid":
-		return "token_invalid"
-	case "dynamic_form", "sticky_form":
+	case "sticky_form":
 		return "session_locked"
 	case "condition_failed":
 		return "condition_failed"
@@ -298,10 +294,8 @@ func (s *Server) withAdmin(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func (s *Server) redactSettings(settings Settings) Settings {
-	amap, tencent := effectiveGeoKeys(s.config, settings)
-	settings.AmapIPAPIKey = ""
+	tencent := effectiveGeoKey(s.config, settings)
 	settings.TencentIPAPIKey = ""
-	settings.AmapIPKeySet = amap != ""
 	settings.TencentIPKeySet = tencent != ""
 	settings.Umami.APITokenSet = strings.TrimSpace(settings.Umami.APIToken) != ""
 	settings.Umami.PasswordSet = strings.TrimSpace(settings.Umami.Password) != ""
@@ -388,10 +382,6 @@ func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.R
 		return
 	}
 	current := s.store.Snapshot().Settings
-	if update.AmapIPAPIKey != nil && strings.TrimSpace(*update.AmapIPAPIKey) == "" {
-		existing := current.AmapIPAPIKey
-		update.AmapIPAPIKey = &existing
-	}
 	if update.TencentIPAPIKey != nil && strings.TrimSpace(*update.TencentIPAPIKey) == "" {
 		existing := current.TencentIPAPIKey
 		update.TencentIPAPIKey = &existing
@@ -418,8 +408,8 @@ func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.R
 		return
 	}
 	if resolver, ok := s.gate.geo.(*GeoResolver); ok {
-		amap, tencent := effectiveGeoKeys(s.config, settings)
-		resolver.SetAPIKeys(amap, tencent)
+		tencent := effectiveGeoKey(s.config, settings)
+		resolver.SetAPIKey(tencent)
 	}
 	settings = s.redactSettings(settings)
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "settings": settings})
@@ -884,12 +874,10 @@ function decide(invite,tokenOrOpts){
   var p=readParams();
   var app=String(opts.app!=null?opts.app:(p.get("app")||p.get("a")||w.REVIEW_GUARD_APP||"")).trim();
   var code=String(invite!=null?invite:(p.get("invite")||p.get("i")||p.get("c")||p.get("ch")||"")).trim();
-  var token=opts.token!=null?String(opts.token).trim():(opts.syncFromUrl!==false?String(p.get("s")||"").trim():"");
   var ref=opts.ref!=null?String(opts.ref).trim():(String(p.get("ref")||"").trim()||externalReferrer());
   var q=new URLSearchParams();
   if(app)q.set("app",app);
   q.set("invite",code);
-  if(token)q.set("s",token);
   if(ref)q.set("ref",ref);
   for(var i=0;i<SOURCE_KEYS.length;i++){
     var k=SOURCE_KEYS[i],v=p.get(k);
@@ -906,14 +894,6 @@ function check(invite,opts){
     var allow=(data&&data.allow)||{};
     var ok=Boolean(data&&data.ok);
     var pass=Boolean(data&&typeof data.pass==="boolean"?data.pass:(ok&&allow.oauth));
-    var linkToken=String((data&&data.link_token)||"").trim();
-    if(opts.syncUrl!==false&&linkToken&&w.history&&w.history.replaceState&&w.location){
-      var next=readParams();
-      if(data&&data.app&&data.app!=="default")next.set("app",data.app);
-      if(code)next.set("invite",code);
-      next.set("s",linkToken);
-      w.history.replaceState(null,"",w.location.pathname+"?"+next.toString());
-    }
     return{
       ok:ok,
       pass:pass,
@@ -923,7 +903,8 @@ function check(invite,opts){
       app:String((data&&data.app)||"default"),
       invite:code,
       params:(data&&data.params)||{},
-      linkToken:linkToken,
+      values:(data&&data.values)||{},
+      linkToken:"",
       allow:{oauth:Boolean(allow.oauth),form:Boolean(allow.form),registration:Boolean(allow.registration)},
       raw:data
     };
