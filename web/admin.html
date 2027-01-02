@@ -494,9 +494,93 @@
     .help-popover.is-open { opacity: 1; transform: translateY(0) scale(1); }
     .help-popover.is-closing { opacity: 0; transform: translateY(2px) scale(0.97); pointer-events: none; }
 
-    /* Umami bars, view states & connection config modal */
+    /* Umami bars, stats analytics, view states & connection config modal */
     .umami-meta-line {
       display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    }
+    .stats-strip {
+      display: flex; align-items: baseline; gap: 28px; flex-wrap: nowrap;
+      padding: 14px 2px 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--wb-line-subtle);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .stats-strip::-webkit-scrollbar { display: none; }
+    .stats-metric {
+      display: inline-flex; align-items: baseline; gap: 8px;
+      flex: 0 0 auto; white-space: nowrap;
+    }
+    .stats-metric-label {
+      font-size: 12px; font-weight: 500; color: var(--wb-ink-muted);
+    }
+    .stats-metric-val {
+      font-size: 20px; font-weight: 600; letter-spacing: -0.025em;
+      color: var(--wb-ink); font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .stats-metric-val.is-skel {
+      display: inline-block; width: 48px; height: 18px;
+      border-radius: 4px; background: var(--wb-muted); vertical-align: middle;
+    }
+    .stats-section { margin-bottom: 22px; }
+    .stats-section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 10px; padding: 0 2px;
+    }
+    .stats-section-title {
+      font-size: 12.5px; font-weight: 600; color: var(--wb-ink-secondary);
+      margin: 0;
+    }
+    .stats-legend {
+      display: inline-flex; align-items: center; gap: 14px;
+      font-size: 11.5px; color: var(--wb-ink-muted); white-space: nowrap;
+    }
+    .stats-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .stats-legend-swatch {
+      width: 12px; height: 2px; border-radius: 99px; background: var(--wb-info);
+    }
+    .stats-legend-swatch.is-uv {
+      background: transparent;
+      border-top: 2px dashed var(--wb-ink-muted);
+      height: 0; border-radius: 0;
+    }
+    .stats-chart-stage {
+      position: relative;
+      height: 220px;
+      width: 100%;
+      padding: 8px 0 4px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--wb-line-subtle);
+      user-select: none;
+    }
+    .stats-chart-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .stats-chart-empty {
+      height: 100%; display: flex; align-items: center; justify-content: center;
+      font-size: 12.5px; color: var(--wb-ink-muted);
+    }
+    .stats-chart-tip {
+      position: absolute; top: 8px; pointer-events: none; z-index: 4;
+      min-width: 118px; padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--wb-surface);
+      box-shadow: var(--wb-float-shadow);
+      font-size: 11.5px; line-height: 1.45;
+      color: var(--wb-ink);
+      white-space: nowrap;
+    }
+    .stats-chart-tip-date { color: var(--wb-ink-muted); margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+    .stats-chart-tip-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+    .stats-chart-tip-row strong { font-weight: 600; }
+    .stats-site-row { cursor: pointer; transition: background-color 140ms var(--wb-ease); }
+    .stats-site-row:hover td { background: var(--wb-muted); }
+    .stats-site-name { font-weight: 500; color: var(--wb-ink); }
+    .stats-site-err { font-size: 11px; color: var(--wb-danger-fg); margin-left: 6px; font-weight: 400; }
+    .umami-count-hint { font-size: 11.5px; color: var(--wb-ink-muted); font-variant-numeric: tabular-nums; }
+    @media (max-width: 720px) {
+      .stats-strip { gap: 18px; padding: 12px 2px 14px; }
+      .stats-metric-val { font-size: 17px; }
+      .stats-chart-stage { height: 170px; }
     }
     .umami-table-domain { width: 42%; max-width: 360px; word-break: break-all; }
     .umami-table-bar { width: 32%; min-width: 110px; }
@@ -1569,14 +1653,14 @@
       </form>
     </section>
 
-    <!-- Umami 来源 -->
+    <!-- 统计分析 -->
     <section id="view-umami" hidden>
       <div class="view-head">
         <div class="view-head-titles">
-          <h1>Umami 来源</h1>
+          <h1>统计分析</h1>
           <p class="view-desc umami-meta-line" id="umamiMetaLine">
             <span class="dot" id="umamiMetaDot" aria-hidden="true"></span>
-            <span id="umamiMetaText">查看并一键屏蔽高频访问来源域名</span>
+            <span id="umamiMetaText">查看各站点 PV、UV 与访问来源</span>
           </p>
         </div>
         <div class="toolbar">
@@ -1595,7 +1679,7 @@
           </button>
           <button type="button" class="btn btn-primary btn-sm btn-pill" id="refreshUmamiBtn">
             <svg id="refreshUmamiIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-            <span>刷新来源</span>
+            <span>刷新</span>
           </button>
         </div>
       </div>
@@ -1604,12 +1688,12 @@
         <span class="umami-setup-ico" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-3"/><path d="M13 17v-7"/><path d="M18 17V7"/></svg>
         </span>
-        <h2>尚未连接 Umami</h2>
-        <p>填入服务地址、认证方式与监控站点后，即可汇总近期访问来源域名，并一键加入拦截规则。</p>
+        <h2>尚未连接统计数据源</h2>
+        <p>填入 Umami 服务地址、认证方式与监控站点后，即可查看各站点 PV、UV 趋势并一键屏蔽来源域名。</p>
         <div class="umami-setup-actions">
           <button type="button" class="btn btn-primary btn-pill" id="umamiSetupOpenBtn">配置 Umami 连接</button>
         </div>
-        <span class="umami-setup-hint">支持 Share ID 免密分享 · API Token · 账号密码</span>
+        <span class="umami-setup-hint">支持 API Token · 账号密码 · Share ID</span>
       </div>
 
       <div id="umamiErrorBanner" class="umami-error-banner" role="alert" hidden>
@@ -1623,19 +1707,67 @@
         </span>
       </div>
 
-      <div class="table-frame" id="umamiTableFrame">
-        <div class="table-wrap">
-          <table class="data-table wb-first-left">
-            <thead>
-              <tr>
-                <th class="umami-table-domain col-left">来源域名</th>
-                <th class="umami-table-bar col-left">占比</th>
-                <th class="num" style="width:88px">次数</th>
-                <th style="width:96px">操作</th>
-              </tr>
-            </thead>
-            <tbody id="referersBody"></tbody>
-          </table>
+      <div id="statsOverviewStrip" class="stats-strip" hidden>
+        <div class="stats-metric"><span class="stats-metric-label">浏览量 PV</span><span class="stats-metric-val" id="statPV">—</span></div>
+        <div class="stats-metric"><span class="stats-metric-label">访客数 UV</span><span class="stats-metric-val" id="statUV">—</span></div>
+        <div class="stats-metric"><span class="stats-metric-label">跳出率</span><span class="stats-metric-val" id="statBounce">—</span></div>
+        <div class="stats-metric"><span class="stats-metric-label">平均停留</span><span class="stats-metric-val" id="statDuration">—</span></div>
+      </div>
+
+      <div id="statsChartSection" class="stats-section" hidden>
+        <div class="stats-section-head">
+          <h2 class="stats-section-title">访问趋势</h2>
+          <div class="stats-legend" aria-hidden="true">
+            <span class="stats-legend-item"><span class="stats-legend-swatch"></span>PV</span>
+            <span class="stats-legend-item"><span class="stats-legend-swatch is-uv"></span>UV</span>
+          </div>
+        </div>
+        <div class="stats-chart-stage" id="statsChartStage"></div>
+      </div>
+
+      <div id="statsSitesSection" class="stats-section" hidden>
+        <div class="stats-section-head">
+          <h2 class="stats-section-title">各站点流量</h2>
+          <span class="umami-count-hint" id="statsSitesHint">点击站点查看明细</span>
+        </div>
+        <div class="table-frame">
+          <div class="table-wrap">
+            <table class="data-table wb-first-left">
+              <thead>
+                <tr>
+                  <th class="col-left" style="width:28%">站点</th>
+                  <th class="col-left" style="width:24%">PV 占比</th>
+                  <th class="num" style="width:88px">PV</th>
+                  <th class="num" style="width:88px">UV</th>
+                  <th class="num" style="width:84px">跳出率</th>
+                  <th class="num" style="width:92px">平均停留</th>
+                </tr>
+              </thead>
+              <tbody id="statsSitesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-section" id="umamiTableFrame">
+        <div class="stats-section-head">
+          <h2 class="stats-section-title">来源域名</h2>
+          <span class="umami-count-hint" id="statsRefCount"></span>
+        </div>
+        <div class="table-frame">
+          <div class="table-wrap">
+            <table class="data-table wb-first-left">
+              <thead>
+                <tr>
+                  <th class="umami-table-domain col-left">来源域名</th>
+                  <th class="umami-table-bar col-left">占比</th>
+                  <th class="num" style="width:88px">次数</th>
+                  <th style="width:96px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="referersBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -1736,7 +1868,7 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle class="s-knob s-k1" cx="8" cy="6" r="2" fill="currentColor"/><circle class="s-knob s-k2" cx="16" cy="12" r="2" fill="currentColor"/><circle class="s-knob s-k3" cx="10" cy="18" r="2" fill="currentColor"/></svg>
   </button>
   <span class="dock-sep" data-group-label="规则 / 观测与安全" aria-hidden="true"></span>
-  <button type="button" class="dock-btn ico-anim ico-bars" data-tab="umami" data-label="Umami 来源" aria-label="Umami 来源">
+  <button type="button" class="dock-btn ico-anim ico-bars" data-tab="umami" data-label="统计分析" aria-label="统计分析">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path class="b-bar b-1" d="M8 17v-3"/><path class="b-bar b-2" d="M13 17v-7"/><path class="b-bar b-3" d="M18 17V7"/></svg>
   </button>
   <button type="button" class="dock-btn ico-anim ico-lock" data-tab="locks" data-label="设备锁" aria-label="设备锁">
@@ -1766,7 +1898,7 @@
   <button type="button" class="mobile-dock-item" data-tab="fields">扩展字段</button>
   <button type="button" class="mobile-dock-item" data-tab="policy">拦截策略</button>
   <div class="mobile-dock-group">观测与安全</div>
-  <button type="button" class="mobile-dock-item" data-tab="umami">Umami 来源</button>
+  <button type="button" class="mobile-dock-item" data-tab="umami">统计分析</button>
   <button type="button" class="mobile-dock-item" data-tab="locks">设备锁</button>
   <div class="mobile-dock-group">系统</div>
   <button type="button" class="mobile-dock-item" data-tab="global">全局设置</button>
@@ -2138,6 +2270,7 @@
   let activeAppId = localStorage.getItem(APP_KEY) || "default";
   let umamiRange = "7d";
   let umamiItems = [];
+  let umamiOverview = null;
   let umamiLastLoadedKey = "";
   let umamiLastLoadedAt = 0;
   let umamiReqSeq = 0;
@@ -2980,31 +3113,44 @@
     if (tb) tb.hidden = !configured;
     if ($("umamiSetupState")) $("umamiSetupState").hidden = configured;
     if ($("umamiTableFrame")) $("umamiTableFrame").hidden = !configured;
+    if ($("statsOverviewStrip")) $("statsOverviewStrip").hidden = !configured;
+    if ($("statsChartSection")) $("statsChartSection").hidden = !configured;
+    const siteVal = ($("umamiSiteFilter") && $("umamiSiteFilter").value) || "all";
+    const showSitesTable = configured && sites.length > 1 && siteVal === "all";
+    if ($("statsSitesSection")) $("statsSitesSection").hidden = !showSitesTable;
 
     const dot = $("umamiMetaDot");
     const text = $("umamiMetaText");
     if (dot && text) {
       if (!configured) {
         dot.className = "dot";
-        text.textContent = "未连接服务 · 配置后可汇总并一键屏蔽访问来源";
+        text.textContent = "未连接数据源 · 配置后可查看 PV、UV 与访问来源";
       } else if (umamiLoading) {
         dot.className = "dot dot-warn";
-        text.textContent = "正在读取来源数据…";
+        text.textContent = "正在读取统计数据…";
       } else if (umamiLastError) {
         dot.className = "dot dot-err";
         text.textContent = `拉取异常 · ${sites.length ? `${sites.length} 个站点` : "未配置站点"}`;
       } else {
         dot.className = "dot dot-ok";
         const rangeLabel = UMAMI_RANGE_LABELS[umamiRange] || umamiRange;
-        const totalVisits = umamiItems.reduce((sum, i) => sum + (Number(i.count) || 0), 0);
+        const totals = (umamiOverview && umamiOverview.totals) || null;
         const parts = ["已连接"];
         if (sites.length) parts.push(`${sites.length} 个站点`);
         if (umamiLastLoadedKey) {
-          parts.push(`${rangeLabel} · ${umamiItems.length} 条来源`);
-          if (totalVisits > 0) parts.push(`${totalVisits.toLocaleString("zh-CN")} 次`);
+          parts.push(rangeLabel);
+          if (totals) {
+            parts.push(`${(Number(totals.pageviews) || 0).toLocaleString("zh-CN")} PV`);
+            parts.push(`${(Number(totals.visitors) || 0).toLocaleString("zh-CN")} UV`);
+          } else if (umamiItems.length) {
+            parts.push(`${umamiItems.length} 条来源`);
+          }
         }
         text.textContent = parts.join(" · ");
       }
+    }
+    if ($("statsRefCount")) {
+      $("statsRefCount").textContent = umamiItems.length ? `${umamiItems.length} 条` : "";
     }
 
     const errBanner = $("umamiErrorBanner");
@@ -3735,9 +3881,201 @@
     }
   }
 
+  function formatStatsDuration(totalSec, visits) {
+    const v = Number(visits) || 0;
+    const t = Number(totalSec) || 0;
+    if (v <= 0 || t <= 0) return "0s";
+    const avg = Math.round(t / v);
+    if (avg < 60) return `${avg}s`;
+    const m = Math.floor(avg / 60);
+    const s = avg % 60;
+    if (m < 60) return s ? `${m}m ${s}s` : `${m}m`;
+    const h = Math.floor(m / 60);
+    return `${h}h ${m % 60}m`;
+  }
+  function formatStatsBounce(bounces, visits) {
+    const v = Number(visits) || 0;
+    const b = Number(bounces) || 0;
+    if (v <= 0) return "0%";
+    const pct = Math.min(100, Math.max(0, (b / v) * 100));
+    return `${Math.round(pct)}%`;
+  }
+  function formatStatsTick(iso, unit) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso).slice(5, 16);
+    if (unit === "hour") {
+      return `${String(d.getHours()).padStart(2, "0")}:00`;
+    }
+    return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function renderStatsSummary(totals, state = "ready") {
+    const ids = ["statPV", "statUV", "statBounce", "statDuration"];
+    if (state === "loading") {
+      ids.forEach(id => {
+        const el = $(id);
+        if (el) { el.textContent = ""; el.classList.add("is-skel"); }
+      });
+      return;
+    }
+    ids.forEach(id => { const el = $(id); if (el) el.classList.remove("is-skel"); });
+    const t = totals || {};
+    if ($("statPV")) $("statPV").textContent = (Number(t.pageviews) || 0).toLocaleString("zh-CN");
+    if ($("statUV")) $("statUV").textContent = (Number(t.visitors) || 0).toLocaleString("zh-CN");
+    if ($("statBounce")) $("statBounce").textContent = formatStatsBounce(t.bounces, t.visits);
+    if ($("statDuration")) $("statDuration").textContent = formatStatsDuration(t.totaltime, t.visits);
+  }
+  function renderStatsSites(sites, state = "ready") {
+    const tbody = $("statsSitesBody");
+    if (!tbody) return;
+    if (state === "loading") {
+      tbody.innerHTML = [0, 1, 2].map(() => `
+        <tr>
+          <td class="col-left"><span class="umami-skel" style="width:110px"></span></td>
+          <td class="col-left"><span class="umami-skel" style="width:65%"></span></td>
+          <td class="num"><span class="umami-skel" style="width:36px"></span></td>
+          <td class="num"><span class="umami-skel" style="width:36px"></span></td>
+          <td class="num"><span class="umami-skel" style="width:32px"></span></td>
+          <td class="num"><span class="umami-skel" style="width:42px"></span></td>
+        </tr>
+      `).join("");
+      return;
+    }
+    if (!sites || !sites.length) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-block"><span>暂无站点数据</span></div></td></tr>`;
+      return;
+    }
+    const totalPV = Math.max(1, sites.reduce((s, r) => s + (Number(r.pageviews) || 0), 0));
+    const maxPV = Math.max(1, ...sites.map(r => Number(r.pageviews) || 0));
+    tbody.innerHTML = sites.map(row => {
+      const pv = Number(row.pageviews) || 0;
+      const uv = Number(row.visitors) || 0;
+      const barPct = pv > 0 ? Math.max(3, Math.round((pv / maxPV) * 100)) : 0;
+      const sharePct = Math.round((pv / totalPV) * 1000) / 10;
+      const errTag = row.error ? `<span class="stats-site-err">拉取失败</span>` : "";
+      return `<tr class="stats-site-row" data-stats-site="${esc(row.website_id || "")}">
+        <td data-label="站点" class="col-left"><span class="stats-site-name">${esc(row.name || row.website_id)}</span>${errTag}</td>
+        <td data-label="PV 占比" class="col-left umami-table-bar">
+          <div class="bar-with-pct">
+            <div class="mini-bar-track" aria-hidden="true"><div class="mini-bar-fill" style="width:${barPct}%"></div></div>
+            <span class="bar-pct">${sharePct}%</span>
+          </div>
+        </td>
+        <td data-label="PV" class="num tabular">${pv.toLocaleString("zh-CN")}</td>
+        <td data-label="UV" class="num tabular">${uv.toLocaleString("zh-CN")}</td>
+        <td data-label="跳出率" class="num tabular">${formatStatsBounce(row.bounces, row.visits)}</td>
+        <td data-label="平均停留" class="num tabular">${formatStatsDuration(row.totaltime, row.visits)}</td>
+      </tr>`;
+    }).join("");
+  }
+  function renderStatsChart(series, unit = "day", state = "ready") {
+    const stage = $("statsChartStage");
+    if (!stage) return;
+    if (state === "loading") {
+      stage.innerHTML = `<div class="stats-chart-empty"><span class="umami-skel" style="width:100%;height:140px;border-radius:8px"></span></div>`;
+      return;
+    }
+    const pts = Array.isArray(series) ? series : [];
+    const hasData = pts.some(p => (Number(p.pageviews) || 0) > 0 || (Number(p.visitors) || 0) > 0);
+    if (!pts.length || !hasData) {
+      stage.innerHTML = `<div class="stats-chart-empty">${umamiLastError ? "趋势数据拉取失败" : "当前时间范围暂无访问趋势数据"}</div>`;
+      return;
+    }
+    const w = Math.max(320, Math.round(stage.clientWidth || 760));
+    const h = Math.max(150, Math.round(stage.clientHeight || 210));
+    const padL = 42, padR = 12, padT = 12, padB = 26;
+    const iw = w - padL - padR;
+    const ih = h - padT - padB;
+    const rawMax = Math.max(1, ...pts.map(p => Math.max(Number(p.pageviews) || 0, Number(p.visitors) || 0)));
+    const niceMax = rawMax <= 5 ? 5 : (rawMax <= 10 ? 10 : Math.ceil(rawMax / Math.pow(10, Math.floor(Math.log10(rawMax)))) * Math.pow(10, Math.floor(Math.log10(rawMax))));
+    const xAt = i => padL + (pts.length === 1 ? iw / 2 : (i / (pts.length - 1)) * iw);
+    const yAt = v => padT + ih - ((Number(v) || 0) / niceMax) * ih;
+    const pvCoords = pts.map((p, i) => [xAt(i), yAt(p.pageviews)]);
+    const uvCoords = pts.map((p, i) => [xAt(i), yAt(p.visitors)]);
+    const linePath = coords => coords.map((c, i) => `${i === 0 ? "M" : "L"}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
+    const pvPath = linePath(pvCoords);
+    const uvPath = linePath(uvCoords);
+    const areaPath = pvPath + ` L${pvCoords[pvCoords.length - 1][0].toFixed(1)},${(padT + ih).toFixed(1)} L${pvCoords[0][0].toFixed(1)},${(padT + ih).toFixed(1)} Z`;
+
+    const gridTicks = [0, 0.5, 1].map(f => {
+      const val = Math.round(niceMax * f);
+      const y = yAt(val);
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="var(--wb-line-subtle)" stroke-width="1"/>
+        <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--wb-ink-muted)" font-family="var(--wb-mono)">${val}</text>`;
+    }).join("");
+
+    const labelStep = Math.max(1, Math.ceil(pts.length / (w < 480 ? 4 : 7)));
+    const xLabels = pts.map((p, i) => {
+      if (i !== 0 && i !== pts.length - 1 && i % labelStep !== 0) return "";
+      const x = xAt(i);
+      const anchor = i === 0 ? "start" : (i === pts.length - 1 ? "end" : "middle");
+      return `<text x="${x.toFixed(1)}" y="${h - 6}" text-anchor="${anchor}" font-size="10.5" fill="var(--wb-ink-muted)" font-family="var(--wb-mono)">${esc(formatStatsTick(p.x, unit))}</text>`;
+    }).join("");
+
+    stage.innerHTML = `
+      <svg class="stats-chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="PV 与 UV 访问趋势图">
+        <defs>
+          <linearGradient id="rgPvGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--wb-info)" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="var(--wb-info)" stop-opacity="0.01"/>
+          </linearGradient>
+        </defs>
+        ${gridTicks}
+        <path d="${areaPath}" fill="url(#rgPvGrad)"/>
+        <path d="${uvPath}" fill="none" stroke="var(--wb-ink-muted)" stroke-width="1.4" stroke-dasharray="4 3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="${pvPath}" fill="none" stroke="var(--wb-info)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <line id="rgChartGuide" x1="0" y1="${padT}" x2="0" y2="${padT + ih}" stroke="var(--wb-line-strong)" stroke-width="1" visibility="hidden"/>
+        <circle id="rgChartDotPV" r="3.5" fill="var(--wb-info)" stroke="var(--wb-surface)" stroke-width="1.5" visibility="hidden"/>
+        <circle id="rgChartDotUV" r="3" fill="var(--wb-ink-muted)" stroke="var(--wb-surface)" stroke-width="1.5" visibility="hidden"/>
+        ${xLabels}
+      </svg>
+      <div class="stats-chart-tip" id="rgChartTip" hidden></div>
+    `;
+    const svg = stage.querySelector("svg");
+    const guide = stage.querySelector("#rgChartGuide");
+    const dotPV = stage.querySelector("#rgChartDotPV");
+    const dotUV = stage.querySelector("#rgChartDotUV");
+    const tip = stage.querySelector("#rgChartTip");
+    const move = e => {
+      const rect = svg.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const ratio = Math.min(1, Math.max(0, (px - padL) / Math.max(1, iw)));
+      const idx = Math.min(pts.length - 1, Math.max(0, Math.round(ratio * (pts.length - 1))));
+      const pt = pts[idx];
+      const cx = xAt(idx);
+      const cyPV = yAt(pt.pageviews);
+      const cyUV = yAt(pt.visitors);
+      guide.setAttribute("x1", cx.toFixed(1));
+      guide.setAttribute("x2", cx.toFixed(1));
+      guide.setAttribute("visibility", "visible");
+      dotPV.setAttribute("cx", cx.toFixed(1));
+      dotPV.setAttribute("cy", cyPV.toFixed(1));
+      dotPV.setAttribute("visibility", "visible");
+      dotUV.setAttribute("cx", cx.toFixed(1));
+      dotUV.setAttribute("cy", cyUV.toFixed(1));
+      dotUV.setAttribute("visibility", "visible");
+      tip.innerHTML = `<div class="stats-chart-tip-date">${esc(formatStatsTick(pt.x, unit))}</div>
+        <div class="stats-chart-tip-row"><span>PV</span><strong>${(Number(pt.pageviews) || 0).toLocaleString("zh-CN")}</strong></div>
+        <div class="stats-chart-tip-row"><span>UV</span><strong>${(Number(pt.visitors) || 0).toLocaleString("zh-CN")}</strong></div>`;
+      tip.hidden = false;
+      const tipW = tip.offsetWidth || 120;
+      const left = cx + 12 + tipW > w ? Math.max(4, cx - 12 - tipW) : cx + 12;
+      tip.style.left = `${left.toFixed(0)}px`;
+    };
+    const leave = () => {
+      guide.setAttribute("visibility", "hidden");
+      dotPV.setAttribute("visibility", "hidden");
+      dotUV.setAttribute("visibility", "hidden");
+      tip.hidden = true;
+    };
+    stage.onmousemove = move;
+    stage.onmouseleave = leave;
+  }
+
   async function refreshReferers(force = true) {
     if (!isUmamiConfigured()) {
       umamiItems = [];
+      umamiOverview = null;
       umamiLastError = "";
       umamiLoading = false;
       renderUmamiViewState();
@@ -3750,28 +4088,39 @@
     umamiLoading = true;
     umamiLastError = "";
     renderUmamiViewState();
-    if (!umamiItems.length || umamiLastLoadedKey !== key) {
+    if (!umamiOverview || umamiLastLoadedKey !== key) {
+      renderStatsSummary(null, "loading");
+      renderStatsChart([], "day", "loading");
+      renderStatsSites([], "loading");
       renderReferers([], "loading");
     }
     $("refreshUmamiBtn").disabled = true;
     if ($("refreshUmamiIcon")) $("refreshUmamiIcon").classList.add("is-spinning");
     try {
       const site = encodeURIComponent(siteVal);
-      const r = await api(`/api/admin/umami/referers?force=${isForce ? "1" : "0"}&limit=50&range=${encodeURIComponent(umamiRange)}&site=${site}`);
+      const r = await api(`/api/admin/umami/overview?force=${isForce ? "1" : "0"}&limit=50&range=${encodeURIComponent(umamiRange)}&site=${site}`);
       if (seq !== umamiReqSeq) return;
-      umamiItems = (r.result && r.result.items) || [];
+      umamiOverview = r.result || null;
+      umamiItems = (umamiOverview && umamiOverview.referers) || [];
       umamiLastLoadedKey = key;
       umamiLastLoadedAt = Date.now();
       umamiLastError = "";
       umamiLoading = false;
+      renderStatsSummary(umamiOverview && umamiOverview.totals, "ready");
+      renderStatsChart(umamiOverview && umamiOverview.series, (umamiOverview && umamiOverview.unit) || "day", "ready");
+      renderStatsSites((umamiOverview && umamiOverview.sites) || [], "ready");
       renderReferers(umamiItems, "ready");
       renderUmamiViewState();
     } catch (err) {
       if (seq !== umamiReqSeq) return;
       umamiLoading = false;
-      umamiLastError = err.message || "拉取 Umami 来源失败";
-      if (isForce || !umamiItems.length) {
+      umamiLastError = err.message || "拉取统计数据失败";
+      if (isForce || !umamiOverview) {
+        umamiOverview = null;
         umamiItems = [];
+        renderStatsSummary(null, "ready");
+        renderStatsChart([], "day", "ready");
+        renderStatsSites([], "ready");
         renderReferers([], "ready");
       }
       renderUmamiViewState();
@@ -3941,7 +4290,7 @@
       { label: "渠道链接", kind: "视图", icon: "invites", current: activeTab === "invites", kw: "invite link code 邀请", run: () => switchTab("invites") },
       { label: "扩展字段", kind: "视图", icon: "fields", current: activeTab === "fields", kw: "fields schema 参数", run: () => switchTab("fields") },
       { label: "拦截策略", kind: "视图", icon: "policy", current: activeTab === "policy", kw: "policy block region referer 地区 来源", run: () => switchTab("policy") },
-      { label: "Umami 来源", kind: "视图", icon: "umami", current: activeTab === "umami", kw: "umami analytics 流量 来源", run: () => switchTab("umami") },
+      { label: "统计分析", kind: "视图", icon: "umami", current: activeTab === "umami", kw: "umami analytics 统计 分析 流量 来源 uv pv", run: () => switchTab("umami") },
       { label: "设备锁", kind: "视图", icon: "locks", current: activeTab === "locks", kw: "lock device ip city 城市", run: () => switchTab("locks") },
       { label: "新建链接", kind: "操作", icon: "plus", kw: "new create invite 邀请码", run: () => openInviteModal(null) },
       { label: "新建应用", kind: "操作", icon: "plus", kw: "new create app", run: () => openAppsModal("create") },
@@ -4970,6 +5319,27 @@
     if (isUmamiConfigured()) refreshReferers(false);
   });
   $("refreshUmamiBtn").addEventListener("click", () => refreshReferers(true));
+  if ($("statsSitesBody")) {
+    $("statsSitesBody").addEventListener("click", e => {
+      const tr = e.target.closest("[data-stats-site]");
+      if (!tr) return;
+      const wid = tr.dataset.statsSite || "";
+      const sel = $("umamiSiteFilter");
+      if (wid && sel && [...sel.options].some(o => o.value === wid)) {
+        sel.value = wid;
+        syncWbSelectTrigger(sel);
+        refreshReferers(false);
+      }
+    });
+  }
+  let _statsResizeTimer = null;
+  window.addEventListener("resize", () => {
+    if (activeTab !== "umami" || !umamiOverview) return;
+    clearTimeout(_statsResizeTimer);
+    _statsResizeTimer = setTimeout(() => {
+      renderStatsChart(umamiOverview.series, umamiOverview.unit || "day", "ready");
+    }, 120);
+  });
   function moveUmamiRangeThumb() {
     const thumb = $("umamiRangeThumb");
     const active = document.querySelector("#umamiRangeSeg .seg-btn[aria-pressed='true']");

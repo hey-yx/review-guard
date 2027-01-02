@@ -65,6 +65,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/admin/invites/rebuild", s.withAdmin(s.handleRebuildInvites))
 	mux.HandleFunc("DELETE /api/admin/invites", s.withAdmin(s.handleDeleteInvite))
 	mux.HandleFunc("GET /api/admin/umami/referers", s.withAdmin(s.handleUmamiReferers))
+	mux.HandleFunc("GET /api/admin/umami/overview", s.withAdmin(s.handleUmamiOverview))
 	mux.HandleFunc("POST /api/admin/referers/block", s.withAdmin(s.handleBlockReferer))
 	mux.HandleFunc("GET /api/admin/device-locks", s.withAdmin(s.handleListDeviceLocks))
 	mux.HandleFunc("POST /api/admin/device-locks/unlock", s.withAdmin(s.handleUnlockDeviceLock))
@@ -742,6 +743,25 @@ func (s *Server) handleDeleteInvite(writer http.ResponseWriter, request *http.Re
 		return
 	}
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (s *Server) handleUmamiOverview(writer http.ResponseWriter, request *http.Request) {
+	limit, _ := strconv.Atoi(request.URL.Query().Get("limit"))
+	force := request.URL.Query().Get("force") == "1"
+	site := request.URL.Query().Get("site")
+	result, err := s.umami.FetchOverview(
+		request.Context(),
+		s.store.Snapshot().Settings.Umami,
+		site,
+		request.URL.Query().Get("range"),
+		limit,
+		force,
+	)
+	if err != nil {
+		writeError(writer, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "result": result})
 }
 
 func (s *Server) handleUmamiReferers(writer http.ResponseWriter, request *http.Request) {
