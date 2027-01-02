@@ -951,8 +951,12 @@ func normalizeNotes(input map[string]string) map[string]string {
 func normalizeUmami(cfg UmamiConfig) UmamiConfig {
 	cfg.BaseURL = strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
 	cfg.APIToken = strings.TrimSpace(cfg.APIToken)
+	cfg.APITokenSet = false
 	cfg.Username = strings.TrimSpace(cfg.Username)
 	cfg.Password = strings.TrimSpace(cfg.Password)
+	cfg.PasswordSet = false
+	cfg.ClearAPIToken = false
+	cfg.ClearPassword = false
 	cfg.WebsiteID = strings.TrimSpace(cfg.WebsiteID)
 	cfg.ShareID = strings.TrimSpace(cfg.ShareID)
 	seen := map[string]bool{}

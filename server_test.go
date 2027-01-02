@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -490,4 +491,155 @@ func TestDeviceLockAndWebhookValidation(t *testing.T) {
 	if !dw2.Pass {
 		t.Fatalf("expected web app open invite to stay accessible, got %+v", dw2)
 	}
+}
+
+func TestAdminStateOmitsSessionsAndIncludesDeviceLocks(t *testing.T) {
+	store, _ := NewStore("")
+	_, _ = store.SaveAppFull("starisle", "星屿", "https://hey-yx.com/starisle", "", "")
+	_, _ = store.UpdateAppType("starisle", AppTypeApp)
+	_ = store.SaveSession("sess-secret-1", BrowserSession{AppID: "starisle", Invite: "A1", Kind: "review"})
+	_, _ = store.RecordDeviceLock("starisle", "dev-1", "A1", "local_locked", "1.2.3.4")
+	gate := NewGate(store, "secret", "_ga", false, nil)
+	server := NewServer(BootstrapConfig{AdminToken: "admin-secret", CookieName: "_ga"}, store, gate)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/admin/state", nil)
+	req.Header.Set("X-Admin-Token", "admin-secret")
+	rec := httptest.NewRecorder()
+	server.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "browser_sessions") || strings.Contains(body, "sess-secret-1") {
+		t.Fatalf("admin state should omit browser_sessions, got %s", body)
+	}
+	if !strings.Contains(body, "dev-1") || !strings.Contains(body, "local_locked") {
+		t.Fatalf("admin state missing device lock, got %s", body)
+	}
+}
+
+func TestAdminUmamiCredentialFlagsAndPartialUpdate(t *testing.T) {
+	store, _ := NewStore("")
+	gate := NewGate(store, "secret", "_ga", false, nil)
+	server := NewServer(BootstrapConfig{AdminToken: "admin-secret", CookieName: "_ga"}, store, gate)
+	h := server.Handler()
+
+	put := func(body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPut, "/api/admin/settings", strings.NewReader(body))
+		req.Header.Set("X-Admin-Token", "admin-secret")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// Set initial global policy + umami token & password
+	rec := put(`{"review_ttl_hours":12,"umami":{"base_url":"https://umami.example.com/","api_token":"tok-1","username":"admin","password":"pw-1","sites":[{"name":"Buddy","website_id":"w-1","share_id":"s-1"}]}}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d %s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		OK       bool     `json:"ok"`
+		Settings Settings `json:"settings"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if !resp.Settings.Umami.APITokenSet || !resp.Settings.Umami.PasswordSet {
+		t.Fatalf("expected api_token_set and password_set true, got %+v", resp.Settings.Umami)
+	}
+	if resp.Settings.Umami.APIToken != "" || resp.Settings.Umami.Password != "" {
+		t.Fatalf("expected secrets redacted, got %+v", resp.Settings.Umami)
+	}
+	if resp.Settings.Umami.BaseURL != "https://umami.example.com" {
+		t.Fatalf("expected trailing slash stripped, got %q", resp.Settings.Umami.BaseURL)
+	}
+
+	// Partial update of umami only keeps policy intact and preserves token/password when blank
+	rec = put(`{"umami":{"base_url":"https://umami2.example.com","api_token":"","username":"admin","password":"","sites":[{"name":"Buddy","website_id":"w-1","share_id":""}]}}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("partial umami update failed: %d %s", rec.Code, rec.Body.String())
+	}
+	snap := store.Snapshot().Settings
+	if snap.ReviewTTLHours != 12 {
+		t.Fatalf("expected review_ttl_hours preserved as 12, got %d", snap.ReviewTTLHours)
+	}
+	if snap.Umami.APIToken != "tok-1" || snap.Umami.Password != "pw-1" {
+		t.Fatalf("expected existing secrets preserved, got token=%q pass=%q", snap.Umami.APIToken, snap.Umami.Password)
+	}
+	if snap.Umami.APITokenSet || snap.Umami.PasswordSet {
+		t.Fatalf("transient *_set flags must not be persisted in store")
+	}
+
+	// Explicit clear flags clear stored secrets
+	rec = put(`{"umami":{"base_url":"https://umami2.example.com","clear_api_token":true,"clear_password":true,"sites":[{"name":"Buddy","website_id":"","share_id":"s-1"}]}}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("clear secrets failed: %d %s", rec.Code, rec.Body.String())
+	}
+	var clearedResp struct {
+		OK       bool     `json:"ok"`
+		Settings Settings `json:"settings"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &clearedResp); err != nil {
+		t.Fatal(err)
+	}
+	if clearedResp.Settings.Umami.APITokenSet || clearedResp.Settings.Umami.PasswordSet {
+		t.Fatalf("expected secrets cleared, got %+v", clearedResp.Settings.Umami)
+	}
+	snap = store.Snapshot().Settings
+	if snap.Umami.APIToken != "" || snap.Umami.Password != "" {
+		t.Fatalf("expected stored secrets empty, got token=%q pass=%q", snap.Umami.APIToken, snap.Umami.Password)
+	}
+}
+
+func TestRebuildInvitesWebhook(t *testing.T) {
+	hookCh := make(chan struct {
+		event string
+		sig   string
+		body  string
+	}, 4)
+	hookSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		hookCh <- struct {
+			event string
+			sig   string
+			body  string
+		}{r.Header.Get("X-RG-Event"), r.Header.Get("X-RG-Signature"), string(raw)}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer hookSrv.Close()
+
+	store, _ := NewStore("")
+	_, _ = store.SaveAppFull("starisle", "星屿", "https://hey-yx.com/starisle", "", "")
+	_, _ = store.UpdateAppType("starisle", AppTypeApp)
+	_, _ = store.UpdateAppIntegrations("starisle", "", hookSrv.URL, "wh-secret", true)
+	_, _ = store.SaveInviteInApp("starisle", "CH1", true, true, nil, nil)
+	_, _ = store.SaveInviteInApp("starisle", "CH2", true, false, nil, nil)
+	gate := NewGate(store, "secret", "_ga", false, nil)
+	server := NewServer(BootstrapConfig{AdminToken: "admin-secret", CookieName: "_ga"}, store, gate)
+	h := server.Handler()
+
+	// Single invite rebuild
+	r1 := httptest.NewRequest(http.MethodPost, "/api/admin/invites/rebuild?app=starisle&code=CH1", nil)
+	r1.Header.Set("X-Admin-Token", "admin-secret")
+	rec1 := httptest.NewRecorder()
+	h.ServeHTTP(rec1, r1)
+	if rec1.Code != http.StatusOK || !strings.Contains(rec1.Body.String(), `"queued":1`) {
+		t.Fatalf("single rebuild failed: %d %s", rec1.Code, rec1.Body.String())
+	}
+	ev := <-hookCh
+	if ev.event != "invite.rebuild" || !strings.Contains(ev.body, `"force":true`) || !strings.Contains(ev.body, `"code":"CH1"`) || !strings.HasPrefix(ev.sig, "sha256=") {
+		t.Fatalf("unexpected webhook payload: %+v", ev)
+	}
+
+	// All invites rebuild
+	r2 := httptest.NewRequest(http.MethodPost, "/api/admin/invites/rebuild?app=starisle", nil)
+	r2.Header.Set("X-Admin-Token", "admin-secret")
+	rec2 := httptest.NewRecorder()
+	h.ServeHTTP(rec2, r2)
+	if rec2.Code != http.StatusOK || !strings.Contains(rec2.Body.String(), `"queued":2`) {
+		t.Fatalf("all rebuild failed: %d %s", rec2.Code, rec2.Body.String())
+	}
+	<-hookCh
+	<-hookCh
 }

@@ -85,13 +85,17 @@ type UmamiSite struct {
 }
 
 type UmamiConfig struct {
-	BaseURL   string      `json:"base_url"`
-	APIToken  string      `json:"api_token"`
-	Username  string      `json:"username"`
-	Password  string      `json:"password"`
-	WebsiteID string      `json:"website_id"`
-	ShareID   string      `json:"share_id"`
-	Sites     []UmamiSite `json:"sites,omitempty"`
+	BaseURL       string      `json:"base_url"`
+	APIToken      string      `json:"api_token"`
+	APITokenSet   bool        `json:"api_token_set,omitempty"`
+	Username      string      `json:"username"`
+	Password      string      `json:"password"`
+	PasswordSet   bool        `json:"password_set,omitempty"`
+	ClearAPIToken bool        `json:"clear_api_token,omitempty"`
+	ClearPassword bool        `json:"clear_password,omitempty"`
+	WebsiteID     string      `json:"website_id"`
+	ShareID       string      `json:"share_id"`
+	Sites         []UmamiSite `json:"sites,omitempty"`
 }
 
 type Invite struct {

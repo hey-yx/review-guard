@@ -488,12 +488,21 @@
     .help-popover.is-open { opacity: 1; transform: translateY(0) scale(1); }
     .help-popover.is-closing { opacity: 0; transform: translateY(2px) scale(0.97); pointer-events: none; }
 
-    /* Umami bars & segmented pills */
+    /* Umami bars, view states & connection config modal */
+    .umami-meta-line {
+      display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    }
     .umami-table-domain { width: 42%; max-width: 360px; word-break: break-all; }
     .umami-table-bar { width: 32%; min-width: 110px; }
     .mini-bar-track { width: 100%; max-width: 200px; height: 5px; border-radius: 999px; background: var(--wb-muted); overflow: hidden; }
     .mini-bar-fill { height: 100%; border-radius: 999px; background: var(--wb-info); transition: width 360ms var(--wb-ease); }
-    .mini-bar-fill.is-blocked { background: var(--wb-danger); }
+    .mini-bar-fill.is-blocked { background: var(--wb-ink-disabled); }
+    .umami-blocked-label {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 26px; padding: 0 8px;
+      font-size: 12px; font-weight: 500; color: var(--wb-ink-muted);
+      white-space: nowrap;
+    }
     .seg-group {
       position: relative;
       display: inline-flex; padding: 3px; border-radius: 9999px;
@@ -516,13 +525,168 @@
     .seg-btn:hover { color: var(--wb-ink); }
     .seg-btn[aria-pressed="true"] { color: var(--wb-ink); font-weight: 600; }
     .bar-with-pct { display: inline-flex; align-items: center; gap: 10px; width: 100%; max-width: 240px; }
-    .bar-pct { font-family: var(--wb-mono); font-size: 11.5px; color: var(--wb-ink-muted); min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
-    .umami-config {
-      border-radius: var(--wb-radius-xl); border: 1px solid var(--wb-line);
-      background: var(--wb-surface); padding: 18px 20px; margin-bottom: 16px;
+    .bar-pct { font-family: var(--wb-mono); font-size: 11.5px; color: var(--wb-ink-muted); min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Unconfigured setup stage */
+    .umami-setup-card {
+      padding: 44px 24px;
+      border-radius: var(--wb-radius-xl);
+      background: var(--wb-muted);
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      gap: 10px;
     }
-    .umami-sites-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-    .umami-site-row { display: grid; grid-template-columns: minmax(100px, 0.9fr) minmax(140px, 1.3fr) minmax(120px, 1fr) auto; gap: 8px; align-items: center; }
+    .umami-setup-ico {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--wb-surface);
+      box-shadow: 0 0 0 1px var(--wb-line-subtle);
+      color: var(--wb-ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 2px;
+    }
+    .umami-setup-card h2 {
+      margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: var(--wb-ink);
+    }
+    .umami-setup-card p {
+      margin: 0; max-width: 420px; font-size: 13px; line-height: 1.6; color: var(--wb-ink-muted);
+    }
+    .umami-setup-actions {
+      display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; justify-content: center;
+    }
+    .umami-setup-hint {
+      margin-top: 4px; font-size: 12px; color: var(--wb-ink-muted);
+    }
+
+    /* Inline error banner (no left-stripe rounded box) */
+    .umami-error-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 11px 14px; margin-bottom: 14px;
+      border-radius: var(--wb-radius-lg);
+      background: var(--wb-danger-bg); color: var(--wb-danger-fg);
+      font-size: 12.5px; line-height: 1.5;
+    }
+    .umami-error-msg {
+      display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
+      overflow-wrap: anywhere;
+    }
+    .umami-error-actions {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .umami-error-actions .btn {
+      height: 28px; padding: 0 10px; font-size: 12px;
+      background: var(--wb-surface); border-color: transparent; color: var(--wb-ink);
+    }
+    .umami-error-actions .btn:hover:not(:disabled) {
+      background: var(--wb-muted); border-color: transparent;
+    }
+
+    /* Loading skeleton rows */
+    @keyframes rg-skel-pulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.9; }
+    }
+    .umami-skel {
+      display: inline-block; height: 11px; border-radius: 999px;
+      background: var(--wb-muted-hover);
+      animation: rg-skel-pulse 1.2s ease-in-out infinite;
+    }
+
+    /* Connection config modal */
+    .umami-cfg-panel {
+      width: min(640px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+    }
+    .umami-cfg-form { display: flex; flex-direction: column; gap: 18px; }
+    .umami-cfg-section { display: flex; flex-direction: column; gap: 8px; }
+    .umami-cfg-section + .umami-cfg-section {
+      padding-top: 16px; border-top: 1px dashed var(--wb-line);
+    }
+    .umami-cfg-section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .umami-cfg-section-title {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 600; color: var(--wb-ink);
+    }
+    .umami-cfg-count {
+      font-family: var(--wb-mono); font-size: 11.5px; font-weight: 500;
+      color: var(--wb-ink-muted); font-variant-numeric: tabular-nums;
+    }
+    .umami-auth-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    }
+    .umami-cred-note {
+      padding: 10px 12px; border-radius: var(--wb-radius);
+      background: var(--wb-muted);
+      font-size: 12px; line-height: 1.55; color: var(--wb-ink-muted);
+    }
+    .umami-cred-row {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .umami-cred-row .input { flex: 1; min-width: 0; }
+    .umami-cred-status {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 500; color: var(--wb-success-fg);
+      margin-top: 5px;
+    }
+    .umami-cred-status.is-warn { color: var(--wb-warning-fg); }
+    .umami-cred-status-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-top: 5px;
+    }
+    .umami-link-btn {
+      border: 0; background: transparent; padding: 0;
+      font-size: 11.5px; font-weight: 500; color: var(--wb-ink-muted);
+      cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+      transition: color 130ms var(--wb-ease);
+    }
+    .umami-link-btn:hover { color: var(--wb-danger-fg); }
+    .umami-link-btn.is-undo:hover { color: var(--wb-ink); }
+    .umami-sites-cols-head {
+      display: grid;
+      grid-template-columns: minmax(110px, 0.85fr) minmax(150px, 1.25fr) minmax(130px, 1fr) 30px;
+      gap: 8px; padding: 0 2px;
+      font-size: 11.5px; font-weight: 500; color: var(--wb-ink-muted);
+    }
+    .umami-sites-cols-head .req-tag { color: var(--wb-ink); font-weight: 600; }
+    .umami-sites-list { display: flex; flex-direction: column; gap: 12px; }
+    .umami-site-item {
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .umami-site-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 0.85fr) minmax(150px, 1.25fr) minmax(130px, 1fr) 30px;
+      gap: 8px; align-items: center;
+    }
+    .umami-site-cell { min-width: 0; }
+    .umami-site-cell-label { display: none; font-size: 11px; color: var(--wb-ink-muted); margin-bottom: 3px; }
+    .umami-site-meta {
+      padding: 0 2px;
+      font-size: 11.5px; color: var(--wb-ink-muted); line-height: 1.4;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .umami-site-meta::before {
+      content: ""; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--wb-info); flex-shrink: 0;
+    }
+    .umami-site-meta.is-warn { color: var(--wb-warning-fg); }
+    .umami-sites-empty {
+      padding: 18px 14px; border-radius: var(--wb-radius-lg);
+      background: var(--wb-muted); text-align: center;
+      font-size: 12.5px; color: var(--wb-ink-muted);
+    }
+    .umami-cfg-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding-top: 12px; border-top: 1px solid var(--wb-line-subtle);
+    }
+    .umami-cfg-foot-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+    .umami-legacy-creds {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      margin-top: 6px; padding: 8px 11px; border-radius: var(--wb-radius);
+      background: var(--wb-warning-bg); color: var(--wb-warning-fg);
+      font-size: 12px; line-height: 1.45;
+    }
+    .umami-legacy-creds .umami-link-btn { color: var(--wb-warning-fg); }
 
     .setting-ctrl { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .setting-unit { min-width: 28px; font-size: 12px; color: var(--wb-ink-muted); }
@@ -927,8 +1091,18 @@
       .app-pill .select, .app-pill .wb-select-trigger { flex: 1; width: 100%; min-width: 0; max-width: none; }
       .search-input { flex: 1; width: auto; min-width: 0; }
       .view-head .toolbar { width: 100%; flex-wrap: nowrap; }
-      .textarea-grid, .field-grid, .guide-grid, .umami-site-row { grid-template-columns: 1fr; }
-      .umami-site-row .site-wid { grid-column: auto; }
+      #view-umami .view-head .toolbar { flex-wrap: wrap; }
+      .textarea-grid, .field-grid, .guide-grid, .umami-auth-grid { grid-template-columns: 1fr; }
+      .umami-sites-cols-head { display: none; }
+      .umami-site-item {
+        padding: 10px 11px; border-radius: var(--wb-radius-lg); background: var(--wb-muted);
+      }
+      .umami-site-row { grid-template-columns: 1fr; gap: 8px; }
+      .umami-site-cell-label { display: block; }
+      .umami-site-row .row-del-btn { justify-self: end; }
+      .umami-site-item .input { background: var(--wb-surface); }
+      .bar-with-pct { max-width: none; flex: 1; }
+      .mini-bar-track { max-width: none; flex: 1; }
       .setting-row { flex-direction: column; align-items: flex-start; gap: 8px; }
       .policy-group { padding: 14px 14px 10px; }
       body.is-app-policy .setting-row[data-ovr-row]:not(.is-inherited) { margin: 0 -14px; padding-left: 12px; padding-right: 14px; }
@@ -1015,6 +1189,10 @@
             <input class="input search-input" id="inviteSearch" type="search" placeholder="筛选链接 / 备注" aria-label="筛选渠道链接">
             <button type="button" class="search-clear" id="inviteSearchClear" aria-label="清除搜索">×</button>
           </div>
+          <button type="button" class="btn btn-sm btn-pill" id="rebuildAllApkBtn" hidden title="通过 Webhook 触发当前应用全部渠道强制重新打包 APK">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            <span>重打全部 APK</span>
+          </button>
           <button type="button" class="btn btn-sm btn-pill" id="refreshBtn" aria-label="刷新列表">
             <svg id="refreshBtnIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
             <span id="refreshBtnText">刷新</span>
@@ -1279,7 +1457,10 @@
       <div class="view-head">
         <div class="view-head-titles">
           <h1>Umami 来源</h1>
-          <p class="view-desc" data-app-crumb>查看并一键屏蔽高频访问来源域名</p>
+          <p class="view-desc umami-meta-line" id="umamiMetaLine">
+            <span class="dot" id="umamiMetaDot" aria-hidden="true"></span>
+            <span id="umamiMetaText">查看并一键屏蔽高频访问来源域名</span>
+          </p>
         </div>
         <div class="toolbar">
           <select class="select" id="umamiSiteFilter" data-wb-pill="1" aria-label="筛选站点" style="width:auto;min-width:128px;height:30px;font-size:12.5px">
@@ -1291,41 +1472,49 @@
             <button type="button" class="seg-btn" data-range="7d" aria-pressed="true">7 天</button>
             <button type="button" class="seg-btn" data-range="30d" aria-pressed="false">30 天</button>
           </div>
-          <button type="button" class="btn btn-sm btn-pill" id="toggleUmamiCfgBtn" aria-expanded="false">连接配置</button>
-          <button type="button" class="btn btn-primary btn-sm btn-pill" id="refreshUmamiBtn">刷新来源</button>
+          <button type="button" class="btn btn-sm btn-pill" id="openUmamiCfgBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>连接配置</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm btn-pill" id="refreshUmamiBtn">
+            <svg id="refreshUmamiIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            <span>刷新来源</span>
+          </button>
         </div>
       </div>
 
-      <form id="umamiForm" class="umami-config" hidden>
-        <div class="field-grid">
-          <div><label class="field-label" for="umamiBase">服务地址</label><input class="input" id="umamiBase" placeholder="https://umami.example.com"></div>
-          <div><label class="field-label" for="umamiToken">API Token</label><input class="input" id="umamiToken" type="password" placeholder="留空则不修改"></div>
-          <div><label class="field-label" for="umamiUser">用户名</label><input class="input" id="umamiUser"></div>
-          <div><label class="field-label" for="umamiPass">密码</label><input class="input" id="umamiPass" type="password" placeholder="留空则不修改"></div>
+      <div id="umamiSetupState" class="umami-setup-card" hidden>
+        <span class="umami-setup-ico" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-3"/><path d="M13 17v-7"/><path d="M18 17V7"/></svg>
+        </span>
+        <h2>尚未连接 Umami</h2>
+        <p>填入服务地址、认证方式与监控站点后，即可汇总近期访问来源域名，并一键加入拦截规则。</p>
+        <div class="umami-setup-actions">
+          <button type="button" class="btn btn-primary btn-pill" id="umamiSetupOpenBtn">配置 Umami 连接</button>
         </div>
-        <div style="margin-top:14px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-            <span class="field-label" style="margin:0">站点列表（支持多个，按 Share ID 或 Website ID 拉取）</span>
-            <button type="button" class="btn btn-sm btn-pill" id="addUmamiSiteBtn">+ 添加站点</button>
-          </div>
-          <div class="umami-sites-list" id="umamiSitesList"></div>
-        </div>
-        <div class="toolbar" style="margin-top:14px">
-          <button type="submit" class="btn btn-primary btn-sm btn-pill">保存并刷新</button>
-          <span class="inline-status" id="umamiCfgStatus"></span>
-        </div>
-      </form>
+        <span class="umami-setup-hint">支持 Share ID 免密分享 · API Token · 账号密码</span>
+      </div>
 
-      <div id="umamiStatus" class="inline-status" style="margin-bottom:10px"></div>
-      <div class="table-frame">
+      <div id="umamiErrorBanner" class="umami-error-banner" role="alert" hidden>
+        <span class="umami-error-msg">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          <span id="umamiErrorText"></span>
+        </span>
+        <span class="umami-error-actions">
+          <button type="button" class="btn btn-sm btn-pill" id="umamiErrorCfgBtn">检查配置</button>
+          <button type="button" class="btn btn-sm btn-pill" id="umamiErrorRetryBtn">重试</button>
+        </span>
+      </div>
+
+      <div class="table-frame" id="umamiTableFrame">
         <div class="table-wrap">
           <table class="data-table wb-first-left">
             <thead>
               <tr>
                 <th class="umami-table-domain col-left">来源域名</th>
-                <th class="umami-table-bar">占比</th>
+                <th class="umami-table-bar col-left">占比</th>
                 <th class="num" style="width:88px">次数</th>
-                <th style="width:104px">操作</th>
+                <th style="width:96px">操作</th>
               </tr>
             </thead>
             <tbody id="referersBody"></tbody>
@@ -1675,6 +1864,114 @@
   </div>
 </div>
 
+<!-- Umami 连接配置弹窗 -->
+<div id="umamiCfgModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="umamiCfgModalTitle">
+  <div class="modal-panel umami-cfg-panel">
+    <div class="modal-head">
+      <h3 class="modal-title" id="umamiCfgModalTitle">Umami 连接配置</h3>
+      <button type="button" class="modal-x" data-close-modal="umamiCfgModal" aria-label="关闭">×</button>
+    </div>
+    <form id="umamiForm" class="umami-cfg-form" novalidate>
+      <div class="umami-cfg-section">
+        <label class="field-label" for="umamiBase" style="margin:0">服务地址</label>
+        <input class="input mono" id="umamiBase" autocomplete="off" spellcheck="false" placeholder="https://umami.example.com">
+        <div class="field-hint" id="umamiBaseHint">填写 Umami 实例地址（无需末尾斜杠）</div>
+      </div>
+
+      <div class="umami-cfg-section">
+        <span class="umami-cfg-section-title">认证方式</span>
+        <div class="umami-auth-grid" role="radiogroup" aria-label="认证方式">
+          <button type="button" class="app-type-card" role="radio" data-umami-auth="share" aria-checked="true">
+            <span class="app-type-card-head">
+              <span>Share ID 免密</span>
+              <span class="app-type-dot" aria-hidden="true"></span>
+            </span>
+            <span class="app-type-desc">无需凭据，按站点分享 ID 拉取</span>
+          </button>
+          <button type="button" class="app-type-card" role="radio" data-umami-auth="token" aria-checked="false">
+            <span class="app-type-card-head">
+              <span>API Token</span>
+              <span class="app-type-dot" aria-hidden="true"></span>
+            </span>
+            <span class="app-type-desc">Bearer Token，适合多站点汇总</span>
+          </button>
+          <button type="button" class="app-type-card" role="radio" data-umami-auth="password" aria-checked="false">
+            <span class="app-type-card-head">
+              <span>账号密码</span>
+              <span class="app-type-dot" aria-hidden="true"></span>
+            </span>
+            <span class="app-type-desc">登录换取临时访问 Token</span>
+          </button>
+        </div>
+
+        <div id="umamiAuthSharePane">
+          <div class="umami-cred-note">每个站点填入 Umami 公开分享链接里的 <code>Share ID</code> 即可自动拉取来源与 Website ID，无需配置全局 Token 或密码。</div>
+          <div id="umamiLegacyCredsBar" class="umami-legacy-creds" hidden>
+            <span id="umamiLegacyCredsText"></span>
+            <button type="button" class="umami-link-btn" id="umamiClearLegacyBtn">保存时一并清除</button>
+          </div>
+        </div>
+
+        <div id="umamiAuthTokenPane" hidden>
+          <label class="field-label" for="umamiToken">API Token</label>
+          <input class="input mono secret-input" id="umamiToken" type="text" autocomplete="off" spellcheck="false" placeholder="粘贴 Umami API Token">
+          <div class="umami-cred-status-bar" id="umamiTokenMeta" hidden>
+            <span class="umami-cred-status" id="umamiTokenStatusText"></span>
+            <button type="button" class="umami-link-btn" id="umamiTokenClearBtn">清除</button>
+          </div>
+        </div>
+
+        <div id="umamiAuthPasswordPane" hidden>
+          <div class="field-grid" style="grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label class="field-label" for="umamiUser">用户名</label>
+              <input class="input" id="umamiUser" autocomplete="off" placeholder="admin">
+            </div>
+            <div>
+              <label class="field-label" for="umamiPass">密码</label>
+              <input class="input mono secret-input" id="umamiPass" type="text" autocomplete="off" spellcheck="false" placeholder="输入登录密码">
+              <div class="umami-cred-status-bar" id="umamiPassMeta" hidden>
+                <span class="umami-cred-status" id="umamiPassStatusText"></span>
+                <button type="button" class="umami-link-btn" id="umamiPassClearBtn">清除</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="umami-cfg-section">
+        <div class="umami-cfg-section-head">
+          <span class="umami-cfg-section-title">
+            <span>监控站点</span>
+            <span class="umami-cfg-count" id="umamiSitesCount">0 个</span>
+          </span>
+          <button type="button" class="btn btn-sm btn-pill" id="addUmamiSiteBtn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>添加站点</span>
+          </button>
+        </div>
+        <div class="umami-sites-cols-head" id="umamiSitesColsHead">
+          <span>站点名称</span>
+          <span id="umamiWidColLabel">Website ID（可选）</span>
+          <span id="umamiSidColLabel">Share ID（必填）</span>
+          <span aria-hidden="true"></span>
+        </div>
+        <div class="umami-sites-list" id="umamiSitesList"></div>
+      </div>
+
+      <div class="app-form-error" id="umamiCfgError" role="alert" hidden></div>
+
+      <div class="umami-cfg-foot">
+        <span class="inline-status" id="umamiCfgStatus"></span>
+        <div class="umami-cfg-foot-actions">
+          <button type="button" class="btn" id="umamiCfgCancelBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="saveUmamiCfgBtn">保存并刷新</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- 连接与令牌弹窗 -->
 <div id="tokenModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
   <div class="modal-panel">
@@ -1715,10 +2012,27 @@
   let activeAppId = localStorage.getItem(APP_KEY) || "default";
   let umamiRange = "7d";
   let umamiItems = [];
+  let umamiLastLoadedKey = "";
+  let umamiLastLoadedAt = 0;
+  let umamiReqSeq = 0;
   let confirmResolver = null;
   let editingInviteCode = "";
   let inviteParamsDraft = [];
   let appFieldsDraft = [];
+  let stateReqSeq = 0;
+  let lastStateLoadedAt = 0;
+  let stateInFlight = null;
+  let fieldsDirty = false;
+  let policyDirty = false;
+  let umamiCfgDirty = false;
+  let pendingInvitesRender = false;
+  let lastLocksSig = "";
+  let lastInvitesSig = "";
+  const SILENT_REFRESH_MIN_GAP_MS = 2000;
+  const UMAMI_AUTO_STALE_MS = 60000;
+  const POLL_LOCKS_MS = 15000;
+  const POLL_INVITES_MS = 30000;
+  let pollTimer = null;
 
   function getApps() {
     const raw = (adminState && adminState.apps) || {};
@@ -1829,10 +2143,68 @@
       body = JSON.stringify(body);
       headers["Content-Type"] = "application/json";
     }
-    const r = await fetch(new URL(path.replace(/^\//, ""), apiBase), Object.assign({}, opt, { headers, body }));
+    const r = await fetch(new URL(path.replace(/^\//, ""), apiBase), Object.assign({ cache: "no-store" }, opt, { headers, body }));
     const data = await r.json().catch(() => ({ ok: false, error: "响应无效" }));
-    if (!r.ok || data.ok === false) throw new Error(data.error || `请求失败 (${r.status})`);
+    if (!r.ok || data.ok === false) {
+      const err = new Error(data.error || `请求失败 (${r.status})`);
+      err.status = r.status;
+      throw err;
+    }
     return data;
+  }
+
+  function isAnyModalOpen() {
+    return ["cmdModal", "inviteModal", "appsModal", "umamiCfgModal", "tokenModal", "confirmModal"].some(id => {
+      const el = $(id);
+      return el && !el.hidden;
+    });
+  }
+
+  function isEditingInlineInvite() {
+    const body = $("invitesBody");
+    const ae = document.activeElement;
+    return !!(body && ae && body.contains(ae) && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT"));
+  }
+
+  function isWorkspaceVisible() {
+    const auth = $("authView");
+    return !!(adminState && auth && auth.hidden);
+  }
+
+  function maybeAutoRefreshUmami(forceIfStale = true) {
+    if (!adminState) return;
+    const u = (adminState.settings && adminState.settings.umami) || {};
+    if (!String(u.base_url || "").trim()) return;
+    const site = ($("umamiSiteFilter") && $("umamiSiteFilter").value) || "all";
+    const key = `${site}|${umamiRange}`;
+    const stale = Date.now() - umamiLastLoadedAt > UMAMI_AUTO_STALE_MS;
+    if (umamiLastLoadedKey !== key || (forceIfStale && stale)) {
+      refreshReferers(false);
+    }
+  }
+
+  function clearPollTimer() {
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+  }
+
+  function schedulePoll() {
+    clearPollTimer();
+    if (!token || !adminState || document.visibilityState !== "visible") return;
+    const delay = activeTab === "locks" ? POLL_LOCKS_MS : (activeTab === "invites" ? POLL_INVITES_MS : 0);
+    if (!delay) return;
+    pollTimer = setTimeout(async () => {
+      pollTimer = null;
+      if (document.visibilityState === "visible" && token && adminState && !isAnyModalOpen()) {
+        await refreshStateSilent();
+      }
+      schedulePoll();
+    }, delay);
+  }
+
+  function refreshStateSilent(force = false) {
+    if (!token || !adminState) return Promise.resolve();
+    if (!force && Date.now() - lastStateLoadedAt < SILENT_REFRESH_MIN_GAP_MS) return Promise.resolve();
+    return loadState({ silent: true, forceForms: false });
   }
 
   function readInitialTab() {
@@ -1842,8 +2214,9 @@
     return TABS.includes(saved) ? saved : "invites";
   }
 
-  function switchTab(tab, updateHash = true) {
+  function switchTab(tab, updateHash = true, skipRefresh = false) {
     if (!TABS.includes(tab)) tab = "invites";
+    const changed = tab !== activeTab;
     activeTab = tab;
     localStorage.setItem(TAB_KEY, tab);
     if (updateHash && location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
@@ -1864,12 +2237,32 @@
       }
     });
     if (tab === "policy" || tab === "global") {
-      fillPolicy(adminState.settings);
+      if (!policyDirty) fillPolicy(adminState.settings);
+    }
+    if (tab === "umami") {
+      renderUmamiViewState();
+    }
+    if (tab === "fields") {
+      if (!fieldsDirty) fillFields();
     }
     if (tab === "locks") {
       renderDeviceLocks();
     }
+    if (tab === "invites") {
+      renderInvites();
+    }
     syncAppBreadcrumbsAndCounts();
+    schedulePoll();
+    if (!skipRefresh) {
+      if (tab === "locks" || tab === "invites" || tab === "fields" || tab === "policy" || tab === "global") {
+        refreshStateSilent(tab === "locks" && changed);
+      } else if (tab === "umami") {
+        refreshStateSilent(false);
+        maybeAutoRefreshUmami(true);
+      }
+    } else if (tab === "umami") {
+      maybeAutoRefreshUmami(true);
+    }
   }
 
   function animateStatValue(el, target) {
@@ -1937,6 +2330,9 @@
 
   function showAuth(errorMsg = "") {
     adminState = null;
+    clearPollTimer();
+    umamiLastLoadedKey = "";
+    umamiLastLoadedAt = 0;
     document.body.classList.add("is-auth");
     $("authView").hidden = false;
     ["invites", "fields", "policy", "umami", "locks", "guide"].forEach(t => { const el = $("view-" + t); if (el) el.hidden = true; });
@@ -1957,7 +2353,7 @@
     $("tokenBtn").hidden = false;
     $("sidebarAppSwitcher").hidden = false;
     syncAppBreadcrumbsAndCounts();
-    switchTab(activeTab, false);
+    switchTab(activeTab, false, true);
   }
 
   function getVisibleApps() {
@@ -2148,9 +2544,14 @@
     localStorage.setItem(APP_KEY, activeAppId);
     renderAppSelectors();
     if (!adminState) return;
+    fieldsDirty = false;
+    policyDirty = false;
+    umamiCfgDirty = false;
+    lastLocksSig = "";
+    lastInvitesSig = "";
     fillFields();
-    fillPolicy(adminState.settings);
-    renderInvites();
+    fillPolicy(adminState.settings, { preserveUmamiOpen: true });
+    renderInvites(true);
     const app = getCurrentApp();
     if (app && app.umami_site && $("umamiSiteFilter")) {
       const sel = $("umamiSiteFilter");
@@ -2158,38 +2559,81 @@
       syncWbSelectTrigger(sel);
     }
     renderReferers(umamiItems);
-    renderDeviceLocks();
+    renderDeviceLocks(true);
     syncAppBreadcrumbsAndCounts();
+    if (activeTab === "umami") maybeAutoRefreshUmami(true);
+    refreshStateSilent(true);
   }
 
-  async function loadState(fromForm = false) {
+  async function loadState(opt = false) {
+    const opts = typeof opt === "boolean" ? { fromForm: opt } : (opt || {});
+    const fromForm = !!opts.fromForm;
+    const silent = !!opts.silent;
+    const forceForms = opts.forceForms !== undefined ? !!opts.forceForms : (!silent && fromForm);
     if (!token) { showAuth(""); return; }
-    $("connectBtn").disabled = true;
-    try {
-      const data = await api("/api/admin/state");
-      adminState = data;
-      localStorage.setItem(TOKEN_KEY, token);
-      sessionStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem("gate_admin_token");
-      $("authError").textContent = "";
-      renderAppSelectors();
-      fillFields();
-      fillPolicy(data.settings);
-      renderInvites();
-      const app = getCurrentApp();
-      if (fromForm && app && app.umami_site && $("umamiSiteFilter") && [...$("umamiSiteFilter").options].some(o => o.value === app.umami_site)) {
-        $("umamiSiteFilter").value = app.umami_site;
-        syncWbSelectTrigger($("umamiSiteFilter"));
+    if (silent && stateInFlight) return stateInFlight;
+    const seq = ++stateReqSeq;
+    const wasVisible = isWorkspaceVisible();
+    if (!silent) $("connectBtn").disabled = true;
+    const task = (async () => {
+      try {
+        const data = await api("/api/admin/state");
+        if (seq !== stateReqSeq) return;
+        adminState = data;
+        lastStateLoadedAt = Date.now();
+        localStorage.setItem(TOKEN_KEY, token);
+        sessionStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem("gate_admin_token");
+        $("authError").textContent = "";
+        renderAppSelectors();
+        if (forceForms || !wasVisible || !fieldsDirty) {
+          fillFields();
+        }
+        if (forceForms || !wasVisible || !policyDirty) {
+          const ae = document.activeElement;
+          const editingSecret = ae && (ae.id === "amapKey" || ae.id === "tencentKey");
+          if (forceForms || !editingSecret) {
+            fillPolicy(data.settings);
+          }
+        }
+        renderUmamiViewState();
+        if (isEditingInlineInvite()) {
+          pendingInvitesRender = true;
+        } else {
+          renderInvites(forceForms || !wasVisible);
+        }
+        const app = getCurrentApp();
+        if (fromForm && app && app.umami_site && $("umamiSiteFilter") && [...$("umamiSiteFilter").options].some(o => o.value === app.umami_site)) {
+          $("umamiSiteFilter").value = app.umami_site;
+          syncWbSelectTrigger($("umamiSiteFilter"));
+        }
+        renderReferers(umamiItems);
+        renderDeviceLocks(forceForms || !wasVisible);
+        if (!$("appsModal").hidden && appsModalMode === "list") {
+          renderAppsModalList();
+        }
+        if (!wasVisible || fromForm) {
+          showWorkspace();
+        } else {
+          syncAppBreadcrumbsAndCounts();
+          schedulePoll();
+        }
+        if (fromForm) toast("已连接管理台");
+      } catch (err) {
+        if (seq !== stateReqSeq) return;
+        const isAuthErr = err && (err.status === 401 || err.status === 503);
+        if (isAuthErr || fromForm || !wasVisible) {
+          showAuth(err.message || "连接失败");
+        } else if (!silent) {
+          toast(err.message || "刷新失败", true);
+        }
+      } finally {
+        if (!silent) $("connectBtn").disabled = false;
+        if (stateInFlight === task) stateInFlight = null;
       }
-      renderReferers(umamiItems);
-      renderDeviceLocks();
-      showWorkspace();
-      if (fromForm) toast("已连接管理台");
-    } catch (err) {
-      showAuth(err.message || "连接失败");
-    } finally {
-      $("connectBtn").disabled = false;
-    }
+    })();
+    if (silent) stateInFlight = task;
+    return task;
   }
 
   function opsForType(type) {
@@ -2210,6 +2654,7 @@
     return [["", "仅传值"], ["==", "= 等于"], ["!=", "≠ 不等于"], ["contains", "包含"]];
   }
   function fillFields() {
+    fieldsDirty = false;
     const app = getCurrentApp();
     $("fieldsAppBannerText").innerHTML = `当前应用：<strong>${esc(app.name || app.id)}</strong>（共 ${(app.fields || []).length} 个字段）`;
     $("fieldsStatus").textContent = "";
@@ -2273,7 +2718,9 @@
     }
   }
 
-  function fillPolicy(s) {
+  function fillPolicy(s, opts = {}) {
+    if (!opts.keepPolicyDirty) policyDirty = false;
+    if (!opts.keepUmamiDirty) umamiCfgDirty = false;
     const app = getCurrentApp();
     const isAppMode = !isGlobalPolicyMode();
     const ovr = (isAppMode && app && app.policy) || {};
@@ -2335,36 +2782,45 @@
     }
     applySecretMask($("amapKey"), !!s.amap_ip_key_set);
     applySecretMask($("tencentKey"), !!s.tencent_ip_key_set);
-
-    const u = s.umami || {};
-    $("umamiBase").value = u.base_url || "";
-    $("umamiUser").value = u.username || "";
-    $("umamiToken").value = "";
-    $("umamiPass").value = "";
-    umamiSitesDraft = Array.isArray(u.sites) && u.sites.length
-      ? u.sites.map(x => ({ name: x.name || "", website_id: x.website_id || "", share_id: x.share_id || "" }))
-      : (u.website_id || u.share_id ? [{ name: "", website_id: u.website_id || "", share_id: u.share_id || "" }] : []);
-    renderUmamiSiteRows();
-    renderUmamiSiteFilter(u.sites || []);
-    const configured = Boolean(u.base_url);
-    $("umamiForm").hidden = configured;
-    $("toggleUmamiCfgBtn").setAttribute("aria-expanded", String(!configured));
+    renderUmamiViewState();
   }
 
+  const UMAMI_SECRET_MASK = "••••••••••••••••";
+  const UMAMI_RANGE_LABELS = { "24h": "24 小时", "7d": "7 天", "30d": "30 天" };
   let umamiSitesDraft = [];
-  function renderUmamiSiteRows() {
-    const list = $("umamiSitesList");
-    if (!list) return;
-    const rows = umamiSitesDraft.length ? umamiSitesDraft : [{ name: "", website_id: "", share_id: "" }];
-    if (!umamiSitesDraft.length) umamiSitesDraft = rows;
-    list.innerHTML = rows.map((row, idx) => `
-      <div class="umami-site-row" data-site-idx="${idx}">
-        <input class="input" data-site-field="name" value="${esc(row.name || "")}" placeholder="站点名（如 Buddy）" aria-label="站点名称">
-        <input class="input mono site-wid" data-site-field="website_id" value="${esc(row.website_id || "")}" placeholder="Website ID" aria-label="Website ID">
-        <input class="input mono" data-site-field="share_id" value="${esc(row.share_id || "")}" placeholder="Share ID（可选）" aria-label="Share ID">
-        <button type="button" class="btn btn-ghost btn-sm" data-rm-site="${idx}" style="color:var(--zen-error-fg)">移除</button>
-      </div>
-    `).join("");
+  let umamiAuthMode = "share";
+  let umamiTokenClearFlag = false;
+  let umamiPassClearFlag = false;
+  let umamiClearLegacyFlag = false;
+  let umamiLoading = false;
+  let umamiLastError = "";
+
+  function getUmamiSettings() {
+    return (adminState && adminState.settings && adminState.settings.umami) || {};
+  }
+  function getUmamiSitesList(u = getUmamiSettings()) {
+    if (Array.isArray(u.sites) && u.sites.length) return u.sites;
+    if (u.website_id || u.share_id) return [{ name: u.website_id || u.share_id, website_id: u.website_id || "", share_id: u.share_id || "" }];
+    return [];
+  }
+  function isUmamiConfigured(u = getUmamiSettings()) {
+    return Boolean(String(u.base_url || "").trim());
+  }
+  function detectUmamiAuthMode(u = getUmamiSettings()) {
+    const sites = getUmamiSitesList(u);
+    const hasToken = !!u.api_token_set;
+    const hasPass = !!(u.password_set || String(u.username || "").trim());
+    const allHaveShare = sites.length > 0 && sites.every(s => String(s.share_id || "").trim());
+    if (allHaveShare && !hasToken && !hasPass) return "share";
+    if (hasToken) return "token";
+    if (hasPass) return "password";
+    return "share";
+  }
+  function findAppsBoundToUmamiSite(site) {
+    if (!site || !adminState) return [];
+    const keys = [site.website_id, site.share_id, site.name].map(v => String(v || "").trim()).filter(Boolean);
+    if (!keys.length) return [];
+    return getApps().filter(a => a.umami_site && keys.includes(String(a.umami_site).trim()));
   }
   function renderUmamiSiteFilter(sites) {
     const sel = $("umamiSiteFilter");
@@ -2380,6 +2836,237 @@
     if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
     else sel.value = "all";
     syncWbSelectTrigger(sel);
+  }
+  function renderUmamiViewState() {
+    const u = getUmamiSettings();
+    const sites = getUmamiSitesList(u);
+    const configured = isUmamiConfigured(u);
+    renderUmamiSiteFilter(sites);
+
+    const filterSel = $("umamiSiteFilter");
+    const hideFilter = !configured || sites.length <= 1;
+    if (filterSel) filterSel.hidden = hideFilter;
+    if (filterSel && filterSel._wbTrigger) filterSel._wbTrigger.hidden = hideFilter;
+    if ($("umamiRangeSeg")) $("umamiRangeSeg").hidden = !configured;
+    if ($("openUmamiCfgBtn")) $("openUmamiCfgBtn").hidden = !configured;
+    if ($("refreshUmamiBtn")) $("refreshUmamiBtn").hidden = !configured;
+    const tb = document.querySelector("#view-umami .view-head .toolbar");
+    if (tb) tb.hidden = !configured;
+    if ($("umamiSetupState")) $("umamiSetupState").hidden = configured;
+    if ($("umamiTableFrame")) $("umamiTableFrame").hidden = !configured;
+
+    const dot = $("umamiMetaDot");
+    const text = $("umamiMetaText");
+    if (dot && text) {
+      if (!configured) {
+        dot.className = "dot";
+        text.textContent = "未连接服务 · 配置后可汇总并一键屏蔽访问来源";
+      } else if (umamiLoading) {
+        dot.className = "dot dot-warn";
+        text.textContent = "正在读取来源数据…";
+      } else if (umamiLastError) {
+        dot.className = "dot dot-err";
+        text.textContent = `拉取异常 · ${sites.length ? `${sites.length} 个站点` : "未配置站点"}`;
+      } else {
+        dot.className = "dot dot-ok";
+        const rangeLabel = UMAMI_RANGE_LABELS[umamiRange] || umamiRange;
+        const totalVisits = umamiItems.reduce((sum, i) => sum + (Number(i.count) || 0), 0);
+        const parts = ["已连接"];
+        if (sites.length) parts.push(`${sites.length} 个站点`);
+        if (umamiLastLoadedKey) {
+          parts.push(`${rangeLabel} · ${umamiItems.length} 条来源`);
+          if (totalVisits > 0) parts.push(`${totalVisits.toLocaleString("zh-CN")} 次`);
+        }
+        text.textContent = parts.join(" · ");
+      }
+    }
+
+    const errBanner = $("umamiErrorBanner");
+    if (errBanner) {
+      errBanner.hidden = !configured || !umamiLastError;
+      if (!errBanner.hidden && $("umamiErrorText")) $("umamiErrorText").textContent = umamiLastError;
+    }
+
+    if (configured && activeTab === "umami") {
+      requestAnimationFrame(moveUmamiRangeThumb);
+    }
+  }
+
+  function showUmamiCfgError(msg) {
+    const el = $("umamiCfgError");
+    if (!el) return;
+    el.hidden = !msg;
+    el.textContent = msg || "";
+  }
+  function syncUmamiBaseHint() {
+    const hint = $("umamiBaseHint");
+    if (!hint) return;
+    const raw = ($("umamiBase").value || "").trim();
+    if (!raw) {
+      hint.className = "field-hint";
+      hint.textContent = "填写 Umami 实例地址（无需末尾斜杠）";
+      return;
+    }
+    if (!/^https?:\/\//i.test(raw)) {
+      hint.className = "field-hint is-error";
+      hint.textContent = "请以 https:// 或 http:// 开头";
+      return;
+    }
+    const clean = raw.replace(/\/+$/, "");
+    hint.className = "field-hint";
+    hint.innerHTML = clean !== raw ? `保存时自动规范为 <code>${esc(clean)}</code>` : `接口前缀 <code>${esc(clean)}/api/...</code>`;
+  }
+  function applyUmamiSecretInput(inputEl, metaEl, statusEl, clearBtn, isSet, isClearing, label) {
+    if (!inputEl || !metaEl || !statusEl || !clearBtn) return;
+    clearBtn.hidden = false;
+    if (isClearing) {
+      inputEl.value = "";
+      inputEl.dataset.masked = "0";
+      inputEl.placeholder = `已标记清除，保存后移除${label}`;
+      metaEl.hidden = false;
+      statusEl.className = "umami-cred-status is-warn";
+      statusEl.textContent = `保存后将清除已存${label}`;
+      clearBtn.textContent = "撤销";
+      clearBtn.classList.add("is-undo");
+    } else if (isSet) {
+      inputEl.value = UMAMI_SECRET_MASK;
+      inputEl.dataset.masked = "1";
+      inputEl.placeholder = `已保存${label}，点击可替换`;
+      metaEl.hidden = false;
+      statusEl.className = "umami-cred-status";
+      statusEl.textContent = `已保存${label === "API Token" ? " API Token" : label}`;
+      clearBtn.textContent = "清除";
+      clearBtn.classList.remove("is-undo");
+    } else {
+      if (inputEl.dataset.masked === "1") inputEl.value = "";
+      inputEl.dataset.masked = "0";
+      inputEl.placeholder = label === "API Token" ? "粘贴 Umami API Token" : "输入登录密码";
+      metaEl.hidden = true;
+    }
+  }
+  function syncUmamiAuthUI() {
+    document.querySelectorAll("[data-umami-auth]").forEach(btn => {
+      btn.setAttribute("aria-checked", String(btn.dataset.umamiAuth === umamiAuthMode));
+    });
+    if ($("umamiAuthSharePane")) $("umamiAuthSharePane").hidden = umamiAuthMode !== "share";
+    if ($("umamiAuthTokenPane")) $("umamiAuthTokenPane").hidden = umamiAuthMode !== "token";
+    if ($("umamiAuthPasswordPane")) $("umamiAuthPasswordPane").hidden = umamiAuthMode !== "password";
+
+    const u = getUmamiSettings();
+    const hasLegacy = !!(u.api_token_set || u.password_set);
+    const legacyBar = $("umamiLegacyCredsBar");
+    if (legacyBar) {
+      legacyBar.hidden = !(umamiAuthMode === "share" && hasLegacy);
+      if (!legacyBar.hidden) {
+        const names = [u.api_token_set ? "API Token" : "", u.password_set ? "密码" : ""].filter(Boolean).join("、");
+        $("umamiLegacyCredsText").textContent = umamiClearLegacyFlag
+          ? `保存后将一并清除已存的 ${names}。`
+          : `当前还存有旧的 ${names}（未填 Share ID 的站点仍会用到）。`;
+        $("umamiClearLegacyBtn").textContent = umamiClearLegacyFlag ? "撤销清除" : "保存时一并清除";
+      }
+    }
+
+    const tok = $("umamiToken");
+    if (tok && (tok.dataset.masked === "1" || !tok.value.trim() || umamiTokenClearFlag)) {
+      applyUmamiSecretInput(tok, $("umamiTokenMeta"), $("umamiTokenStatusText"), $("umamiTokenClearBtn"), !!u.api_token_set, umamiTokenClearFlag, "API Token");
+    }
+    const pw = $("umamiPass");
+    if (pw && (pw.dataset.masked === "1" || !pw.value.trim() || umamiPassClearFlag)) {
+      applyUmamiSecretInput(pw, $("umamiPassMeta"), $("umamiPassStatusText"), $("umamiPassClearBtn"), !!u.password_set, umamiPassClearFlag, "密码");
+    }
+
+    if ($("umamiWidColLabel") && $("umamiSidColLabel")) {
+      if (umamiAuthMode === "share") {
+        $("umamiWidColLabel").innerHTML = `Website ID（自动获取，可留空）`;
+        $("umamiSidColLabel").innerHTML = `<span class="req-tag">Share ID（必填）</span>`;
+      } else {
+        $("umamiWidColLabel").innerHTML = `<span class="req-tag">Website ID（必填）</span>`;
+        $("umamiSidColLabel").innerHTML = `Share ID（可选，优先）`;
+      }
+    }
+    renderUmamiSiteRows();
+  }
+  function updateUmamiCfgDirtyHint() {
+    const el = $("umamiCfgStatus");
+    if (!el) return;
+    el.className = "inline-status";
+    el.textContent = umamiCfgDirty ? "有未保存的更改" : "";
+  }
+  function renderUmamiSiteRows() {
+    const list = $("umamiSitesList");
+    if (!list) return;
+    const countEl = $("umamiSitesCount");
+    const headEl = $("umamiSitesColsHead");
+    const nonEmptyCount = umamiSitesDraft.filter(r => (r.website_id || "").trim() || (r.share_id || "").trim() || (r.name || "").trim()).length;
+    if (countEl) {
+      countEl.hidden = nonEmptyCount === 0;
+      countEl.textContent = `${nonEmptyCount} 个`;
+    }
+    if (headEl) headEl.hidden = umamiSitesDraft.length === 0;
+    if (!umamiSitesDraft.length) {
+      list.innerHTML = `<div class="umami-sites-empty">暂未添加监控站点，点击右上角「添加站点」开始配置</div>`;
+      return;
+    }
+    const widPh = umamiAuthMode === "share" ? "自动获取（可留空）" : "必填，如 1a2b3c...";
+    const sidPh = umamiAuthMode === "share" ? "必填，公开分享 ID" : "可选（填写优先使用）";
+    const widLbl = umamiAuthMode === "share" ? "Website ID（可留空）" : "Website ID（必填）";
+    const sidLbl = umamiAuthMode === "share" ? "Share ID（必填）" : "Share ID（可选）";
+    const trashSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+    list.innerHTML = umamiSitesDraft.map((row, idx) => {
+      const boundApps = findAppsBoundToUmamiSite(row);
+      const boundText = boundApps.length
+        ? `<div class="umami-site-meta">已绑定应用：${esc(boundApps.map(a => a.name || a.id).join("、"))}</div>`
+        : "";
+      return `
+        <div class="umami-site-item" data-site-idx="${idx}">
+          <div class="umami-site-row">
+            <div class="umami-site-cell">
+              <span class="umami-site-cell-label">站点名称</span>
+              <input class="input" data-site-field="name" value="${esc(row.name || "")}" placeholder="如 Buddy" aria-label="站点名称">
+            </div>
+            <div class="umami-site-cell">
+              <span class="umami-site-cell-label">${widLbl}</span>
+              <input class="input mono" data-site-field="website_id" value="${esc(row.website_id || "")}" placeholder="${widPh}" aria-label="Website ID">
+            </div>
+            <div class="umami-site-cell">
+              <span class="umami-site-cell-label">${sidLbl}</span>
+              <input class="input mono" data-site-field="share_id" value="${esc(row.share_id || "")}" placeholder="${sidPh}" aria-label="Share ID">
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon-sm row-del-btn" data-rm-site="${idx}" title="移除站点" aria-label="移除站点">${trashSvg}</button>
+          </div>
+          ${boundText}
+        </div>
+      `;
+    }).join("");
+  }
+  function openUmamiCfgModal() {
+    const u = getUmamiSettings();
+    umamiCfgDirty = false;
+    umamiTokenClearFlag = false;
+    umamiPassClearFlag = false;
+    umamiClearLegacyFlag = false;
+    umamiAuthMode = detectUmamiAuthMode(u);
+    $("umamiBase").value = u.base_url || "";
+    $("umamiUser").value = u.username || "";
+    $("umamiToken").value = "";
+    $("umamiToken").dataset.masked = "0";
+    $("umamiPass").value = "";
+    $("umamiPass").dataset.masked = "0";
+    const existingSites = getUmamiSitesList(u);
+    umamiSitesDraft = existingSites.length
+      ? existingSites.map(x => ({ name: x.name || "", website_id: x.website_id || "", share_id: x.share_id || "" }))
+      : [{ name: "", website_id: "", share_id: "" }];
+    showUmamiCfgError("");
+    updateUmamiCfgDirtyHint();
+    syncUmamiBaseHint();
+    syncUmamiAuthUI();
+    openModal($("umamiCfgModal"));
+    setTimeout(() => { if ($("umamiBase")) $("umamiBase").focus(); }, 60);
+  }
+  function closeUmamiCfgModal() {
+    umamiCfgDirty = false;
+    showUmamiCfgError("");
+    closeModal($("umamiCfgModal"));
   }
 
   function renderInviteParamsRows() {
@@ -2406,7 +3093,7 @@
     }).join("");
   }
 
-  function renderInvites() {
+  function renderInvites(force = false) {
     const thead = $("invitesHead");
     const tbody = $("invitesBody");
     const app = getCurrentApp();
@@ -2417,6 +3104,16 @@
     const rows = kw
       ? allRows.filter(i => [i.code, i.note].some(v => String(v || "").toLowerCase().includes(kw)))
       : allRows;
+    const canRebuildApk = getEffectiveAppType(app) === "app" && Boolean(String(app.webhook_url || "").trim());
+    const rebuildAllBtn = $("rebuildAllApkBtn");
+    if (rebuildAllBtn) rebuildAllBtn.hidden = !canRebuildApk || !allRows.length;
+    const sig = JSON.stringify([activeAppId, kw, app.fields || [], app.artifact_url_template || "", app.webhook_url || "", app.base_url || "", app.link_param || "", rows]);
+    if (!force && sig === lastInvitesSig && tbody.children.length > 0) {
+      syncAppBreadcrumbsAndCounts();
+      return;
+    }
+    lastInvitesSig = sig;
+    pendingInvitesRender = false;
     const lockedCount = Object.values((adminState && adminState.device_locks) || {})
       .filter(r => r && (activeAppId === "default" || (r.app_id || "default") === activeAppId)).length;
     // Build column list from app.fields schema first, then any extra ad-hoc param keys
@@ -2443,7 +3140,7 @@
         ${paramThs}
         <th class="nowrap" style="width:118px">更新时间</th>
         <th style="width:72px">放行</th>
-        <th style="width:206px">操作</th>
+        <th style="width:254px">操作</th>
       </tr>`;
     }
     const totalCols = 5 + paramCols.length;
@@ -2507,6 +3204,7 @@
         <td data-label="操作">
           <div class="row-actions">
             ${isApkApp ? `<a class="btn btn-ghost btn-sm apk-action ico-down" href="${esc(apkDownloadUrl)}" target="_blank" rel="noopener" title="下载该渠道链接专属 APK（首次点击自动打包）"><span>APK</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></a>` : ""}
+            ${canRebuildApk ? `<button type="button" class="btn btn-ghost btn-sm" data-rebuild-code="${esc(i.code)}" title="强制重新打包该渠道 APK">重打</button>` : ""}
             <button type="button" class="btn btn-ghost btn-sm" data-edit-code="${esc(i.code)}">编辑</button>
             <a class="btn btn-ghost btn-sm ico-ext" href="${esc(testUrl)}" target="_blank" rel="noopener"><span>测试</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg></a>
             <button type="button" class="btn btn-ghost btn-sm row-del-btn" data-del-code="${esc(i.code)}">删除</button>
@@ -2527,13 +3225,18 @@
     region_blocked: "地区拦截",
     region_unknown: "未知地区",
     invite_disabled: "链接停用",
+    invite_not_found: "链接不存在",
     access_restricted: "拦截期",
     token_invalid: "动态码失效",
     session_locked: "会话锁定",
-    device_locked: "设备已锁"
+    condition_failed: "条件未满足",
+    device_locked: "设备已锁",
+    local_locked: "本地锁定",
+    closed_link: "关闭期链接",
+    restricted: "访问受限"
   };
 
-  function renderDeviceLocks() {
+  function renderDeviceLocks(force = false) {
     const tbody = $("locksBody");
     if (!tbody || !adminState) return;
     const kw = ($("locksSearch") ? $("locksSearch").value : "").trim().toLowerCase();
@@ -2547,6 +3250,12 @@
           .some(v => String(v || "").toLowerCase().includes(kw));
       })
       .sort((a, b) => new Date(b.last_seen_at || 0) - new Date(a.last_seen_at || 0));
+    const sig = JSON.stringify([activeAppId, kw, rows]);
+    if (!force && sig === lastLocksSig && tbody.children.length > 0) {
+      syncAppBreadcrumbsAndCounts();
+      return;
+    }
+    lastLocksSig = sig;
     syncAppBreadcrumbsAndCounts();
     if (!rows.length) {
       const emptyIco = `<span class="empty-block-ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>`;
@@ -2607,7 +3316,7 @@
       const btn = $("locksRefreshBtn"), ico = $("locksRefreshIcon");
       btn.disabled = true;
       if (ico) ico.classList.add("is-spinning");
-      try { await loadState(); toast("已刷新设备锁"); }
+      try { await loadState({ forceForms: false }); toast("已刷新设备锁"); }
       finally { btn.disabled = false; setTimeout(() => { if (ico) ico.classList.remove("is-spinning"); }, 560); }
     });
   }
@@ -2638,11 +3347,28 @@
     });
   }
 
-  function renderReferers(items) {
+  function renderReferers(items, state = "ready") {
     const tbody = $("referersBody");
+    if (!tbody) return;
+    if (state === "loading") {
+      const widths = [64, 48, 38, 28];
+      tbody.innerHTML = widths.map((w, i) => `
+        <tr>
+          <td class="col-left"><span class="umami-skel" style="width:${120 + (i % 3) * 34}px"></span></td>
+          <td class="col-left"><span class="umami-skel" style="width:${w}%"></span></td>
+          <td class="num"><span class="umami-skel" style="width:36px"></span></td>
+          <td><span class="umami-skel" style="width:44px"></span></td>
+        </tr>
+      `).join("");
+      return;
+    }
     if (!items || !items.length) {
       const emptyIco = `<span class="empty-block-ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-3"/><path d="M13 17v-7"/><path d="M18 17V7"/></svg></span>`;
-      tbody.innerHTML = `<tr><td colspan="4"><div class="empty-block">${emptyIco}<span>暂无来源数据，配置 Umami 后点击「刷新来源」</span></div></td></tr>`;
+      const actionBtn = umamiRange !== "30d"
+        ? `<button type="button" class="btn btn-sm btn-pill" data-umami-switch-range="30d" style="margin-top:4px">切换为 30 天</button>`
+        : `<button type="button" class="btn btn-sm btn-pill" data-umami-retry="1" style="margin-top:4px">重新拉取</button>`;
+      const msg = umamiLastError ? "拉取来源失败，请检查上方错误提示或连接配置" : "当前时间范围暂无外部来源记录";
+      tbody.innerHTML = `<tr><td colspan="4"><div class="empty-block">${emptyIco}<span>${msg}</span>${umamiLastError ? "" : actionBtn}</div></td></tr>`;
       return;
     }
     const totalCount = Math.max(1, items.reduce((s, i) => s + (Number(i.count) || 0), 0));
@@ -2652,18 +3378,19 @@
       const cnt = Number(item.count) || 0;
       const barPct = Math.max(3, Math.round((cnt / maxCount) * 100));
       const sharePct = Math.round((cnt / totalCount) * 1000) / 10;
+      const actionHtml = blocked
+        ? `<span class="umami-blocked-label">已屏蔽</span>`
+        : `<button type="button" class="btn btn-sm btn-pill btn-danger" data-block-ref="${esc(item.referer)}">屏蔽</button>`;
       return `<tr>
         <td data-label="来源域名" class="mono col-left umami-table-domain">${esc(item.referer)}</td>
-        <td data-label="占比" class="umami-table-bar">
+        <td data-label="占比" class="col-left umami-table-bar">
           <div class="bar-with-pct">
             <div class="mini-bar-track" aria-hidden="true"><div class="mini-bar-fill${blocked ? " is-blocked" : ""}" style="width:${barPct}%"></div></div>
             <span class="bar-pct">${sharePct}%</span>
           </div>
         </td>
         <td data-label="次数" class="num tabular">${esc(item.count)}</td>
-        <td data-label="操作">
-          <button type="button" class="btn btn-sm btn-pill ${blocked ? "" : "btn-danger"}" data-block-ref="${esc(item.referer)}" ${blocked ? "disabled" : ""}>${blocked ? "已屏蔽" : "屏蔽"}</button>
-        </td>
+        <td data-label="操作">${actionHtml}</td>
       </tr>`;
     }).join("");
   }
@@ -2718,7 +3445,8 @@
         method: "PUT",
         body: { id: activeAppId, policy: Object.keys(policy).length ? policy : null }
       });
-      await loadState();
+      policyDirty = false;
+      await loadState({ forceForms: true });
       statusEl.className = "inline-status ok";
       statusEl.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="anim-check-circle"><path class="anim-check-path" d="M20 6L9 17l-5-5"/></svg>已保存覆盖`;
     } catch (err) {
@@ -2731,12 +3459,105 @@
     }
   }
 
-  async function saveSettings(refreshUmami) {
-    if (!refreshUmami && !isGlobalPolicyMode()) {
+  async function saveUmamiConfig() {
+    showUmamiCfgError("");
+    const u = getUmamiSettings();
+    const base_url = ($("umamiBase").value || "").trim().replace(/\/+$/, "");
+    if (!base_url || !/^https?:\/\//i.test(base_url)) {
+      showUmamiCfgError("请填写以 https:// 或 http:// 开头的 Umami 服务地址");
+      $("umamiBase").focus();
+      return;
+    }
+
+    const rawToken = $("umamiToken").dataset.masked === "1" ? "" : ($("umamiToken").value || "").trim();
+    const rawPass = $("umamiPass").dataset.masked === "1" ? "" : ($("umamiPass").value || "").trim();
+    const username = ($("umamiUser").value || "").trim();
+
+    if (umamiAuthMode === "token") {
+      const hasEffectiveToken = !!rawToken || (!!u.api_token_set && !umamiTokenClearFlag);
+      if (!hasEffectiveToken) {
+        showUmamiCfgError("请填写 API Token，或切换为 Share ID 免密 / 账号密码");
+        $("umamiToken").focus();
+        return;
+      }
+    } else if (umamiAuthMode === "password") {
+      if (!username) {
+        showUmamiCfgError("请填写 Umami 登录用户名");
+        $("umamiUser").focus();
+        return;
+      }
+      const hasEffectivePass = !!rawPass || (!!u.password_set && !umamiPassClearFlag);
+      if (!hasEffectivePass) {
+        showUmamiCfgError("请填写 Umami 登录密码");
+        $("umamiPass").focus();
+        return;
+      }
+    }
+
+    const filledRows = umamiSitesDraft
+      .map(s => ({ name: (s.name || "").trim(), website_id: (s.website_id || "").trim(), share_id: (s.share_id || "").trim() }))
+      .filter(s => s.name || s.website_id || s.share_id);
+    if (!filledRows.length) {
+      showUmamiCfgError("请至少添加 1 个监控站点");
+      return;
+    }
+    for (let i = 0; i < filledRows.length; i++) {
+      const s = filledRows[i];
+      if (umamiAuthMode === "share" && !s.share_id) {
+        showUmamiCfgError(`第 ${i + 1} 个站点缺少 Share ID（免密模式必填）`);
+        return;
+      }
+      if (umamiAuthMode !== "share" && !s.website_id && !s.share_id) {
+        showUmamiCfgError(`第 ${i + 1} 个站点请填写 Website ID（或 Share ID）`);
+        return;
+      }
+    }
+
+    const umamiPayload = {
+      base_url,
+      api_token: umamiAuthMode === "token" ? rawToken : "",
+      clear_api_token: umamiAuthMode === "share" ? umamiClearLegacyFlag : (umamiAuthMode === "token" ? (umamiTokenClearFlag && !rawToken) : false),
+      username: umamiAuthMode === "password" ? username : (u.username || ""),
+      password: umamiAuthMode === "password" ? rawPass : "",
+      clear_password: umamiAuthMode === "share" ? umamiClearLegacyFlag : (umamiAuthMode === "password" ? (umamiPassClearFlag && !rawPass) : false),
+      website_id: filledRows[0].website_id,
+      share_id: filledRows[0].share_id,
+      sites: filledRows
+    };
+    if (umamiAuthMode === "share" && umamiClearLegacyFlag) {
+      umamiPayload.username = "";
+    }
+
+    const submitBtn = $("saveUmamiCfgBtn");
+    const origText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>保存中</span>`;
+    $("umamiCfgStatus").className = "inline-status";
+    $("umamiCfgStatus").textContent = "";
+    try {
+      await api("/api/admin/settings", { method: "PUT", body: { umami: umamiPayload } });
+      umamiCfgDirty = false;
+      umamiLastLoadedKey = "";
+      umamiLastLoadedAt = 0;
+      await loadState({ forceForms: false });
+      closeUmamiCfgModal();
+      toast("已保存 Umami 连接配置");
+      await refreshReferers(true);
+    } catch (err) {
+      showUmamiCfgError(err.message || "保存失败");
+      toast(err.message || "保存失败", true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = origText;
+    }
+  }
+
+  async function saveSettings() {
+    if (!isGlobalPolicyMode()) {
       return saveAppPolicyOverride();
     }
-    const statusEl = refreshUmami ? $("umamiCfgStatus") : $("policyStatus");
-    const submitBtn = refreshUmami ? $("umamiForm").querySelector("button[type=submit]") : $("savePolicyBtn");
+    const statusEl = $("policyStatus");
+    const submitBtn = $("savePolicyBtn");
     const origText = submitBtn.textContent;
     submitBtn.disabled = true;
     submitBtn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>保存中</span>`;
@@ -2757,27 +3578,13 @@
         blocked_referer_notes: Object.assign({}, blockedRefererNotes),
         fail_closed_region: $("failClosed").checked,
         amap_ip_api_key: $("amapKey").dataset.masked === "1" ? "" : $("amapKey").value.trim(),
-        tencent_ip_api_key: $("tencentKey").dataset.masked === "1" ? "" : $("tencentKey").value.trim(),
-        umami: (() => {
-          const sites = umamiSitesDraft
-            .map(s => ({ name: (s.name || "").trim(), website_id: (s.website_id || "").trim(), share_id: (s.share_id || "").trim() }))
-            .filter(s => s.website_id || s.share_id);
-          return {
-            base_url: $("umamiBase").value,
-            api_token: $("umamiToken").value,
-            username: $("umamiUser").value,
-            password: $("umamiPass").value,
-            website_id: sites[0] ? sites[0].website_id : "",
-            share_id: sites[0] ? sites[0].share_id : "",
-            sites
-          };
-        })()
+        tencent_ip_api_key: $("tencentKey").dataset.masked === "1" ? "" : $("tencentKey").value.trim()
       };
       await api("/api/admin/settings", { method: "PUT", body: payload });
-      await loadState();
+      policyDirty = false;
+      await loadState({ forceForms: true });
       statusEl.className = "inline-status ok";
       statusEl.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="anim-check-circle"><path class="anim-check-path" d="M20 6L9 17l-5-5"/></svg>已保存`;
-      if (refreshUmami) await refreshReferers();
     } catch (err) {
       statusEl.className = "inline-status err";
       statusEl.textContent = err.message;
@@ -2788,23 +3595,51 @@
     }
   }
 
-  async function refreshReferers() {
-    $("umamiStatus").className = "inline-status";
-    $("umamiStatus").textContent = "正在读取来源…";
-    $("refreshUmamiBtn").disabled = true;
-    try {
-      const site = encodeURIComponent(($("umamiSiteFilter") && $("umamiSiteFilter").value) || "all");
-      const r = await api(`/api/admin/umami/referers?force=1&limit=50&range=${encodeURIComponent(umamiRange)}&site=${site}`);
-      umamiItems = (r.result && r.result.items) || [];
-      renderReferers(umamiItems);
-      $("umamiStatus").textContent = `已加载 ${umamiItems.length} 条来源`;
-    } catch (err) {
+  async function refreshReferers(force = true) {
+    if (!isUmamiConfigured()) {
       umamiItems = [];
-      renderReferers([]);
-      $("umamiStatus").className = "inline-status err";
-      $("umamiStatus").textContent = err.message;
+      umamiLastError = "";
+      umamiLoading = false;
+      renderUmamiViewState();
+      return;
+    }
+    const isForce = force === true;
+    const siteVal = ($("umamiSiteFilter") && $("umamiSiteFilter").value) || "all";
+    const key = `${siteVal}|${umamiRange}`;
+    const seq = ++umamiReqSeq;
+    umamiLoading = true;
+    umamiLastError = "";
+    renderUmamiViewState();
+    if (!umamiItems.length || umamiLastLoadedKey !== key) {
+      renderReferers([], "loading");
+    }
+    $("refreshUmamiBtn").disabled = true;
+    if ($("refreshUmamiIcon")) $("refreshUmamiIcon").classList.add("is-spinning");
+    try {
+      const site = encodeURIComponent(siteVal);
+      const r = await api(`/api/admin/umami/referers?force=${isForce ? "1" : "0"}&limit=50&range=${encodeURIComponent(umamiRange)}&site=${site}`);
+      if (seq !== umamiReqSeq) return;
+      umamiItems = (r.result && r.result.items) || [];
+      umamiLastLoadedKey = key;
+      umamiLastLoadedAt = Date.now();
+      umamiLastError = "";
+      umamiLoading = false;
+      renderReferers(umamiItems, "ready");
+      renderUmamiViewState();
+    } catch (err) {
+      if (seq !== umamiReqSeq) return;
+      umamiLoading = false;
+      umamiLastError = err.message || "拉取 Umami 来源失败";
+      if (isForce || !umamiItems.length) {
+        umamiItems = [];
+        renderReferers([], "ready");
+      }
+      renderUmamiViewState();
     } finally {
-      $("refreshUmamiBtn").disabled = false;
+      if (seq === umamiReqSeq) {
+        $("refreshUmamiBtn").disabled = false;
+        if ($("refreshUmamiIcon")) $("refreshUmamiIcon").classList.remove("is-spinning");
+      }
     }
   }
 
@@ -2813,6 +3648,34 @@
   activeTab = readInitialTab();
   $("themeBtn").addEventListener("click", toggleTheme);
   window.addEventListener("hashchange", () => switchTab(readInitialTab(), false));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      if (token && adminState) {
+        refreshStateSilent();
+        if (activeTab === "umami") maybeAutoRefreshUmami(true);
+      }
+      schedulePoll();
+    } else {
+      clearPollTimer();
+    }
+  });
+  window.addEventListener("focus", () => {
+    if (token && adminState && document.visibilityState === "visible") {
+      refreshStateSilent();
+      if (activeTab === "umami") maybeAutoRefreshUmami(true);
+    }
+  });
+  window.addEventListener("pageshow", e => {
+    if (!e.persisted) return;
+    const fromHash = location.hash.replace(/^#/, "");
+    if (TABS.includes(fromHash) && fromHash !== activeTab) {
+      switchTab(fromHash, false);
+    } else if (token && adminState) {
+      refreshStateSilent(true);
+      if (activeTab === "umami") maybeAutoRefreshUmami(true);
+    }
+    schedulePoll();
+  });
   document.querySelectorAll("[data-tab]").forEach(btn => {
     btn.addEventListener("click", () => {
       switchTab(btn.dataset.tab);
@@ -3010,6 +3873,7 @@
       if (!$("tokenModal").hidden) closeModal($("tokenModal"));
       if (!$("inviteModal").hidden) closeModal($("inviteModal"));
       if (!$("appsModal").hidden) closeModal($("appsModal"));
+      if (!$("umamiCfgModal").hidden) closeUmamiCfgModal();
     }
   });
   $("confirmModal").addEventListener("click", e => { if (e.target === $("confirmModal")) resolveConfirm(false); });
@@ -3098,6 +3962,7 @@
     appsModalOpenedDirect = initialMode !== "list";
     setAppsModalView(initialMode, targetApp);
     openModal($("appsModal"));
+    if (initialMode === "list") refreshStateSilent();
   }
 
   document.querySelectorAll("[data-app-type-opt]").forEach(btn => {
@@ -3226,11 +4091,16 @@
       if (isCreate) {
         activeAppId = savedId;
         localStorage.setItem(APP_KEY, activeAppId);
-        await loadState();
+        fieldsDirty = false;
+        policyDirty = false;
+        umamiCfgDirty = false;
+        lastLocksSig = "";
+        lastInvitesSig = "";
+        await loadState({ forceForms: true });
         closeModal($("appsModal"));
         toast(`已创建「${savedName}」并切换至该应用`);
       } else {
-        await loadState();
+        await loadState({ forceForms: false });
         if (appsModalOpenedDirect) closeModal($("appsModal"));
         else setAppsModalView("list");
         toast(`已保存「${savedName}」`);
@@ -3246,6 +4116,7 @@
 
   document.querySelectorAll("[data-ovr-field]").forEach(chk => {
     chk.addEventListener("change", () => {
+      policyDirty = true;
       const row = chk.closest("[data-ovr-row]");
       if (row) row.classList.toggle("is-inherited", !chk.checked);
       updatePolicyOverrideBanner();
@@ -3263,8 +4134,9 @@
     if (!ok) return;
     try {
       await api("/api/admin/apps/policy", { method: "PUT", body: { id: activeAppId, policy: null } });
+      policyDirty = false;
       toast("已恢复全部继承");
-      await loadState();
+      await loadState({ forceForms: true });
     } catch (err) {
       toast(err.message, true);
     }
@@ -3455,6 +4327,7 @@
     setTimeout(() => ((inv || inviteCodeFmt !== "custom") ? $("inviteNote") : $("inviteCode")).focus(), 40);
   }
   $("addAppFieldBtn").addEventListener("click", () => {
+    fieldsDirty = true;
     appFieldsDraft.push({ key: "", label: "", type: "number", op: ">=", default: "" });
     renderAppFieldsRows();
     const inputs = $("appFieldsList").querySelectorAll('[data-af-field="key"]');
@@ -3464,6 +4337,7 @@
     const row = e.target.closest("[data-af-idx]");
     const field = e.target.dataset.afField;
     if (!row || !field || field === "type") return;
+    fieldsDirty = true;
     const idx = Number(row.dataset.afIdx);
     if (appFieldsDraft[idx]) appFieldsDraft[idx][field] = e.target.value;
   });
@@ -3471,6 +4345,7 @@
     const row = e.target.closest("[data-af-idx]");
     const field = e.target.dataset.afField;
     if (!row || !field) return;
+    fieldsDirty = true;
     const idx = Number(row.dataset.afIdx);
     if (!appFieldsDraft[idx]) return;
     appFieldsDraft[idx][field] = e.target.value;
@@ -3484,6 +4359,7 @@
   $("appFieldsList").addEventListener("click", e => {
     const rm = e.target.closest("[data-rm-af]");
     if (!rm) return;
+    fieldsDirty = true;
     appFieldsDraft.splice(Number(rm.dataset.rmAf), 1);
     renderAppFieldsRows();
   });
@@ -3504,7 +4380,8 @@
     statusEl.textContent = "保存中…";
     try {
       await api("/api/admin/apps/fields", { method: "PUT", body: { id: activeAppId, fields: cleaned } });
-      await loadState();
+      fieldsDirty = false;
+      await loadState({ forceForms: true });
       statusEl.className = "inline-status ok";
       statusEl.textContent = "已保存";
       toast("扩展字段已保存");
@@ -3578,7 +4455,39 @@
     }
   });
 
+  const rebuildAllApkBtnEl = $("rebuildAllApkBtn");
+  if (rebuildAllApkBtnEl) {
+    rebuildAllApkBtnEl.addEventListener("click", async () => {
+      const app = getCurrentApp();
+      const ok = await askConfirm("重打全部 APK", `确定向「${app.name || activeAppId}」全部渠道发送强制重新打包指令？`, "立即重打");
+      if (!ok) return;
+      rebuildAllApkBtnEl.disabled = true;
+      try {
+        const res = await api(`/api/admin/invites/rebuild?app=${encodeURIComponent(activeAppId)}`, { method: "POST" });
+        toast(`已触发 ${res.queued || 0} 个渠道重新打包`);
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        rebuildAllApkBtnEl.disabled = false;
+      }
+    });
+  }
+
   $("invitesBody").addEventListener("click", async e => {
+    const rebuildBtn = e.target.closest("[data-rebuild-code]");
+    if (rebuildBtn) {
+      const code = rebuildBtn.dataset.rebuildCode;
+      rebuildBtn.disabled = true;
+      try {
+        await api(`/api/admin/invites/rebuild?app=${encodeURIComponent(activeAppId)}&code=${encodeURIComponent(code)}`, { method: "POST" });
+        toast(`已触发 ${code} 重新打包 APK`);
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        rebuildBtn.disabled = false;
+      }
+      return;
+    }
     const editBtn = e.target.closest("[data-edit-code]");
     if (editBtn) {
       const inv = findInvite(editBtn.dataset.editCode);
@@ -3621,7 +4530,10 @@
     if (paramEl) {
       const nextVal = paramEl.value.trim();
       const origVal = paramEl.dataset.origVal || "";
-      if (nextVal === origVal) return;
+      if (nextVal === origVal) {
+        if (pendingInvitesRender) setTimeout(() => { if (pendingInvitesRender && !isEditingInlineInvite()) renderInvites(true); }, 0);
+        return;
+      }
       const inv = findInvite(paramEl.dataset.paramCode);
       if (!inv) return;
       const nextParams = Object.assign({}, inv.params || {});
@@ -3634,10 +4546,16 @@
       return;
     }
     const noteEl = e.target.closest("[data-note-code]");
-    if (!noteEl) return;
+    if (!noteEl) {
+      if (pendingInvitesRender) setTimeout(() => { if (pendingInvitesRender && !isEditingInlineInvite()) renderInvites(true); }, 0);
+      return;
+    }
     const nextNote = noteEl.value.trim();
     const origNote = noteEl.dataset.origNote || "";
-    if (nextNote === origNote) return;
+    if (nextNote === origNote) {
+      if (pendingInvitesRender) setTimeout(() => { if (pendingInvitesRender && !isEditingInlineInvite()) renderInvites(true); }, 0);
+      return;
+    }
     const inv = findInvite(noteEl.dataset.noteCode);
     if (!inv) return;
     const ok = await saveInvite(inv.code, !!inv.enabled, !!inv.live, nextNote);
@@ -3675,42 +4593,153 @@
     }
   });
 
+  $("policyForm").addEventListener("input", () => { policyDirty = true; });
+  $("policyForm").addEventListener("change", () => { policyDirty = true; });
   $("policyForm").addEventListener("submit", e => {
     e.preventDefault();
-    saveSettings(false);
+    saveSettings();
   });
 
-  $("toggleUmamiCfgBtn").addEventListener("click", () => {
-    const nextHidden = !$("umamiForm").hidden;
-    $("umamiForm").hidden = nextHidden;
-    $("toggleUmamiCfgBtn").setAttribute("aria-expanded", String(!nextHidden));
+  $("openUmamiCfgBtn").addEventListener("click", openUmamiCfgModal);
+  $("umamiSetupOpenBtn").addEventListener("click", openUmamiCfgModal);
+  $("umamiErrorCfgBtn").addEventListener("click", openUmamiCfgModal);
+  $("umamiErrorRetryBtn").addEventListener("click", () => refreshReferers(true));
+  $("umamiCfgCancelBtn").addEventListener("click", closeUmamiCfgModal);
+  $("umamiCfgModal").querySelector("[data-close-modal='umamiCfgModal']").addEventListener("click", closeUmamiCfgModal);
+  $("umamiCfgModal").addEventListener("click", e => {
+    if (e.target === $("umamiCfgModal") && !umamiCfgDirty) closeUmamiCfgModal();
+  });
+
+  $("umamiBase").addEventListener("input", () => {
+    umamiCfgDirty = true;
+    showUmamiCfgError("");
+    syncUmamiBaseHint();
+    updateUmamiCfgDirtyHint();
+  });
+  $("umamiUser").addEventListener("input", () => {
+    umamiCfgDirty = true;
+    showUmamiCfgError("");
+    updateUmamiCfgDirtyHint();
+  });
+  [["umamiToken", () => { umamiTokenClearFlag = false; }], ["umamiPass", () => { umamiPassClearFlag = false; }]].forEach(([id, onEdit]) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("focus", () => {
+      if (el.dataset.masked === "1") {
+        el.value = "";
+        el.dataset.masked = "0";
+      }
+    });
+    el.addEventListener("blur", () => {
+      const u = getUmamiSettings();
+      const isSet = id === "umamiToken" ? !!u.api_token_set : !!u.password_set;
+      const isClearing = id === "umamiToken" ? umamiTokenClearFlag : umamiPassClearFlag;
+      if (!el.value.trim() && isSet && !isClearing) {
+        el.value = UMAMI_SECRET_MASK;
+        el.dataset.masked = "1";
+      }
+    });
+    el.addEventListener("input", () => {
+      if (el.dataset.masked === "1") el.dataset.masked = "0";
+      onEdit();
+      umamiCfgDirty = true;
+      showUmamiCfgError("");
+      updateUmamiCfgDirtyHint();
+      const metaEl = id === "umamiToken" ? $("umamiTokenMeta") : $("umamiPassMeta");
+      const statusEl = id === "umamiToken" ? $("umamiTokenStatusText") : $("umamiPassStatusText");
+      const clearBtn = id === "umamiToken" ? $("umamiTokenClearBtn") : $("umamiPassClearBtn");
+      const u = getUmamiSettings();
+      const isSet = id === "umamiToken" ? !!u.api_token_set : !!u.password_set;
+      if (metaEl && statusEl && clearBtn) {
+        if (el.value.trim()) {
+          metaEl.hidden = false;
+          statusEl.className = "umami-cred-status is-warn";
+          statusEl.textContent = isSet ? "保存后将替换为新值" : "保存后生效";
+          clearBtn.hidden = true;
+        } else if (isSet) {
+          metaEl.hidden = false;
+          statusEl.className = "umami-cred-status";
+          statusEl.textContent = id === "umamiToken" ? "已保存 API Token" : "已保存密码";
+          clearBtn.hidden = false;
+          clearBtn.textContent = "清除";
+          clearBtn.classList.remove("is-undo");
+        } else {
+          metaEl.hidden = true;
+        }
+      }
+    });
+  });
+  $("umamiTokenClearBtn").addEventListener("click", () => {
+    umamiTokenClearFlag = !umamiTokenClearFlag;
+    umamiCfgDirty = true;
+    if (umamiTokenClearFlag) { $("umamiToken").value = ""; $("umamiToken").dataset.masked = "0"; }
+    showUmamiCfgError("");
+    updateUmamiCfgDirtyHint();
+    syncUmamiAuthUI();
+  });
+  $("umamiPassClearBtn").addEventListener("click", () => {
+    umamiPassClearFlag = !umamiPassClearFlag;
+    umamiCfgDirty = true;
+    if (umamiPassClearFlag) { $("umamiPass").value = ""; $("umamiPass").dataset.masked = "0"; }
+    showUmamiCfgError("");
+    updateUmamiCfgDirtyHint();
+    syncUmamiAuthUI();
+  });
+  $("umamiClearLegacyBtn").addEventListener("click", () => {
+    umamiClearLegacyFlag = !umamiClearLegacyFlag;
+    umamiCfgDirty = true;
+    updateUmamiCfgDirtyHint();
+    syncUmamiAuthUI();
+  });
+  document.querySelectorAll("[data-umami-auth]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      umamiAuthMode = btn.dataset.umamiAuth;
+      umamiCfgDirty = true;
+      showUmamiCfgError("");
+      updateUmamiCfgDirtyHint();
+      syncUmamiAuthUI();
+    });
   });
   $("umamiForm").addEventListener("submit", e => {
     e.preventDefault();
-    saveSettings(true);
+    saveUmamiConfig();
   });
   $("addUmamiSiteBtn").addEventListener("click", () => {
+    umamiCfgDirty = true;
     umamiSitesDraft.push({ name: "", website_id: "", share_id: "" });
+    showUmamiCfgError("");
+    updateUmamiCfgDirtyHint();
     renderUmamiSiteRows();
+    const rows = $("umamiSitesList").querySelectorAll("[data-site-idx]");
+    const last = rows[rows.length - 1];
+    if (last) {
+      const inp = last.querySelector("[data-site-field='name']");
+      if (inp) inp.focus();
+    }
   });
   $("umamiSitesList").addEventListener("input", e => {
     const row = e.target.closest("[data-site-idx]");
     const field = e.target.dataset.siteField;
     if (!row || !field) return;
+    umamiCfgDirty = true;
+    showUmamiCfgError("");
+    updateUmamiCfgDirtyHint();
     const idx = Number(row.dataset.siteIdx);
     if (umamiSitesDraft[idx]) umamiSitesDraft[idx][field] = e.target.value;
   });
   $("umamiSitesList").addEventListener("click", e => {
     const rm = e.target.closest("[data-rm-site]");
     if (!rm) return;
+    umamiCfgDirty = true;
     const idx = Number(rm.dataset.rmSite);
     umamiSitesDraft.splice(idx, 1);
+    updateUmamiCfgDirtyHint();
     renderUmamiSiteRows();
   });
   $("umamiSiteFilter").addEventListener("change", () => {
-    if ($("umamiBase").value.trim()) refreshReferers();
+    if (isUmamiConfigured()) refreshReferers(false);
   });
-  $("refreshUmamiBtn").addEventListener("click", refreshReferers);
+  $("refreshUmamiBtn").addEventListener("click", () => refreshReferers(true));
   function moveUmamiRangeThumb() {
     const thumb = $("umamiRangeThumb");
     const active = document.querySelector("#umamiRangeSeg .seg-btn[aria-pressed='true']");
@@ -3724,11 +4753,22 @@
       umamiRange = btn.dataset.range;
       document.querySelectorAll("[data-range]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
       moveUmamiRangeThumb();
-      if ($("umamiBase").value.trim()) refreshReferers();
+      if (isUmamiConfigured()) refreshReferers(false);
     });
   });
 
   $("referersBody").addEventListener("click", async e => {
+    const sw = e.target.closest("[data-umami-switch-range]");
+    if (sw) {
+      const next = sw.dataset.umamiSwitchRange;
+      const targetBtn = document.querySelector(`[data-range='${next}']`);
+      if (targetBtn) targetBtn.click();
+      return;
+    }
+    if (e.target.closest("[data-umami-retry]")) {
+      refreshReferers(true);
+      return;
+    }
     const btn = e.target.closest("[data-block-ref]");
     if (!btn || btn.disabled) return;
     try {
@@ -3913,12 +4953,14 @@
         const idx = blockedRegionsList.indexOf(name);
         if (idx >= 0) blockedRegionsList.splice(idx, 1);
         else blockedRegionsList.push(name);
+        policyDirty = true;
         renderRegionPopoverBody(pop);
         renderTagList("blockedRegionTags", blockedRegionsList, "暂未添加屏蔽地区，默认全地区开放", false);
         syncRegionTrigger();
         return;
       }
       if (e.target.closest("[data-region-clear]")) {
+        policyDirty = true;
         blockedRegionsList.length = 0;
         renderRegionPopoverBody(pop);
         renderTagList("blockedRegionTags", blockedRegionsList, "暂未添加屏蔽地区，默认全地区开放", false);
@@ -3954,7 +4996,7 @@
   }
 
   $("addRefererBtn").addEventListener("click", () => {
-    addTagsFromInput($("blockedRefererInput"), blockedReferersList, true);
+    if (addTagsFromInput($("blockedRefererInput"), blockedReferersList, true)) policyDirty = true;
     renderTagList("blockedRefererTags", blockedReferersList, "暂未添加屏蔽来源", true);
   });
   $("blockedRefererInput").addEventListener("keydown", e => {
@@ -3974,6 +5016,7 @@
         const trimmed = next.trim();
         if (trimmed) blockedRefererNotes[key] = trimmed;
         else delete blockedRefererNotes[key];
+        policyDirty = true;
         renderTagList("blockedRefererTags", blockedReferersList, "暂未添加屏蔽来源", true);
       }
       return;
@@ -3982,9 +5025,11 @@
     if (!rm) return;
     const idx = Number(rm.dataset.rmIdx);
     if (rm.dataset.rmTarget === "blockedRefererTags") {
+      policyDirty = true;
       blockedReferersList.splice(idx, 1);
       renderTagList("blockedRefererTags", blockedReferersList, "暂未添加屏蔽来源", true);
     } else if (rm.dataset.rmTarget === "blockedRegionTags") {
+      policyDirty = true;
       blockedRegionsList.splice(idx, 1);
       renderTagList("blockedRegionTags", blockedRegionsList, "暂未添加屏蔽地区，默认全地区开放", false);
       syncRegionTrigger();
@@ -4250,9 +5295,9 @@
   enhanceAllSelects();
   // Sync Umami range sliding thumb when switching to umami tab
   const origSwitchTab = switchTab;
-  switchTab = function(tab, updateHash = true) {
+  switchTab = function(tab, updateHash = true, skipRefresh = false) {
     closeWbSelectMenu();
-    origSwitchTab(tab, updateHash);
+    origSwitchTab(tab, updateHash, skipRefresh);
     if (tab === "umami") requestAnimationFrame(moveUmamiRangeThumb);
     enhanceAllSelects();
   };

@@ -62,6 +62,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/admin/apps/policy", s.withAdmin(s.handleAppPolicy))
 	mux.HandleFunc("DELETE /api/admin/apps", s.withAdmin(s.handleDeleteApp))
 	mux.HandleFunc("POST /api/admin/invites", s.withAdmin(s.handleSaveInvite))
+	mux.HandleFunc("POST /api/admin/invites/rebuild", s.withAdmin(s.handleRebuildInvites))
 	mux.HandleFunc("DELETE /api/admin/invites", s.withAdmin(s.handleDeleteInvite))
 	mux.HandleFunc("GET /api/admin/umami/referers", s.withAdmin(s.handleUmamiReferers))
 	mux.HandleFunc("POST /api/admin/referers/block", s.withAdmin(s.handleBlockReferer))
@@ -297,14 +298,19 @@ func (s *Server) redactSettings(settings Settings) Settings {
 	settings.TencentIPAPIKey = ""
 	settings.AmapIPKeySet = amap != ""
 	settings.TencentIPKeySet = tencent != ""
+	settings.Umami.APITokenSet = strings.TrimSpace(settings.Umami.APIToken) != ""
+	settings.Umami.PasswordSet = strings.TrimSpace(settings.Umami.Password) != ""
 	settings.Umami.APIToken = ""
 	settings.Umami.Password = ""
+	settings.Umami.ClearAPIToken = false
+	settings.Umami.ClearPassword = false
 	return settings
 }
 
 func (s *Server) handleAdminState(writer http.ResponseWriter, _ *http.Request) {
 	state := s.store.Snapshot()
 	state.Settings = s.redactSettings(state.Settings)
+	state.Sessions = nil
 	for id, app := range state.Apps {
 		if app.WebhookSecret != "" {
 			app.WebhookSecret = "********"
@@ -370,12 +376,20 @@ func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.R
 		update.TencentIPAPIKey = &existing
 	}
 	if update.Umami != nil {
-		if strings.TrimSpace(update.Umami.APIToken) == "" {
+		if update.Umami.ClearAPIToken {
+			update.Umami.APIToken = ""
+		} else if strings.TrimSpace(update.Umami.APIToken) == "" {
 			update.Umami.APIToken = current.Umami.APIToken
 		}
-		if strings.TrimSpace(update.Umami.Password) == "" {
+		if update.Umami.ClearPassword {
+			update.Umami.Password = ""
+		} else if strings.TrimSpace(update.Umami.Password) == "" {
 			update.Umami.Password = current.Umami.Password
 		}
+		update.Umami.APITokenSet = false
+		update.Umami.PasswordSet = false
+		update.Umami.ClearAPIToken = false
+		update.Umami.ClearPassword = false
 	}
 	settings, err := s.store.UpdateSettings(update)
 	if err != nil {
@@ -579,23 +593,89 @@ func (s *Server) handleSaveInvite(writer http.ResponseWriter, request *http.Requ
 		return
 	}
 	if app, ok := s.store.App(appID); ok && strings.TrimSpace(app.WebhookURL) != "" {
-		go dispatchInviteWebhook(app, "invite.saved", invite)
+		go dispatchInviteWebhook(app, "invite.saved", invite, false)
 	}
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "invite": invite})
 }
 
-func dispatchInviteWebhook(app App, event string, invite Invite) {
+func (s *Server) handleRebuildInvites(writer http.ResponseWriter, request *http.Request) {
+	var body struct {
+		AppID string `json:"app_id"`
+		App   string `json:"app"`
+		Code  string `json:"code"`
+	}
+	if request.Body != nil {
+		_ = json.NewDecoder(request.Body).Decode(&body)
+	}
+	appID := strings.TrimSpace(request.URL.Query().Get("app"))
+	if appID == "" {
+		appID = strings.TrimSpace(body.AppID)
+	}
+	if appID == "" {
+		appID = strings.TrimSpace(body.App)
+	}
+	code := strings.TrimSpace(request.URL.Query().Get("code"))
+	if code == "" {
+		code = strings.TrimSpace(body.Code)
+	}
+	app, ok := s.store.App(appID)
+	if !ok {
+		writeError(writer, http.StatusNotFound, "应用不存在")
+		return
+	}
+	if strings.TrimSpace(app.WebhookURL) == "" {
+		writeError(writer, http.StatusBadRequest, "该应用尚未配置 Webhook 地址，无法触发重新打包")
+		return
+	}
+	state := s.store.Snapshot()
+	targets := make([]Invite, 0)
+	upperCode := strings.ToUpper(code)
+	for _, inv := range state.Invites {
+		invApp := inv.AppID
+		if invApp == "" {
+			invApp = DefaultAppID
+		}
+		if invApp != app.ID {
+			continue
+		}
+		if upperCode != "" && strings.ToUpper(inv.Code) != upperCode {
+			continue
+		}
+		targets = append(targets, inv)
+	}
+	if upperCode != "" && len(targets) == 0 {
+		writeError(writer, http.StatusNotFound, "渠道链接不存在")
+		return
+	}
+	codes := make([]string, 0, len(targets))
+	for _, inv := range targets {
+		codes = append(codes, inv.Code)
+		go dispatchInviteWebhook(app, "invite.rebuild", inv, true)
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{
+		"ok":     true,
+		"app_id": app.ID,
+		"queued": len(codes),
+		"codes":  codes,
+	})
+}
+
+func dispatchInviteWebhook(app App, event string, invite Invite, force bool) {
 	urlStr := strings.TrimSpace(app.WebhookURL)
 	if urlStr == "" {
 		return
 	}
-	payload, err := json.Marshal(map[string]any{
+	bodyMap := map[string]any{
 		"event":  event,
 		"app_id": app.ID,
 		"code":   invite.Code,
 		"invite": invite,
 		"ts":     time.Now().UTC().Unix(),
-	})
+	}
+	if force {
+		bodyMap["force"] = true
+	}
+	payload, err := json.Marshal(bodyMap)
 	if err != nil {
 		return
 	}
