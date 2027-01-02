@@ -390,6 +390,24 @@ func (s *Server) handleAdminSettings(writer http.ResponseWriter, request *http.R
 	writeJSON(writer, http.StatusOK, map[string]any{"ok": true, "settings": settings})
 }
 
+func validateAppIDInput(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", errors.New("app id is required")
+	}
+	for _, r := range trimmed {
+		valid := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_'
+		if !valid {
+			return "", errors.New("app id can only contain letters, numbers, hyphens, and underscores")
+		}
+	}
+	cleaned := strings.Trim(strings.ToLower(trimmed), "-_")
+	if cleaned == "" {
+		return "", errors.New("app id must contain at least one letter or number")
+	}
+	return cleaned, nil
+}
+
 func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request) {
 	var body struct {
 		ID                  string  `json:"id"`
@@ -401,10 +419,26 @@ func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request
 		ArtifactURLTemplate *string `json:"artifact_url_template"`
 		WebhookURL          *string `json:"webhook_url"`
 		WebhookSecret       *string `json:"webhook_secret"`
+		CreateOnly          bool    `json:"create_only"`
 	}
 	if err := decodeBody(request, &body); err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
+	}
+	appID, err := validateAppIDInput(body.ID)
+	if err != nil {
+		writeError(writer, http.StatusBadRequest, err.Error())
+		return
+	}
+	if body.CreateOnly {
+		if appID == DefaultAppID {
+			writeError(writer, http.StatusBadRequest, "app id 'default' is reserved")
+			return
+		}
+		if _, exists := s.store.App(appID); exists {
+			writeError(writer, http.StatusConflict, "app id already exists")
+			return
+		}
 	}
 	if body.Type != nil && strings.TrimSpace(*body.Type) != "" && normalizeAppType(*body.Type) == "" {
 		writeError(writer, http.StatusBadRequest, "type must be web or app")
@@ -417,15 +451,18 @@ func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request
 			return
 		}
 	}
-	app, err := s.store.SaveAppFull(body.ID, body.Name, body.BaseURL, body.LinkParam, body.UmamiSite)
+	app, err := s.store.SaveAppFull(appID, body.Name, body.BaseURL, body.LinkParam, body.UmamiSite)
 	if err != nil {
 		writeError(writer, http.StatusBadRequest, err.Error())
 		return
 	}
 	if body.Type != nil && strings.TrimSpace(*body.Type) != "" {
-		if updated, terr := s.store.UpdateAppType(app.ID, *body.Type); terr == nil {
-			app = updated
+		updated, terr := s.store.UpdateAppType(app.ID, *body.Type)
+		if terr != nil {
+			writeError(writer, http.StatusInternalServerError, terr.Error())
+			return
 		}
+		app = updated
 	}
 	if body.ArtifactURLTemplate != nil || body.WebhookURL != nil || body.WebhookSecret != nil {
 		art := app.ArtifactURLTemplate
@@ -445,9 +482,12 @@ func (s *Server) handleSaveApp(writer http.ResponseWriter, request *http.Request
 				secProvided = true
 			}
 		}
-		if updated, uerr := s.store.UpdateAppIntegrations(app.ID, art, wh, sec, secProvided); uerr == nil {
-			app = updated
+		updated, uerr := s.store.UpdateAppIntegrations(app.ID, art, wh, sec, secProvided)
+		if uerr != nil {
+			writeError(writer, http.StatusInternalServerError, uerr.Error())
+			return
 		}
+		app = updated
 	}
 	if app.WebhookSecret != "" {
 		app.WebhookSecret = "********"

@@ -319,6 +319,23 @@ func TestAdminAppAndInviteEndpoints(t *testing.T) {
 	if !resp.Pass || resp.Params["reward"] != "2000+" {
 		t.Fatalf("expected VIP1 pass with reward=2000+, got %+v", resp)
 	}
+
+	// Verify create_only rejects duplicate IDs, reserved 'default', and non-ASCII IDs
+	if r := post("/api/admin/apps", `{"id":"buddy","name":"Dup","create_only":true}`); r.Code != http.StatusConflict {
+		t.Fatalf("expected 409 for duplicate app id with create_only, got %d %s", r.Code, r.Body.String())
+	}
+	if r := post("/api/admin/apps", `{"id":"default","name":"Default","create_only":true}`); r.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for reserved default app id, got %d %s", r.Code, r.Body.String())
+	}
+	if r := post("/api/admin/apps", `{"id":"星屿","name":"星屿","create_only":true}`); r.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for non-ASCII app id, got %d %s", r.Code, r.Body.String())
+	}
+	if r := post("/api/admin/apps", `{"id":"---","name":"Dash","create_only":true}`); r.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for punctuation-only app id, got %d %s", r.Code, r.Body.String())
+	}
+	if r := post("/api/admin/apps", `{"id":"My_App-1","name":"My App","create_only":true}`); r.Code != http.StatusOK {
+		t.Fatalf("expected 200 normalizing uppercase valid id, got %d %s", r.Code, r.Body.String())
+	}
 }
 
 func TestAppFieldsTypedValuesAndConditions(t *testing.T) {

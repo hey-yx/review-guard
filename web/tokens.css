@@ -367,6 +367,18 @@ html[data-theme="dark"] .switch-live input:checked + .switch-track::after { back
 .wb-select-opt .opt-check { color: var(--wb-success); flex-shrink: 0; opacity: 0; }
 .wb-select-opt[aria-selected="true"] .opt-check { opacity: 1; }
 .wb-select-opt-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-select-sep { height: 1px; margin: 4px 6px; background: var(--wb-line); }
+.wb-select-action {
+  width: 100%; min-height: 32px; padding: 6px 10px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--wb-ink-secondary); font-size: 12.5px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; text-align: left;
+  transition: background-color 110ms var(--wb-ease), color 110ms var(--wb-ease);
+}
+.wb-select-action:hover, .wb-select-action.is-focused { background: var(--wb-muted); color: var(--wb-ink); }
+.wb-select-action svg { flex-shrink: 0; color: var(--wb-ink-muted); }
+.wb-select-action:hover svg { color: var(--wb-ink); }
 
 /* Inline edit saved flash */
 @keyframes rg-save-flash {

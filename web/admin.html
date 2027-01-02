@@ -542,14 +542,161 @@
     .invite-modal-row { display: grid; grid-template-columns: 1fr; gap: 12px; }
     .params-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
     .param-row { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) auto; gap: 6px; align-items: center; }
-    .apps-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; max-height: 220px; overflow-y: auto; }
-    .app-list-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 10px 12px; background: var(--wb-muted); border-radius: 12px; font-size: 13px;
+    .apps-modal-panel {
+      width: min(560px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
     }
-    .app-list-meta { min-width: 0; flex: 1; }
-    .app-list-name { font-weight: 600; }
-    .app-list-sub { font-size: 11.5px; color: var(--wb-ink-muted); font-family: var(--wb-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .apps-head-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .apps-head-left .modal-title {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .apps-back-btn {
+      width: 28px; height: 28px; border: 0; border-radius: 9999px;
+      background: transparent; color: var(--wb-ink-muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: background-color 130ms var(--wb-ease), color 130ms var(--wb-ease);
+    }
+    .apps-back-btn:hover { background: var(--wb-muted); color: var(--wb-ink); }
+    .apps-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .apps-count { font-size: 12px; color: var(--wb-ink-muted); font-variant-numeric: tabular-nums; }
+    .apps-list {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: min(46dvh, 340px); overflow-y: auto;
+    }
+    .app-list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px 11px 14px; background: var(--wb-muted);
+      border: 1px solid transparent; border-radius: 12px; font-size: 13px;
+      transition: border-color 140ms var(--wb-ease), background-color 140ms var(--wb-ease);
+    }
+    .app-list-item:hover { border-color: var(--wb-line-strong); }
+    .app-list-item.is-active {
+      background: var(--wb-surface); border-color: var(--wb-line-strong);
+    }
+    .app-list-select {
+      min-width: 0; flex: 1; padding: 0; border: 0; background: transparent;
+      text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+    }
+    .app-list-name-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .app-list-name {
+      font-weight: 600; color: var(--wb-ink);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .app-active-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 500; color: var(--wb-success-fg); flex-shrink: 0;
+    }
+    .app-list-sub {
+      font-size: 11.5px; color: var(--wb-ink-muted); font-family: var(--wb-mono);
+      line-height: 1.45; overflow-wrap: anywhere;
+    }
+    .app-type-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+    }
+    .app-type-card {
+      position: relative; display: flex; flex-direction: column; gap: 2px;
+      padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--wb-line); background: var(--wb-surface);
+      text-align: left; cursor: pointer;
+      transition: border-color 140ms var(--wb-ease), background-color 140ms var(--wb-ease);
+    }
+    .app-type-card:hover { border-color: var(--wb-line-strong); background: color-mix(in srgb, var(--wb-muted) 45%, var(--wb-surface)); }
+    .app-type-card[aria-checked="true"] {
+      border-color: var(--wb-ink);
+      background: var(--wb-muted);
+    }
+    .app-type-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 13px; font-weight: 600; color: var(--wb-ink);
+    }
+    .app-type-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 1.5px solid var(--wb-line-strong); background: var(--wb-surface);
+      display: inline-grid; place-items: center; flex-shrink: 0;
+      transition: border-color 140ms var(--wb-ease);
+    }
+    .app-type-card[aria-checked="true"] .app-type-dot { border-color: var(--wb-ink); }
+    .app-type-card[aria-checked="true"] .app-type-dot::after {
+      content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--wb-ink);
+    }
+    .app-type-desc { font-size: 11.5px; color: var(--wb-ink-muted); line-height: 1.4; }
+    .app-form-stack { display: flex; flex-direction: column; gap: 13px; }
+    .app-id-readonly {
+      height: 34px; padding: 0 11px; border-radius: var(--wb-radius);
+      border: 1px solid var(--wb-line-subtle); background: var(--wb-muted);
+      display: flex; align-items: center;
+      font-family: var(--wb-mono); font-size: 13px; color: var(--wb-ink-secondary);
+    }
+    .field-hint {
+      margin-top: 5px; font-size: 11.5px; color: var(--wb-ink-muted); line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .field-hint code {
+      display: inline-block; max-width: 100%;
+      font-size: 11px; padding: 1px 4px; border-radius: 4px; background: var(--wb-muted); color: var(--wb-ink-secondary);
+      overflow-wrap: anywhere; vertical-align: bottom;
+    }
+    .field-hint.is-error { color: var(--wb-danger-fg); }
+    .field-hint.is-ok { color: var(--wb-success-fg); }
+    .app-adv-wrap {
+      border-top: 1px dashed var(--wb-line); padding-top: 10px;
+    }
+    .app-adv-toggle {
+      width: 100%; padding: 4px 0; border: 0; background: transparent;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; color: var(--wb-ink-secondary); font-size: 12.5px; font-weight: 500;
+    }
+    .app-adv-toggle:hover { color: var(--wb-ink); }
+    .app-adv-toggle-left { display: inline-flex; align-items: center; gap: 6px; }
+    .app-adv-summary { font-size: 11.5px; font-weight: 400; color: var(--wb-ink-muted); }
+    .app-adv-chev { color: var(--wb-ink-muted); transition: transform 180ms var(--wb-ease); }
+    .app-adv-toggle[aria-expanded="true"] .app-adv-chev { transform: rotate(180deg); }
+    .app-adv-panel {
+      display: flex; flex-direction: column; gap: 11px; padding-top: 10px;
+    }
+    .app-form-error {
+      padding: 8px 11px; border-radius: var(--wb-radius);
+      background: var(--wb-danger-bg); color: var(--wb-danger-fg);
+      font-size: 12px; line-height: 1.45;
+    }
+    .apps-empty {
+      padding: 26px 14px; text-align: center;
+      border-radius: 12px; background: var(--wb-muted);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      font-size: 12.5px; color: var(--wb-ink-muted);
+    }
+    .code-fmt-group {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+    }
+    .code-fmt-btn {
+      height: 28px; padding: 0 10px; border-radius: 9999px;
+      border: 1px solid var(--wb-line); background: var(--wb-surface);
+      color: var(--wb-ink-secondary); font-size: 12px; font-weight: 500;
+      cursor: pointer; white-space: nowrap;
+      transition: background-color 130ms var(--wb-ease), border-color 130ms var(--wb-ease), color 130ms var(--wb-ease);
+    }
+    .code-fmt-btn:hover { border-color: var(--wb-line-strong); color: var(--wb-ink); }
+    .code-fmt-btn[aria-pressed="true"] {
+      background: var(--wb-primary); border-color: var(--wb-primary); color: var(--wb-primary-fg);
+    }
+    .invite-code-row {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .invite-code-row .input { flex: 1; min-width: 0; }
+    .invite-prefix-wrap {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .invite-prefix-wrap .input {
+      width: 78px; text-transform: uppercase;
+    }
+    .token-hint-label {
+      display: block; font-size: 12px; font-weight: 500; color: var(--wb-ink-muted);
+      margin-bottom: 6px;
+    }
 
     /* Guide cards */
     .guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -776,8 +923,8 @@
       .utility-right { gap: 5px; flex-wrap: nowrap; width: 100%; justify-content: flex-start; }
       #cmdPaletteBtn .cmd-label, #cmdPaletteBtn .kbd, #themeBtn #themeLabel { display: none; }
       #cmdPaletteBtn, #themeBtn { width: 32px; padding: 0; justify-content: center; flex-shrink: 0; }
-      .app-pill { flex: 1; min-width: 0; }
-      .app-pill .select { width: 100%; min-width: 0; max-width: none; }
+      .app-pill { flex: 1; min-width: 0; justify-content: space-between; }
+      .app-pill .select, .app-pill .wb-select-trigger { flex: 1; width: 100%; min-width: 0; max-width: none; }
       .search-input { flex: 1; width: auto; min-width: 0; }
       .view-head .toolbar { width: 100%; flex-wrap: nowrap; }
       .textarea-grid, .field-grid, .guide-grid, .umami-site-row { grid-template-columns: 1fr; }
@@ -833,7 +980,7 @@
         </span>
         <span id="themeLabel">暗色</span>
       </button>
-      <button type="button" class="pill-btn pill-btn-icon ico-link" id="tokenBtn" title="切换令牌" aria-label="切换令牌" hidden>
+      <button type="button" class="pill-btn pill-btn-icon ico-link" id="tokenBtn" title="连接与令牌（退出 / 更新）" aria-label="连接与令牌" hidden>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
       </button>
     </div>
@@ -1246,7 +1393,7 @@
         <div class="guide-card">
           <span class="guide-step-num">02</span>
           <h2>新建与区分多应用</h2>
-          <p>点击右上角应用胶囊里的齿轮图标打开「管理应用」，配置 <strong>应用 ID</strong>（<code>?app=ID</code>）、<strong>显示名称</strong>、<strong>业务入口域名</strong>、<strong>制品 URL 模板</strong> 和可选的 <strong>Webhook</strong>。</p>
+          <p>点击右上角应用切换下拉里的「新建应用」或齿轮图标打开「管理应用」。新建只需填写<strong>应用类型</strong>（网站 / App 客户端）、<strong>显示名称</strong>与<strong>应用 ID</strong>（<code>?app=ID</code>）；入口域名、参数名、Umami 站点与 Webhook 可在高级配置中按需填写。</p>
         </div>
         <div class="guide-card">
           <span class="guide-step-num">03</span>
@@ -1342,7 +1489,26 @@
     <div class="invite-modal-grid">
       <div>
         <label class="field-label" for="inviteCode">链接码</label>
-        <input class="input mono" id="inviteCode" autocomplete="off" placeholder="例如 PASS01">
+        <div id="inviteCodeGenBar" hidden>
+          <div class="code-fmt-group" role="group" aria-label="链接码格式">
+            <button type="button" class="code-fmt-btn" data-code-fmt="random" aria-pressed="true">随机短码</button>
+            <button type="button" class="code-fmt-btn" data-code-fmt="seq" aria-pressed="false">前缀序号</button>
+            <button type="button" class="code-fmt-btn" data-code-fmt="date" aria-pressed="false">日期短码</button>
+            <button type="button" class="code-fmt-btn" data-code-fmt="digits" aria-pressed="false">纯数字</button>
+            <button type="button" class="code-fmt-btn" data-code-fmt="custom" aria-pressed="false">手动输入</button>
+          </div>
+        </div>
+        <div class="invite-code-row">
+          <div class="invite-prefix-wrap" id="invitePrefixWrap" hidden>
+            <input class="input mono" id="invitePrefixInput" maxlength="10" autocomplete="off" spellcheck="false" placeholder="CH" aria-label="链接码前缀">
+          </div>
+          <input class="input mono" id="inviteCode" autocomplete="off" spellcheck="false" placeholder="例如 PASS01">
+          <button type="button" class="btn btn-sm" id="regenInviteCodeBtn" title="重新生成一个不重复的链接码" style="height:34px;flex-shrink:0">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            <span>换一个</span>
+          </button>
+        </div>
+        <div class="field-hint" id="inviteCodeHint"></div>
       </div>
       <div>
         <label class="field-label" for="inviteNote">备注（可选）</label>
@@ -1367,74 +1533,133 @@
     </div>
     <div class="modal-actions">
       <button type="button" class="btn" id="inviteModalCancel">取消</button>
-      <button type="submit" class="btn btn-primary" id="saveInviteBtn">保存</button>
+      <button type="submit" class="btn btn-primary" id="saveInviteBtn">创建链接</button>
     </div>
   </form>
 </div>
 
-<!-- 管理应用弹窗 -->
+<!-- 管理应用弹窗（列表 / 新建 / 编辑 双视图） -->
 <div id="appsModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="appsModalTitle">
-  <div class="modal-panel" style="width:min(480px,calc(100vw - 24px))">
-    <div class="modal-head">
-      <h3 class="modal-title" id="appsModalTitle">管理应用</h3>
-      <button type="button" class="modal-x" data-close-modal="appsModal" aria-label="关闭">×</button>
-    </div>
-    <div class="apps-list" id="appsList"></div>
-    <form id="appForm" style="border-top:1px dashed var(--wb-line);padding-top:14px">
-      <div class="field-grid" style="grid-template-columns:1fr 1fr;gap:10px">
-        <div>
-          <label class="field-label" for="appIdInput">应用 ID（英文/数字）</label>
-          <input class="input mono" id="appIdInput" autocomplete="off" placeholder="如 buddy">
-        </div>
-        <div>
-          <label class="field-label" for="appNameInput">显示名称</label>
-          <input class="input" id="appNameInput" autocomplete="off" placeholder="如 Buddy 站点">
-        </div>
+  <div class="modal-panel apps-modal-panel">
+    <!-- 视图 A：应用列表 -->
+    <div id="appsListView">
+      <div class="modal-head">
+        <h3 class="modal-title" id="appsModalTitle">管理应用</h3>
+        <button type="button" class="modal-x" data-close-modal="appsModal" aria-label="关闭">×</button>
       </div>
-      <div class="field-grid" style="grid-template-columns:1.5fr 1fr;gap:10px;margin-top:10px">
+      <div class="apps-toolbar">
+        <span class="apps-count" id="appsListCount">点击应用行可快速切换</span>
+        <button type="button" class="btn btn-primary btn-sm btn-pill" id="newAppBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新建应用</span>
+        </button>
+      </div>
+      <div class="apps-list" id="appsList"></div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button type="button" class="btn" id="appsModalClose">关闭</button>
+      </div>
+    </div>
+
+    <!-- 视图 B：新建 / 编辑表单 -->
+    <div id="appsFormView" hidden>
+      <div class="modal-head">
+        <div class="apps-head-left">
+          <button type="button" class="apps-back-btn" id="appsBackBtn" title="返回应用列表" aria-label="返回应用列表">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h3 class="modal-title" id="appsFormTitle">新建应用</h3>
+        </div>
+        <button type="button" class="modal-x" data-close-modal="appsModal" aria-label="关闭">×</button>
+      </div>
+      <form id="appForm" class="app-form-stack" novalidate>
+        <div>
+          <span class="field-label">应用类型</span>
+          <div class="app-type-grid" role="radiogroup" aria-label="应用类型">
+            <button type="button" class="app-type-card" role="radio" data-app-type-opt="web" aria-checked="true">
+              <span class="app-type-card-head">
+                <span>网站（Web）</span>
+                <span class="app-type-dot" aria-hidden="true"></span>
+              </span>
+              <span class="app-type-desc">不采集或锁定设备，适合站点与 H5</span>
+            </button>
+            <button type="button" class="app-type-card" role="radio" data-app-type-opt="app" aria-checked="false">
+              <span class="app-type-card-head">
+                <span>App 客户端</span>
+                <span class="app-type-dot" aria-hidden="true"></span>
+              </span>
+              <span class="app-type-desc">启用跨卸载设备锁与制品下载模板</span>
+            </button>
+          </div>
+          <select id="appTypeInput" hidden aria-hidden="true">
+            <option value="web">web</option>
+            <option value="app">app</option>
+          </select>
+        </div>
+
+        <div class="field-grid" style="grid-template-columns:1fr 1fr;gap:10px;align-items:start">
+          <div>
+            <label class="field-label" for="appNameInput">显示名称</label>
+            <input class="input" id="appNameInput" autocomplete="off" placeholder="如 Buddy 站点">
+          </div>
+          <div>
+            <label class="field-label" for="appIdInput" id="appIdLabel">应用 ID</label>
+            <input class="input mono" id="appIdInput" autocomplete="off" spellcheck="false" placeholder="如 buddy">
+            <div class="app-id-readonly" id="appIdReadonly" hidden></div>
+            <div class="field-hint" id="appIdHint"></div>
+          </div>
+        </div>
+
         <div>
           <label class="field-label" for="appBaseUrlInput">业务入口域名（可选）</label>
-          <input class="input mono" id="appBaseUrlInput" autocomplete="off" placeholder="如 https://llmprices.cn">
+          <input class="input mono" id="appBaseUrlInput" autocomplete="off" spellcheck="false" placeholder="如 https://llmprices.cn">
+          <div class="field-hint" id="appLinkPreview"></div>
         </div>
-        <div>
-          <label class="field-label" for="appLinkParamInput">链接参数名（默认 invite）</label>
-          <input class="input mono" id="appLinkParamInput" autocomplete="off" placeholder="默认 invite">
+
+        <div class="app-adv-wrap">
+          <button type="button" class="app-adv-toggle" id="appAdvToggle" aria-expanded="false" aria-controls="appAdvPanel">
+            <span class="app-adv-toggle-left">
+              <span>高级配置（可选）</span>
+              <span class="app-adv-summary" id="appAdvSummary"></span>
+            </span>
+            <svg class="app-adv-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="app-adv-panel" id="appAdvPanel" hidden>
+            <div class="field-grid" style="grid-template-columns:1fr 1fr;gap:10px">
+              <div>
+                <label class="field-label" for="appLinkParamInput">链接参数名</label>
+                <input class="input mono" id="appLinkParamInput" autocomplete="off" spellcheck="false" placeholder="默认 invite">
+              </div>
+              <div>
+                <label class="field-label" for="appUmamiSiteInput">绑定 Umami 站点</label>
+                <select class="select" id="appUmamiSiteInput">
+                  <option value="">不绑定（手动筛选）</option>
+                </select>
+              </div>
+            </div>
+            <div id="appArtifactWrap" hidden>
+              <label class="field-label" for="appArtifactUrlInput">制品 / APK 下载地址模板（支持 {app} 与 {code}）</label>
+              <input class="input mono" id="appArtifactUrlInput" autocomplete="off" spellcheck="false" placeholder="https://example.com/apk?app={app}&code={code}">
+            </div>
+            <div>
+              <label class="field-label" for="appWebhookUrlInput">渠道变更 Webhook URL（最多重试 1 次）</label>
+              <input class="input mono" id="appWebhookUrlInput" autocomplete="off" spellcheck="false" placeholder="http://account-oauth-hub:8799/internal/rg-hook">
+            </div>
+            <div>
+              <label class="field-label" for="appWebhookSecretInput">Webhook 密钥</label>
+              <input class="input mono" id="appWebhookSecretInput" type="password" autocomplete="off" placeholder="留空则不设置">
+              <div class="field-hint" id="appWebhookSecretHint" hidden></div>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="field-grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
-        <div>
-          <label class="field-label" for="appTypeInput">应用类型</label>
-          <select class="select" id="appTypeInput">
-            <option value="web">网站（Web · 不采集/锁定设备）</option>
-            <option value="app">App 客户端（启用设备锁）</option>
-          </select>
+
+        <div class="app-form-error" id="appFormError" role="alert" hidden></div>
+
+        <div class="modal-actions" style="margin-top:6px">
+          <button type="button" class="btn" id="appFormCancelBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="saveAppBtn">创建应用</button>
         </div>
-        <div>
-          <label class="field-label" for="appUmamiSiteInput">绑定 Umami 站点（可选）</label>
-          <select class="select" id="appUmamiSiteInput">
-            <option value="">不绑定（手动筛选）</option>
-          </select>
-        </div>
-      </div>
-      <div id="appArtifactWrap" style="margin-top:10px;border-top:1px solid var(--zen-border-muted);padding-top:10px" hidden>
-        <label class="field-label" for="appArtifactUrlInput">制品/APK 下载地址模板（可选，支持 {app} 与 {code}）</label>
-        <input class="input mono" id="appArtifactUrlInput" autocomplete="off" placeholder="留空不显示；如 https://.../apk?app={app}&code={code}">
-      </div>
-      <div class="field-grid" style="grid-template-columns:1.4fr 1fr;gap:10px;margin-top:10px">
-        <div>
-          <label class="field-label" for="appWebhookUrlInput">渠道变更 Webhook（可选，最多重试 1 次）</label>
-          <input class="input mono" id="appWebhookUrlInput" autocomplete="off" placeholder="如 http://account-oauth-hub:8799/internal/rg-hook">
-        </div>
-        <div>
-          <label class="field-label" for="appWebhookSecretInput">Webhook 密钥（可选）</label>
-          <input class="input mono" id="appWebhookSecretInput" type="password" autocomplete="off" placeholder="留空不修改">
-        </div>
-      </div>
-      <div class="modal-actions" style="margin-top:14px">
-        <button type="button" class="btn" id="appsModalClose" style="margin-right:auto">关闭</button>
-        <button type="submit" class="btn btn-primary" id="saveAppBtn">保存应用</button>
-      </div>
-    </form>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -1450,19 +1675,20 @@
   </div>
 </div>
 
-<!-- 切换令牌弹窗 -->
+<!-- 连接与令牌弹窗 -->
 <div id="tokenModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
   <div class="modal-panel">
     <div class="modal-head">
-      <h3 class="modal-title" id="tokenModalTitle">切换管理令牌</h3>
+      <h3 class="modal-title" id="tokenModalTitle">连接与令牌</h3>
       <button type="button" class="modal-x" data-close-modal="tokenModal" aria-label="关闭">×</button>
     </div>
-    <p class="modal-desc">输入新的管理令牌，或断开当前会话。</p>
-    <input class="input" id="modalTokenInput" type="password" autocomplete="off" placeholder="新的管理令牌" aria-label="新的管理令牌">
+    <p class="modal-desc">服务仅使用 1 个全局管理令牌（<code>REVIEW_GUARD_ADMIN_TOKEN</code>）。这里只管理当前浏览器缓存的凭据，不会修改服务端密钥。</p>
+    <label class="token-hint-label" for="modalTokenInput">更新本地令牌（仅在服务端轮换密钥后填写）</label>
+    <input class="input" id="modalTokenInput" type="password" autocomplete="off" placeholder="输入新的管理令牌" aria-label="新的管理令牌">
     <div class="modal-actions">
-      <button type="button" class="btn btn-danger" id="disconnectBtn" style="margin-right:auto">断开</button>
+      <button type="button" class="btn btn-danger" id="disconnectBtn" style="margin-right:auto">退出连接</button>
       <button type="button" class="btn" id="tokenModalCancel">取消</button>
-      <button type="button" class="btn btn-primary" id="tokenModalSave">重新连接</button>
+      <button type="button" class="btn btn-primary" id="tokenModalSave">更新并重连</button>
     </div>
   </div>
 </div>
@@ -1762,45 +1988,159 @@
     return "web";
   }
 
-  function syncAppTypeFields() {
+  function setAppTypeValue(nextType) {
+    const type = nextType === "app" ? "app" : "web";
     const sel = $("appTypeInput");
+    if (sel) sel.value = type;
+    document.querySelectorAll("[data-app-type-opt]").forEach(btn => {
+      btn.setAttribute("aria-checked", String(btn.dataset.appTypeOpt === type));
+    });
     const wrap = $("appArtifactWrap");
-    if (sel && wrap) wrap.hidden = sel.value !== "app";
+    if (wrap) wrap.hidden = type !== "app";
+    syncAppFormPreviews();
+  }
+
+  function syncAppTypeFields() {
+    setAppTypeValue($("appTypeInput") ? $("appTypeInput").value : "web");
+  }
+
+  function populateAppUmamiSites(selectedValue = "") {
+    const siteSel = $("appUmamiSiteInput");
+    if (!siteSel) return;
+    const sites = ((adminState && adminState.settings && adminState.settings.umami && adminState.settings.umami.sites) || []);
+    siteSel.innerHTML = `<option value="">不绑定（手动筛选）</option>` + sites.map(s => {
+      const val = s.website_id || s.share_id || s.name;
+      return `<option value="${esc(val)}">${esc(s.name || val)}</option>`;
+    }).join("");
+    siteSel.value = [...siteSel.options].some(o => o.value === selectedValue) ? selectedValue : "";
+    syncWbSelectTrigger(siteSel);
+  }
+
+  function validateAppIdClient(raw, isCreate) {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return { ok: false, id: "", msg: "请输入应用 ID（仅限字母、数字、-、_）" };
+    if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
+      return { ok: false, id: "", msg: "仅支持英文字母、数字、连字符（-）和下划线（_）" };
+    }
+    const cleaned = trimmed.toLowerCase().replace(/^[-_]+|[-_]+$/g, "");
+    if (!cleaned) return { ok: false, id: "", msg: "应用 ID 至少需要包含一个字母或数字" };
+    if (isCreate && cleaned === "default") {
+      return { ok: false, id: cleaned, msg: "default 为系统保留 ID，请换一个" };
+    }
+    if (isCreate && adminState && adminState.apps && adminState.apps[cleaned]) {
+      const existName = adminState.apps[cleaned].name || cleaned;
+      return { ok: false, id: cleaned, msg: `应用 ID「${cleaned}」（${existName}）已存在，请更换或返回列表编辑` };
+    }
+    return { ok: true, id: cleaned, msg: "" };
+  }
+
+  function setAppAdvExpanded(expanded) {
+    const btn = $("appAdvToggle");
+    const panel = $("appAdvPanel");
+    if (btn) btn.setAttribute("aria-expanded", String(!!expanded));
+    if (panel) panel.hidden = !expanded;
+  }
+
+  function syncAppFormPreviews() {
+    const isCreate = appsModalMode === "create";
+    const idHint = $("appIdHint");
+    const linkPrev = $("appLinkPreview");
+    const advSummary = $("appAdvSummary");
+    const rawId = isCreate ? ($("appIdInput") ? $("appIdInput").value : "") : editingAppId;
+    let previewAppId = editingAppId || "id";
+
+    if (idHint) {
+      if (!isCreate) {
+        idHint.className = "field-hint";
+        idHint.innerHTML = `接口调用：<code>?app=${esc(editingAppId)}</code> · 创建后不可修改`;
+        previewAppId = editingAppId;
+      } else if (!rawId.trim()) {
+        idHint.className = "field-hint";
+        idHint.innerHTML = `仅限字母、数字、<code>-</code>、<code>_</code>，用于接口参数 <code>?app=ID</code>`;
+      } else {
+        const res = validateAppIdClient(rawId, true);
+        if (res.ok) {
+          previewAppId = res.id;
+          idHint.className = "field-hint is-ok";
+          idHint.innerHTML = res.id !== rawId.trim()
+            ? `将保存为 <code>${esc(res.id)}</code> · 调用 <code>?app=${esc(res.id)}</code>`
+            : `可用 · 接口调用 <code>?app=${esc(res.id)}</code>`;
+        } else {
+          idHint.className = "field-hint is-error";
+          idHint.textContent = res.msg;
+        }
+      }
+    }
+
+    if (linkPrev) {
+      const base = ($("appBaseUrlInput") ? $("appBaseUrlInput").value : "").trim().replace(/\/+$/, "");
+      const param = ($("appLinkParamInput") ? $("appLinkParamInput").value : "").trim() || "invite";
+      const sample = base
+        ? `${base}${base.includes("?") ? "&" : "/?"}${param}=CODE`
+        : new URL(`?app=${encodeURIComponent(previewAppId)}&${encodeURIComponent(param)}=CODE`, apiBase).href;
+      linkPrev.innerHTML = `链接示例：<code>${esc(sample)}</code>`;
+    }
+
+    if (advSummary) {
+      const isApp = $("appTypeInput") && $("appTypeInput").value === "app";
+      let count = 0;
+      if ($("appLinkParamInput") && $("appLinkParamInput").value.trim()) count++;
+      if ($("appUmamiSiteInput") && $("appUmamiSiteInput").value.trim()) count++;
+      if (isApp && $("appArtifactUrlInput") && $("appArtifactUrlInput").value.trim()) count++;
+      if ($("appWebhookUrlInput") && $("appWebhookUrlInput").value.trim()) count++;
+      if (editingAppHasSecret || ($("appWebhookSecretInput") && $("appWebhookSecretInput").value.trim())) count++;
+      advSummary.textContent = count > 0 ? `已配置 ${count} 项` : "";
+    }
   }
 
   function renderAppsModalList() {
     const list = $("appsList");
+    const countEl = $("appsListCount");
     if (!list) return;
-    const apps = getVisibleApps();
+    const allApps = getApps();
+    const realApps = allApps.filter(a => a.id !== "default");
+    const apps = realApps.length ? realApps : allApps;
     const invites = Object.values((adminState && adminState.invites) || {});
+    if (countEl) {
+      countEl.textContent = realApps.length
+        ? `共 ${realApps.length} 个应用 · 点击行可切换`
+        : "尚未创建业务应用";
+    }
+    if (!realApps.length) {
+      const defCnt = invites.filter(i => (i.app_id || "default") === "default").length;
+      list.innerHTML = `<div class="apps-empty">
+        <span>当前仅使用「默认应用」（${defCnt} 条链接），可为每个网站或 App 独立建档。</span>
+        <button type="button" class="btn btn-primary btn-sm btn-pill" data-open-create-app="1">新建第一个应用</button>
+      </div>`;
+      return;
+    }
     list.innerHTML = apps.map(a => {
+      const isActive = a.id === activeAppId;
       const cnt = invites.filter(i => (i.app_id || "default") === a.id).length;
       const appType = getEffectiveAppType(a);
-      const typeLabel = appType === "app" ? "APP" : "网站";
-      const paramTag = a.link_param && a.link_param !== "invite" ? `?${a.link_param}=` : "";
-      const meta = [typeLabel, a.id, a.base_url || "", paramTag, a.umami_site ? `Umami: ${a.umami_site}` : "", `${cnt} 条链接`].filter(Boolean).join(" · ");
-      return `<div class="app-list-item">
-        <div class="app-list-meta">
-          <div class="app-list-name">${esc(a.name || a.id)}</div>
-          <div class="app-list-sub">${esc(meta)}</div>
-        </div>
+      const typeLabel = appType === "app" ? "App" : "网站";
+      const extras = [
+        typeLabel,
+        a.id,
+        a.base_url ? a.base_url.replace(/^https?:\/\//, "") : "",
+        a.link_param && a.link_param !== "invite" ? `?${a.link_param}=` : "",
+        `${cnt} 条链接`
+      ];
+      if (a.webhook_url) extras.push("Webhook");
+      return `<div class="app-list-item${isActive ? " is-active" : ""}">
+        <button type="button" class="app-list-select" data-switch-app="${esc(a.id)}" title="${isActive ? "当前正在查看此应用" : `切换到「${esc(a.name || a.id)}」`}">
+          <span class="app-list-name-row">
+            <span class="app-list-name">${esc(a.name || a.id)}</span>
+            ${isActive ? `<span class="app-active-tag"><span class="dot dot-ok"></span>当前</span>` : ""}
+          </span>
+          <span class="app-list-sub">${esc(extras.filter(Boolean).join(" · "))}</span>
+        </button>
         <div class="row-actions">
           <button type="button" class="btn btn-ghost btn-sm" data-edit-app="${esc(a.id)}">编辑</button>
-          ${a.id !== "default" ? `<button type="button" class="btn btn-ghost btn-sm" style="color:var(--zen-error-fg)" data-del-app="${esc(a.id)}">删除</button>` : ""}
+          ${a.id !== "default" ? `<button type="button" class="btn btn-ghost btn-sm row-del-btn" data-del-app="${esc(a.id)}">删除</button>` : ""}
         </div>
       </div>`;
     }).join("");
-    const siteSel = $("appUmamiSiteInput");
-    if (siteSel) {
-      const sites = ((adminState && adminState.settings && adminState.settings.umami && adminState.settings.umami.sites) || []);
-      const cur = siteSel.value || "";
-      siteSel.innerHTML = `<option value="">不绑定（手动筛选）</option>` + sites.map(s => {
-        const val = s.website_id || s.share_id || s.name;
-        return `<option value="${esc(val)}">${esc(s.name || val)}</option>`;
-      }).join("");
-      if ([...siteSel.options].some(o => o.value === cur)) siteSel.value = cur;
-      syncWbSelectTrigger(siteSel);
-    }
   }
 
   function switchApp(nextAppId) {
@@ -2046,7 +2386,7 @@
     const list = $("inviteParamsList");
     if (!list) return;
     if (!inviteParamsDraft.length) {
-      list.innerHTML = `<div class="tag-empty" style="padding:2px 0">暂无参数，可在左侧「扩展字段」中统一定义</div>`;
+      list.innerHTML = `<div class="tag-empty" style="padding:2px 0">暂无参数，可在底部「扩展字段」中统一定义</div>`;
       return;
     }
     const app = getCurrentApp();
@@ -2587,7 +2927,8 @@
       { label: "全局设置", kind: "系统", run: () => switchTab("global") },
       { label: "使用指南", kind: "系统", run: () => switchTab("guide") },
       { label: "新建链接", kind: "操作", run: () => openInviteModal(null) },
-      { label: "管理应用", kind: "操作", run: () => openAppsModal() },
+      { label: "新建应用", kind: "操作", run: () => openAppsModal("create") },
+      { label: "管理应用", kind: "操作", run: () => openAppsModal("list") },
       { label: document.documentElement.dataset.theme === "dark" ? "切换浅色模式" : "切换暗色模式", kind: "外观", run: () => toggleTheme() },
       { label: "打开探测台", kind: "外部", run: () => { location.href = "../"; } }
     ];
@@ -2643,11 +2984,11 @@
     loadState(true);
   });
 
-  $("tokenBtn").addEventListener("click", () => { $("modalTokenInput").value = ""; openModal($("tokenModal")); $("modalTokenInput").focus(); });
+  $("tokenBtn").addEventListener("click", () => { $("modalTokenInput").value = ""; openModal($("tokenModal")); });
   $("tokenModalCancel").addEventListener("click", () => closeModal($("tokenModal")));
   $("tokenModalSave").addEventListener("click", () => {
     const next = $("modalTokenInput").value.trim();
-    if (!next) return;
+    if (!next) { toast("请输入新的管理令牌", true); $("modalTokenInput").focus(); return; }
     token = next;
     closeModal($("tokenModal"));
     loadState(true);
@@ -2658,6 +2999,7 @@
     sessionStorage.removeItem(TOKEN_KEY);
     closeModal($("tokenModal"));
     showAuth("");
+    toast("已退出当前连接");
   });
 
   $("confirmCancel").addEventListener("click", () => resolveConfirm(false));
@@ -2678,55 +3020,134 @@
   [$("appSelect"), $("mobileAppSelect")].forEach(sel => {
     if (sel) sel.addEventListener("change", () => switchApp(sel.value));
   });
-  function openAppsModal() {
-    $("appIdInput").value = "";
-    $("appNameInput").value = "";
-    if ($("appTypeInput")) {
-      $("appTypeInput").value = "web";
-      syncWbSelectTrigger($("appTypeInput"));
+  let appsModalMode = "list";
+  let appsModalOpenedDirect = false;
+  let editingAppId = "";
+  let editingAppHasSecret = false;
+
+  function showAppFormError(msg) {
+    const el = $("appFormError");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.hidden = !msg;
+  }
+
+  function setAppsModalView(mode, app = null) {
+    appsModalMode = mode;
+    showAppFormError("");
+    const isList = mode === "list";
+    $("appsListView").hidden = !isList;
+    $("appsFormView").hidden = isList;
+    if (isList) {
+      editingAppId = "";
+      editingAppHasSecret = false;
+      renderAppsModalList();
+      return;
     }
-    $("appBaseUrlInput").value = "";
-    $("appLinkParamInput").value = "";
-    $("appUmamiSiteInput").value = "";
-    syncWbSelectTrigger($("appUmamiSiteInput"));
-    if ($("appArtifactUrlInput")) $("appArtifactUrlInput").value = "";
-    syncAppTypeFields();
-    if ($("appWebhookUrlInput")) $("appWebhookUrlInput").value = "";
-    if ($("appWebhookSecretInput")) $("appWebhookSecretInput").value = "";
-    $("appIdInput").disabled = false;
-    renderAppsModalList();
+    const isEdit = mode === "edit" && app;
+    editingAppId = isEdit ? app.id : "";
+    editingAppHasSecret = Boolean(isEdit && app.webhook_secret);
+
+    $("appsFormTitle").textContent = isEdit ? `编辑应用 · ${app.name || app.id}` : "新建应用";
+    $("saveAppBtn").textContent = isEdit ? "保存修改" : "创建应用";
+    $("appIdInput").hidden = isEdit;
+    $("appIdReadonly").hidden = !isEdit;
+    $("appIdLabel").setAttribute("for", isEdit ? "" : "appIdInput");
+
+    if (isEdit) {
+      $("appIdReadonly").textContent = app.id;
+      $("appIdInput").value = app.id;
+      $("appNameInput").value = app.name || app.id;
+      $("appBaseUrlInput").value = app.base_url || "";
+      $("appLinkParamInput").value = app.link_param || "";
+      populateAppUmamiSites(app.umami_site || "");
+      $("appArtifactUrlInput").value = app.artifact_url_template || "";
+      $("appWebhookUrlInput").value = app.webhook_url || "";
+      $("appWebhookSecretInput").value = "";
+      $("appWebhookSecretInput").placeholder = editingAppHasSecret ? "已配置，留空保留原密钥" : "留空则不设置";
+      $("appWebhookSecretHint").hidden = !editingAppHasSecret;
+      $("appWebhookSecretHint").textContent = editingAppHasSecret ? "当前已配置密钥，如无需更换请保持留空。" : "";
+      setAppTypeValue(getEffectiveAppType(app));
+      const hasAdv = Boolean(
+        (app.link_param && app.link_param !== "invite") ||
+        app.umami_site ||
+        app.artifact_url_template ||
+        app.webhook_url ||
+        editingAppHasSecret
+      );
+      setAppAdvExpanded(hasAdv);
+    } else {
+      $("appIdInput").value = "";
+      $("appNameInput").value = "";
+      $("appBaseUrlInput").value = "";
+      $("appLinkParamInput").value = "";
+      populateAppUmamiSites("");
+      $("appArtifactUrlInput").value = "";
+      $("appWebhookUrlInput").value = "";
+      $("appWebhookSecretInput").value = "";
+      $("appWebhookSecretInput").placeholder = "留空则不设置";
+      $("appWebhookSecretHint").hidden = true;
+      setAppTypeValue("web");
+      setAppAdvExpanded(false);
+    }
+    syncAppFormPreviews();
+    setTimeout(() => $("appNameInput").focus(), 40);
+  }
+
+  function openAppsModal(initialMode = "list", targetApp = null) {
+    appsModalOpenedDirect = initialMode !== "list";
+    setAppsModalView(initialMode, targetApp);
     openModal($("appsModal"));
   }
-  if ($("appTypeInput")) $("appTypeInput").addEventListener("change", syncAppTypeFields);
-  $("manageAppsBtn").addEventListener("click", openAppsModal);
+
+  document.querySelectorAll("[data-app-type-opt]").forEach(btn => {
+    btn.addEventListener("click", () => setAppTypeValue(btn.dataset.appTypeOpt));
+  });
+  ["appIdInput", "appBaseUrlInput", "appLinkParamInput", "appArtifactUrlInput", "appWebhookUrlInput", "appWebhookSecretInput"].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener("input", () => { showAppFormError(""); syncAppFormPreviews(); });
+  });
+  if ($("appUmamiSiteInput")) $("appUmamiSiteInput").addEventListener("change", syncAppFormPreviews);
+  if ($("appAdvToggle")) {
+    $("appAdvToggle").addEventListener("click", () => {
+      const next = $("appAdvToggle").getAttribute("aria-expanded") !== "true";
+      setAppAdvExpanded(next);
+    });
+  }
+  $("manageAppsBtn").addEventListener("click", () => openAppsModal("list"));
+  $("newAppBtn").addEventListener("click", () => {
+    appsModalOpenedDirect = false;
+    setAppsModalView("create");
+  });
+  $("appsBackBtn").addEventListener("click", () => {
+    appsModalOpenedDirect = false;
+    setAppsModalView("list");
+  });
+  $("appFormCancelBtn").addEventListener("click", () => {
+    if (appsModalOpenedDirect) closeModal($("appsModal"));
+    else setAppsModalView("list");
+  });
   $("appsModalClose").addEventListener("click", () => closeModal($("appsModal")));
   $("appsList").addEventListener("click", async e => {
+    if (e.target.closest("[data-open-create-app]")) {
+      appsModalOpenedDirect = false;
+      setAppsModalView("create");
+      return;
+    }
     const editBtn = e.target.closest("[data-edit-app]");
     if (editBtn) {
       const app = getApps().find(a => a.id === editBtn.dataset.editApp);
       if (!app) return;
-      $("appIdInput").value = app.id;
-      $("appIdInput").disabled = true;
-      $("appNameInput").value = app.name || app.id;
-      if ($("appTypeInput")) {
-        $("appTypeInput").value = getEffectiveAppType(app);
-        syncWbSelectTrigger($("appTypeInput"));
-      }
-      $("appBaseUrlInput").value = app.base_url || "";
-      $("appLinkParamInput").value = app.link_param || "";
-      $("appUmamiSiteInput").value = app.umami_site || "";
-      syncWbSelectTrigger($("appUmamiSiteInput"));
-      if ($("appArtifactUrlInput")) $("appArtifactUrlInput").value = app.artifact_url_template || "";
-      syncAppTypeFields();
-      if ($("appWebhookUrlInput")) $("appWebhookUrlInput").value = app.webhook_url || "";
-      if ($("appWebhookSecretInput")) $("appWebhookSecretInput").value = "";
-      $("appNameInput").focus();
+      appsModalOpenedDirect = false;
+      setAppsModalView("edit", app);
       return;
     }
     const delBtn = e.target.closest("[data-del-app]");
     if (delBtn) {
       const id = delBtn.dataset.delApp;
-      const ok = await askConfirm("删除应用", `确定删除应用「${id}」及其下的所有渠道码？`);
+      const target = getApps().find(a => a.id === id);
+      const label = target ? (target.name || target.id) : id;
+      const ok = await askConfirm("删除应用", `确定删除应用「${label}」（${id}）及其下的所有渠道链接？`);
       if (!ok) return;
       try {
         await api("/api/admin/apps?id=" + encodeURIComponent(id), { method: "DELETE" });
@@ -2734,57 +3155,92 @@
           activeAppId = "default";
           localStorage.setItem(APP_KEY, activeAppId);
         }
-        toast(`已删除应用 ${id}`);
+        toast(`已删除应用「${label}」`);
         await loadState();
         renderAppsModalList();
       } catch (err) {
         toast(err.message, true);
       }
+      return;
+    }
+    const switchBtn = e.target.closest("[data-switch-app]");
+    if (switchBtn) {
+      const id = switchBtn.dataset.switchApp;
+      if (id && id !== activeAppId) {
+        switchApp(id);
+        const app = getCurrentApp();
+        toast(`已切换至「${app.name || app.id}」`);
+      }
+      closeModal($("appsModal"));
     }
   });
   $("appForm").addEventListener("submit", async e => {
     e.preventDefault();
-    const id = $("appIdInput").value.trim();
+    showAppFormError("");
+    const isCreate = appsModalMode === "create";
+    let id = editingAppId;
+    if (isCreate) {
+      const idCheck = validateAppIdClient($("appIdInput").value, true);
+      if (!idCheck.ok) {
+        showAppFormError(idCheck.msg);
+        $("appIdInput").focus();
+        return;
+      }
+      id = idCheck.id;
+    }
     const name = $("appNameInput").value.trim();
     const type = $("appTypeInput") ? $("appTypeInput").value : "web";
     const base_url = $("appBaseUrlInput").value.trim();
     const link_param = $("appLinkParamInput").value.trim();
     const umami_site = $("appUmamiSiteInput").value.trim();
-    const artifact_url_template = (type === "app" && $("appArtifactUrlInput")) ? $("appArtifactUrlInput").value.trim() : "";
-    const webhook_url = $("appWebhookUrlInput") ? $("appWebhookUrlInput").value.trim() : "";
-    const webhook_secret = $("appWebhookSecretInput") ? $("appWebhookSecretInput").value.trim() : "";
-    if (!id) { toast("请输入应用 ID", true); $("appIdInput").focus(); return; }
+    const artifact_url_template = type === "app" ? $("appArtifactUrlInput").value.trim() : "";
+    const webhook_url = $("appWebhookUrlInput").value.trim();
+    const webhook_secret = $("appWebhookSecretInput").value.trim();
+    if (webhook_url && !/^https?:\/\//i.test(webhook_url)) {
+      setAppAdvExpanded(true);
+      showAppFormError("Webhook 地址需要以 http:// 或 https:// 开头");
+      $("appWebhookUrlInput").focus();
+      return;
+    }
     const btn = $("saveAppBtn");
+    const origText = btn.textContent;
     btn.disabled = true;
+    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${isCreate ? "创建中" : "保存中"}</span>`;
     try {
-      const payload = { id, name: name || id, type, base_url, link_param, umami_site, artifact_url_template, webhook_url };
+      const payload = {
+        id,
+        name: name || id,
+        type,
+        base_url,
+        link_param,
+        umami_site,
+        artifact_url_template,
+        webhook_url
+      };
+      if (isCreate) payload.create_only = true;
       if (webhook_secret) payload.webhook_secret = webhook_secret;
       const res = await api("/api/admin/apps", { method: "POST", body: payload });
-      const savedId = (res.app && res.app.id) || id;
-      $("appIdInput").value = "";
-      $("appIdInput").disabled = false;
-      $("appNameInput").value = "";
-      if ($("appTypeInput")) {
-        $("appTypeInput").value = "web";
-        syncWbSelectTrigger($("appTypeInput"));
+      const saved = res.app || { id, name: name || id };
+      const savedId = saved.id || id;
+      const savedName = saved.name || savedId;
+      if (isCreate) {
+        activeAppId = savedId;
+        localStorage.setItem(APP_KEY, activeAppId);
+        await loadState();
+        closeModal($("appsModal"));
+        toast(`已创建「${savedName}」并切换至该应用`);
+      } else {
+        await loadState();
+        if (appsModalOpenedDirect) closeModal($("appsModal"));
+        else setAppsModalView("list");
+        toast(`已保存「${savedName}」`);
       }
-      $("appBaseUrlInput").value = "";
-      $("appLinkParamInput").value = "";
-      $("appUmamiSiteInput").value = "";
-      syncWbSelectTrigger($("appUmamiSiteInput"));
-      if ($("appArtifactUrlInput")) $("appArtifactUrlInput").value = "";
-      syncAppTypeFields();
-      if ($("appWebhookUrlInput")) $("appWebhookUrlInput").value = "";
-      if ($("appWebhookSecretInput")) $("appWebhookSecretInput").value = "";
-      toast(`已保存应用 ${savedId}`);
-      activeAppId = savedId;
-      localStorage.setItem(APP_KEY, activeAppId);
-      await loadState();
-      renderAppsModalList();
     } catch (err) {
-      toast(err.message, true);
+      showAppFormError(err.message || "保存失败");
+      if (/webhook/i.test(err.message || "")) setAppAdvExpanded(true);
     } finally {
       btn.disabled = false;
+      btn.textContent = origText;
     }
   });
 
@@ -2814,6 +3270,144 @@
     }
   });
 
+  const INVITE_FMT_KEY = "rg_invite_code_fmt";
+  const INVITE_PREFIX_KEY = "rg_invite_code_prefix";
+  const INVITE_FMTS = ["random", "seq", "date", "digits", "custom"];
+  const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let inviteCodeFmt = INVITE_FMTS.includes(localStorage.getItem(INVITE_FMT_KEY)) ? localStorage.getItem(INVITE_FMT_KEY) : "random";
+
+  function randomChars(alphabet, len) {
+    const out = [];
+    if (window.crypto && window.crypto.getRandomValues) {
+      const buf = new Uint32Array(len);
+      window.crypto.getRandomValues(buf);
+      for (let i = 0; i < len; i++) out.push(alphabet[buf[i] % alphabet.length]);
+    } else {
+      for (let i = 0; i < len; i++) out.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
+    }
+    return out.join("");
+  }
+
+  function existingInviteCodesSet() {
+    const set = new Set();
+    Object.values((adminState && adminState.invites) || {}).forEach(inv => {
+      if ((inv.app_id || "default") === activeAppId && inv.code) {
+        set.add(String(inv.code).trim().toUpperCase());
+      }
+    });
+    return set;
+  }
+
+  function sanitizeInvitePrefix(raw) {
+    const cleaned = String(raw || "").toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    return cleaned || "CH";
+  }
+
+  function generateInviteCode(fmt) {
+    const existing = existingInviteCodesSet();
+    if (fmt === "seq") {
+      const prefix = sanitizeInvitePrefix($("invitePrefixInput") ? $("invitePrefixInput").value : localStorage.getItem(INVITE_PREFIX_KEY));
+      const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`^${escaped}(\\d+)$`);
+      let maxNum = 0;
+      existing.forEach(c => {
+        const m = c.match(re);
+        if (m) maxNum = Math.max(maxNum, Number(m[1]) || 0);
+      });
+      let n = maxNum + 1;
+      let candidate = "";
+      do {
+        candidate = `${prefix}${String(n).padStart(2, "0")}`;
+        n++;
+      } while (existing.has(candidate));
+      return candidate;
+    }
+    if (fmt === "date") {
+      const now = new Date();
+      const mmdd = `${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+      for (let i = 0; i < 40; i++) {
+        const c = `${mmdd}-${randomChars(CODE_ALPHA, 3)}`;
+        if (!existing.has(c)) return c;
+      }
+      return `${mmdd}-${randomChars(CODE_ALPHA, 4)}`;
+    }
+    if (fmt === "digits") {
+      for (let i = 0; i < 40; i++) {
+        const c = randomChars("0123456789", 6);
+        if (!existing.has(c)) return c;
+      }
+      return randomChars("0123456789", 8);
+    }
+    for (let i = 0; i < 40; i++) {
+      const c = randomChars(CODE_ALPHA, 6);
+      if (!existing.has(c)) return c;
+    }
+    return randomChars(CODE_ALPHA, 8);
+  }
+
+  function syncInviteCodeHint() {
+    const hint = $("inviteCodeHint");
+    if (!hint) return;
+    const raw = (editingInviteCode || ($("inviteCode") ? $("inviteCode").value : "")).trim().toUpperCase();
+    if (!raw) {
+      hint.className = "field-hint";
+      hint.textContent = "可选择上方格式自动生成，或直接输入自定义链接码。";
+      return;
+    }
+    if (!editingInviteCode && existingInviteCodesSet().has(raw)) {
+      hint.className = "field-hint is-error";
+      hint.textContent = `当前应用已存在链接码「${raw}」，保存会覆盖原有配置，建议点「换一个」。`;
+      return;
+    }
+    hint.className = "field-hint";
+    hint.innerHTML = `将生成：<code>${esc(inviteTestUrl(raw))}</code>`;
+  }
+
+  function applyInviteCodeFmt(fmt, autoFill = true) {
+    if (!INVITE_FMTS.includes(fmt)) fmt = "random";
+    inviteCodeFmt = fmt;
+    localStorage.setItem(INVITE_FMT_KEY, fmt);
+    document.querySelectorAll("[data-code-fmt]").forEach(btn => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.codeFmt === fmt));
+    });
+    if ($("invitePrefixWrap")) $("invitePrefixWrap").hidden = fmt !== "seq";
+    if ($("regenInviteCodeBtn")) $("regenInviteCodeBtn").hidden = fmt === "custom" || fmt === "seq";
+    if (fmt === "custom") {
+      if (autoFill && $("inviteCode")) {
+        $("inviteCode").placeholder = "输入自定义链接码（如 PASS01）";
+        $("inviteCode").focus();
+      }
+    } else if (autoFill && $("inviteCode")) {
+      $("inviteCode").value = generateInviteCode(fmt);
+    }
+    syncInviteCodeHint();
+  }
+
+  document.querySelectorAll("[data-code-fmt]").forEach(btn => {
+    btn.addEventListener("click", () => applyInviteCodeFmt(btn.dataset.codeFmt, true));
+  });
+  if ($("regenInviteCodeBtn")) {
+    $("regenInviteCodeBtn").addEventListener("click", () => {
+      const targetFmt = (inviteCodeFmt === "custom" || inviteCodeFmt === "seq") ? "random" : inviteCodeFmt;
+      $("inviteCode").value = generateInviteCode(targetFmt);
+      syncInviteCodeHint();
+    });
+  }
+  if ($("invitePrefixInput")) {
+    $("invitePrefixInput").addEventListener("input", () => {
+      const clean = $("invitePrefixInput").value.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if ($("invitePrefixInput").value !== clean) $("invitePrefixInput").value = clean;
+      if (clean) localStorage.setItem(INVITE_PREFIX_KEY, clean);
+      if (inviteCodeFmt === "seq" && !editingInviteCode) {
+        $("inviteCode").value = generateInviteCode("seq");
+        syncInviteCodeHint();
+      }
+    });
+  }
+  if ($("inviteCode")) {
+    $("inviteCode").addEventListener("input", syncInviteCodeHint);
+  }
+
   function openInviteModal(inv = null) {
     const app = getCurrentApp();
     const schemaFields = Array.isArray(app.fields) ? app.fields : [];
@@ -2821,6 +3415,10 @@
     if (inv) {
       editingInviteCode = inv.code;
       $("inviteModalTitle").textContent = `编辑链接 · ${inv.code}`;
+      $("saveInviteBtn").textContent = "保存修改";
+      $("inviteCodeGenBar").hidden = true;
+      $("invitePrefixWrap").hidden = true;
+      $("regenInviteCodeBtn").hidden = true;
       $("inviteCode").value = inv.code;
       $("inviteCode").disabled = true;
       $("inviteNote").value = inv.note || "";
@@ -2831,19 +3429,30 @@
       Object.entries(params).forEach(([key, value]) => {
         if (!schemaKeys.has(key)) inviteParamsDraft.push({ key, value });
       });
+      syncInviteCodeHint();
     } else {
       editingInviteCode = "";
       $("inviteModalTitle").textContent = "新建链接";
-      $("inviteCode").value = "";
+      $("saveInviteBtn").textContent = "创建链接";
+      $("inviteCodeGenBar").hidden = false;
       $("inviteCode").disabled = false;
+      if ($("invitePrefixInput")) {
+        $("invitePrefixInput").value = sanitizeInvitePrefix(localStorage.getItem(INVITE_PREFIX_KEY) || "CH");
+      }
       $("inviteNote").value = "";
       $("inviteLive").value = "0";
       syncWbSelectTrigger($("inviteLive"));
       inviteParamsDraft = schemaFields.map(f => ({ key: f.key, value: f.default || "" }));
+      if (inviteCodeFmt === "custom") {
+        $("inviteCode").value = "";
+        applyInviteCodeFmt("custom", false);
+      } else {
+        applyInviteCodeFmt(inviteCodeFmt, true);
+      }
     }
     renderInviteParamsRows();
     openModal($("inviteModal"));
-    setTimeout(() => (inv ? $("inviteNote") : $("inviteCode")).focus(), 40);
+    setTimeout(() => ((inv || inviteCodeFmt !== "custom") ? $("inviteNote") : $("inviteCode")).focus(), 40);
   }
   $("addAppFieldBtn").addEventListener("click", () => {
     appFieldsDraft.push({ key: "", label: "", type: "number", op: ">=", default: "" });
@@ -3518,7 +4127,17 @@
       <button type="button" class="wb-select-opt${i === focusedIdx ? " is-focused" : ""}" role="option" data-opt-idx="${i}" aria-selected="${i === sel.selectedIndex}">
         <span class="wb-select-opt-label">${esc(o.textContent)}</span>${CHECK_SVG}
       </button>
-    `).join("");
+    `).join("") + (sel.id === "appSelect" ? `
+      <div class="wb-select-sep" role="separator"></div>
+      <button type="button" class="wb-select-action" data-app-menu-action="create">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>新建应用</span>
+      </button>
+      <button type="button" class="wb-select-action" data-app-menu-action="manage">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>管理应用</span>
+      </button>
+    ` : "");
     document.body.appendChild(menu);
 
     const r = trig.getBoundingClientRect();
@@ -3551,6 +4170,13 @@
     };
     menu.addEventListener("click", e => {
       e.stopPropagation();
+      const actionBtn = e.target.closest("[data-app-menu-action]");
+      if (actionBtn) {
+        const action = actionBtn.dataset.appMenuAction;
+        closeWbSelectMenu();
+        openAppsModal(action === "create" ? "create" : "list");
+        return;
+      }
       const btn = e.target.closest("[data-opt-idx]");
       if (btn) choose(Number(btn.dataset.optIdx));
     });
