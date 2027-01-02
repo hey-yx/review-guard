@@ -500,8 +500,8 @@
     }
     .stats-strip {
       display: flex; align-items: baseline; gap: 28px; flex-wrap: nowrap;
-      padding: 14px 2px 16px;
-      margin-bottom: 18px;
+      padding: 10px 2px 13px;
+      margin-bottom: 14px;
       border-bottom: 1px solid var(--wb-line-subtle);
       overflow-x: auto;
       scrollbar-width: none;
@@ -523,10 +523,10 @@
       display: inline-block; width: 48px; height: 18px;
       border-radius: 4px; background: var(--wb-muted); vertical-align: middle;
     }
-    .stats-section { margin-bottom: 22px; }
+    .stats-section { margin-bottom: 16px; }
     .stats-section-head {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 10px; padding: 0 2px;
+      gap: 12px; margin-bottom: 8px; padding: 0 2px;
     }
     .stats-section-title {
       font-size: 12.5px; font-weight: 600; color: var(--wb-ink-secondary);
@@ -547,10 +547,10 @@
     }
     .stats-chart-stage {
       position: relative;
-      height: 220px;
+      height: 192px;
       width: 100%;
-      padding: 8px 0 4px;
-      margin-bottom: 22px;
+      padding: 6px 0 2px;
+      margin-bottom: 16px;
       border-bottom: 1px solid var(--wb-line-subtle);
       user-select: none;
     }
@@ -573,18 +573,29 @@
     .stats-chart-tip-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
     .stats-chart-tip-row strong { font-weight: 600; }
     .stats-site-row { cursor: pointer; transition: background-color 140ms var(--wb-ease); }
-    .stats-site-row:hover td { background: var(--wb-muted); }
+    .stats-site-row:hover td { background: color-mix(in srgb, var(--wb-muted) 72%, transparent); }
+    .stats-site-link { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
     .stats-site-name { font-weight: 500; color: var(--wb-ink); }
+    .stats-site-chev {
+      display: inline-flex; color: var(--wb-ink-disabled); flex-shrink: 0;
+      opacity: 0.55; transition: transform 160ms var(--wb-ease), opacity 160ms var(--wb-ease), color 160ms var(--wb-ease);
+    }
+    .stats-site-row:hover .stats-site-chev {
+      opacity: 1; color: var(--wb-ink-secondary); transform: translateX(2px);
+    }
     .stats-site-err { font-size: 11px; color: var(--wb-danger-fg); margin-left: 6px; font-weight: 400; }
+    .stats-bounce-warn { color: var(--wb-warning-fg); font-weight: 500; }
+    #view-umami .data-table th { padding: 8px 14px; }
+    #view-umami .data-table td { padding: 9px 14px; }
     .umami-count-hint { font-size: 11.5px; color: var(--wb-ink-muted); font-variant-numeric: tabular-nums; }
     @media (max-width: 720px) {
-      .stats-strip { gap: 18px; padding: 12px 2px 14px; }
+      .stats-strip { gap: 18px; padding: 10px 2px 12px; }
       .stats-metric-val { font-size: 17px; }
-      .stats-chart-stage { height: 170px; }
+      .stats-chart-stage { height: 162px; }
     }
     .umami-table-domain { width: 42%; max-width: 360px; word-break: break-all; }
     .umami-table-bar { width: 32%; min-width: 110px; }
-    .mini-bar-track { width: 100%; max-width: 200px; height: 5px; border-radius: 999px; background: var(--wb-muted); overflow: hidden; }
+    .mini-bar-track { width: 100%; max-width: 200px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--wb-ink) 9%, transparent); overflow: hidden; }
     .mini-bar-fill { height: 100%; border-radius: 999px; background: var(--wb-info); transition: width 360ms var(--wb-ease); }
     .mini-bar-fill.is-blocked { background: var(--wb-ink-disabled); }
     .umami-blocked-label {
@@ -1673,13 +1684,13 @@
             <button type="button" class="seg-btn" data-range="7d" aria-pressed="true">7 天</button>
             <button type="button" class="seg-btn" data-range="30d" aria-pressed="false">30 天</button>
           </div>
-          <button type="button" class="btn btn-sm btn-pill" id="openUmamiCfgBtn">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span>连接配置</span>
-          </button>
-          <button type="button" class="btn btn-primary btn-sm btn-pill" id="refreshUmamiBtn">
+          <button type="button" class="btn btn-sm btn-pill" id="refreshUmamiBtn">
             <svg id="refreshUmamiIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
             <span>刷新</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm btn-pill" id="openUmamiCfgBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>连接配置</span>
           </button>
         </div>
       </div>
@@ -3133,18 +3144,10 @@
         text.textContent = `拉取异常 · ${sites.length ? `${sites.length} 个站点` : "未配置站点"}`;
       } else {
         dot.className = "dot dot-ok";
-        const rangeLabel = UMAMI_RANGE_LABELS[umamiRange] || umamiRange;
-        const totals = (umamiOverview && umamiOverview.totals) || null;
         const parts = ["已连接"];
-        if (sites.length) parts.push(`${sites.length} 个站点`);
-        if (umamiLastLoadedKey) {
-          parts.push(rangeLabel);
-          if (totals) {
-            parts.push(`${(Number(totals.pageviews) || 0).toLocaleString("zh-CN")} PV`);
-            parts.push(`${(Number(totals.visitors) || 0).toLocaleString("zh-CN")} UV`);
-          } else if (umamiItems.length) {
-            parts.push(`${umamiItems.length} 条来源`);
-          }
+        if (umamiLastLoadedAt > 0) {
+          const d = new Date(umamiLastLoadedAt);
+          parts.push(`更新于 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`);
         }
         text.textContent = parts.join(" · ");
       }
@@ -3946,15 +3949,18 @@
       return;
     }
     const totalPV = Math.max(1, sites.reduce((s, r) => s + (Number(r.pageviews) || 0), 0));
-    const maxPV = Math.max(1, ...sites.map(r => Number(r.pageviews) || 0));
     tbody.innerHTML = sites.map(row => {
       const pv = Number(row.pageviews) || 0;
       const uv = Number(row.visitors) || 0;
-      const barPct = pv > 0 ? Math.max(3, Math.round((pv / maxPV) * 100)) : 0;
+      const visits = Number(row.visits) || 0;
+      const bounces = Number(row.bounces) || 0;
       const sharePct = Math.round((pv / totalPV) * 1000) / 10;
+      const barPct = pv > 0 ? Math.max(2, sharePct) : 0;
+      const bounceRate = visits > 0 ? Math.min(100, Math.max(0, (bounces / visits) * 100)) : 0;
+      const bounceWarnCls = (visits >= 5 && bounceRate >= 70) ? " stats-bounce-warn" : "";
       const errTag = row.error ? `<span class="stats-site-err">拉取失败</span>` : "";
       return `<tr class="stats-site-row" data-stats-site="${esc(row.website_id || "")}">
-        <td data-label="站点" class="col-left"><span class="stats-site-name">${esc(row.name || row.website_id)}</span>${errTag}</td>
+        <td data-label="站点" class="col-left"><span class="stats-site-link"><span class="stats-site-name">${esc(row.name || row.website_id)}</span><span class="stats-site-chev" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></span>${errTag}</td>
         <td data-label="PV 占比" class="col-left umami-table-bar">
           <div class="bar-with-pct">
             <div class="mini-bar-track" aria-hidden="true"><div class="mini-bar-fill" style="width:${barPct}%"></div></div>
@@ -3963,8 +3969,8 @@
         </td>
         <td data-label="PV" class="num tabular">${pv.toLocaleString("zh-CN")}</td>
         <td data-label="UV" class="num tabular">${uv.toLocaleString("zh-CN")}</td>
-        <td data-label="跳出率" class="num tabular">${formatStatsBounce(row.bounces, row.visits)}</td>
-        <td data-label="平均停留" class="num tabular">${formatStatsDuration(row.totaltime, row.visits)}</td>
+        <td data-label="跳出率" class="num tabular${bounceWarnCls}">${formatStatsBounce(bounces, visits)}</td>
+        <td data-label="平均停留" class="num tabular">${formatStatsDuration(row.totaltime, visits)}</td>
       </tr>`;
     }).join("");
   }
@@ -3982,8 +3988,8 @@
       return;
     }
     const w = Math.max(320, Math.round(stage.clientWidth || 760));
-    const h = Math.max(150, Math.round(stage.clientHeight || 210));
-    const padL = 42, padR = 12, padT = 12, padB = 26;
+    const h = Math.max(140, Math.round(stage.clientHeight || 192));
+    const padL = 42, padR = 12, padT = 10, padB = 24;
     const iw = w - padL - padR;
     const ih = h - padT - padB;
     const rawMax = Math.max(1, ...pts.map(p => Math.max(Number(p.pageviews) || 0, Number(p.visitors) || 0)));
@@ -3997,18 +4003,27 @@
     const uvPath = linePath(uvCoords);
     const areaPath = pvPath + ` L${pvCoords[pvCoords.length - 1][0].toFixed(1)},${(padT + ih).toFixed(1)} L${pvCoords[0][0].toFixed(1)},${(padT + ih).toFixed(1)} Z`;
 
-    const gridTicks = [0, 0.5, 1].map(f => {
+    const yFracs = (niceMax >= 4 && niceMax % 4 === 0)
+      ? [0, 0.25, 0.5, 0.75, 1]
+      : ((niceMax >= 6 && niceMax % 3 === 0) ? [0, 1 / 3, 2 / 3, 1] : [0, 0.5, 1]);
+    const gridTicks = yFracs.map(f => {
       const val = Math.round(niceMax * f);
       const y = yAt(val);
       return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="var(--wb-line-subtle)" stroke-width="1"/>
         <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--wb-ink-muted)" font-family="var(--wb-mono)">${val}</text>`;
     }).join("");
 
-    const labelStep = Math.max(1, Math.ceil(pts.length / (w < 480 ? 4 : 7)));
+    const lastIdx = pts.length - 1;
+    const showAllX = w >= 560 && pts.length <= 10;
+    const labelStep = showAllX ? 1 : Math.max(1, Math.ceil(pts.length / (w < 480 ? 4 : 7)));
+    const minTailGap = Math.max(1, Math.ceil(labelStep * 0.65));
     const xLabels = pts.map((p, i) => {
-      if (i !== 0 && i !== pts.length - 1 && i % labelStep !== 0) return "";
+      if (i !== 0 && i !== lastIdx) {
+        if (i % labelStep !== 0) return "";
+        if (lastIdx - i < minTailGap) return "";
+      }
       const x = xAt(i);
-      const anchor = i === 0 ? "start" : (i === pts.length - 1 ? "end" : "middle");
+      const anchor = i === 0 ? "start" : (i === lastIdx ? "end" : "middle");
       return `<text x="${x.toFixed(1)}" y="${h - 6}" text-anchor="${anchor}" font-size="10.5" fill="var(--wb-ink-muted)" font-family="var(--wb-mono)">${esc(formatStatsTick(p.x, unit))}</text>`;
     }).join("");
 
